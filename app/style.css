@@ -196,7 +196,7 @@ body[data-mode=welcome]{
 @media(min-width:1024px){
   #signup{margin-left:3.25vw;width:min(35vw,420px)}
   [data-mode=welcome] #nightStory{left:69%;width:min(41%,480px);grid-template-columns:minmax(0,1fr)}
-  #nightPoster{font-size:clamp(38px,3.8vw,54px);letter-spacing:-.055em;-webkit-text-stroke-width:.19em}
+  #nightPoster{font-size:clamp(28px,2.7vw,40px);letter-spacing:-.055em;-webkit-text-stroke-width:.19em}
   #nightPoster b .sign{width:1.32em;filter:drop-shadow(0 0 14px #ffb437b0)}
 }
 @media(max-width:365px),(max-height:680px){
@@ -1108,7 +1108,8 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
 
 /* 막대의 수치를 살피는 동안 같은 그래프의 나머지만 흐리게 보인다. */
 .point{cursor:pointer;touch-action:manipulation}
-.chart .point:focus-visible{outline:2px solid var(--brand);outline-offset:-2px;border-radius:6px}
+.plot .point:focus{outline:none}
+.chart .point:focus-visible text,.plot button:focus-visible span:first-child,#byClosing button:focus-visible span{text-decoration:underline;text-underline-offset:2px}
 .plot:has(.point[aria-expanded]) .point:not([aria-expanded]){opacity:.55}
 .point[aria-expanded] .bar{filter:drop-shadow(0 0 4px #ffae36a8)}
 .point[aria-expanded] text{fill:var(--brand)}
@@ -1146,7 +1147,7 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
 #byClosing strong{align-self:end;padding-bottom:4px;font-size:.9375rem;line-height:20px}
 #byClosing .bar{grid-row:2}
 #byClosing button span{grid-row:3;line-height:20px}
-#byClosing .chosen{color:var(--brand);background:var(--tint)}
+#byClosing .chosen{color:var(--brand);font-weight:780}
 #byClosing .chosen .bar{background:var(--lamp)}
 #byClosing .limited strong::after{content:"";display:inline-block;margin:0 0 2px 4px;width:5px;height:5px;border:1.5px solid currentColor;border-radius:50%}
 #insights #retention text{font-size:12px}
