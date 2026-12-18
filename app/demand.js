@@ -3,7 +3,23 @@
 // 시간대별 결제와 생활인구는 가게 주문과 별개인 정적 자료다.
 const demand = (() => {
   const get = id => document.getElementById(id);
-  const tabs = [get('ordersTab'),get('demandTab')];
+  const tabs = [get('ordersTab'),get('demandTab'),get('menuTab')];
+  const desktop = matchMedia('(min-width:1024px)');
+  const wide = matchMedia('(min-width:1280px)');
+  function placeDashboard() {
+    const overview = !get('ordersPanel').hidden;
+    const charts = desktop.matches && overview;
+    const manage = wide.matches && overview;
+    const demandHost = charts ? get('insights') : get('demandPanel');
+    if (get('forecast').parentNode !== demandHost) {
+      for (const id of ['forecast','cliff','dataSource']) demandHost.append(get(id));
+    }
+    const menuHost = manage ? get('ordersPanel') : get('menuPanel');
+    if (get('management').parentNode !== menuHost) menuHost.append(get('management'));
+    const pairHost = manage || !get('menuPanel').hidden ? get('connections') : document.querySelector('.business');
+    if (get('pair').parentNode !== pairHost) pairHost.append(get('pair'));
+  }
+  for (const media of [desktop,wide]) media.addEventListener('change',placeDashboard);
   function select(tab,focus=true) {
     for (const button of tabs) {
       const active = button === tab;
@@ -11,6 +27,7 @@ const demand = (() => {
       button.tabIndex = active ? 0 : -1;
       get(button.getAttribute('aria-controls')).hidden = !active;
     }
+    placeDashboard();
     if (focus) tab.focus({preventScroll:true});
   }
   for (const button of tabs) {
@@ -18,10 +35,11 @@ const demand = (() => {
     button.onkeydown = event => {
       if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
       event.preventDefault();
-      select(event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs[1] : tabs.find(t => t !== button));
+      const next = tabs.indexOf(button)+(event.key === 'ArrowRight' ? 1 : -1);
+      select(event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs.at(-1) : tabs[(next+tabs.length)%tabs.length]);
     };
   }
-  get('payments').onclick = () => select(tabs[1]);
+  get('dailyEstimate').onclick = get('payments').onclick = () => select(tabs[1]);
 
   function svg(parent,tag,attributes,text) {
     const element = document.createElementNS('http://www.w3.org/2000/svg',tag);
@@ -110,18 +128,19 @@ const demand = (() => {
   function update(s,time) {
     shop = s;
     target = time;
-    get('outlook').hidden = get('payments').hidden = !inputs || !target;
+    get('dailyEstimate').hidden = get('outlook').hidden = get('payments').hidden = !inputs || !target;
     if (!inputs || !target) return;
     const preorders = shop.confirmed + Number(shop.order?.status === 'sent');
     const sale = shop.menu.some(dish => dish.sale);
     const {pct,low,high,factors} = estimate({...inputs,keepByHour:inputs.keep_by_hour,
-      from:shop.until,until:time.until,preorders,sale});
+      from:Math.max(60,shop.until),until:time.until,preorders,sale});
     const range = '+'+low+(low === high ? '' : '~'+high)+'건 예상';
     get('nudge').textContent = time.at+'까지 열면 추가 주문 확률 '+pct+'% · 추정';
     get('horizon').textContent = time.at+'까지 추가 주문 확률 · 추정';
-    get('pct').textContent = pct+'%';
+    get('dailyPct').textContent = get('pct').textContent = pct+'%';
+    get('dailyUntil').textContent = time.at+'까지 · 추정';
     get('range').textContent = range;
-    for (const id of ['chanceBar','nudgeBar']) get(id).setAttribute('stroke-dasharray',pct+' 100');
+    for (const id of ['chanceBar','nudgeBar','dailyBar']) get(id).setAttribute('stroke-dasharray',pct+' 100');
     const labels = ['평소(예시)','한식 결제','전주 대비','선주문','타임세일'];
     get('factors').replaceChildren(...factors.slice(0,5).map((text,index) => {
       const chip = document.createElement('span');

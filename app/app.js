@@ -24,6 +24,7 @@ function workspace() {
   if (owner) demand.load();
   byId('guest').hidden = owner;
   byId('board').hidden = !owner;
+  if (owner && !menu.open) showMenu();
   byId('other').hidden = !!guest;
   byId('other').querySelector('span').textContent = owner ? '손님 화면 보기' : '사장님 화면 보기';
   byId('other').querySelector('use').setAttribute('href',owner ? '#person' : '#shop');
@@ -248,11 +249,9 @@ byId('next').onclick = () => {
 
 // 손님 링크에는 초대용 키만 넣는다. QR을 열기 전에는 생성 코드를 받지 않는다.
 const qr = byId('qr');
-function drawQR(key) {
-  const url = new URL('.', location.href);
-  url.hash = 'guest='+key;
+function drawQR(value) {
   const code = qrcode(0,'M');
-  code.addData(url.href);
+  code.addData(value);
   code.make();
   const size = code.getModuleCount();
   qr.width = qr.height = (size+8)*10;
@@ -268,17 +267,42 @@ function drawQR(key) {
   qr.hidden = false;
   byId('qrStatus').textContent = '';
 }
-byId('pair').onclick = () => {
+const connections = byId('connections');
+const tryLink = byId('tryLink');
+function showQR(value,title,hint,demo) {
+  byId('qrTitle').textContent = title;
+  byId('qrHint').textContent = hint;
+  qr.setAttribute('aria-label',title+' QR');
+  tryLink.hidden = !demo;
+  byId('close').className = demo ? 'quiet' : 'action primary';
   invite.showModal();
-  if (window.qrcode) return drawQR(state.invite);
+  if (window.qrcode) return drawQR(value);
   qr.hidden = true;
   byId('qrStatus').textContent = 'QR을 준비하고 있어요.';
   const script = document.createElement('script');
   script.src = 'qrcode.js';
-  script.onload = () => { if (invite.open) drawQR(state.invite); };
-  script.onerror = () => byId('qrStatus').textContent = 'QR이 안 떴어요. ‘다른 폰으로 손님 화면 열기’를 다시 눌러 주세요.';
+  script.onload = () => { if (invite.open) drawQR(value); };
+  script.onerror = () => byId('qrStatus').textContent = 'QR을 다시 열어 주세요.';
   document.head.append(script);
+}
+byId('pair').onclick = () => {
+  const url = new URL('.', location.href);
+  url.hash = 'guest='+state.invite;
+  showQR(url.href,'손님 폰 연결','손님 폰으로 QR을 찍어 주세요.',false);
 };
+for (const button of connections.querySelectorAll('[data-service]')) {
+  button.onclick = () => {
+    const name = button.querySelector('span').textContent;
+    const active = button.dataset.active === 'true';
+    tryLink.textContent = active ? '체험 종료' : '연결 체험하기';
+    tryLink.onclick = () => {
+      button.dataset.active = !active;
+      button.querySelector('small').textContent = active ? '시연' : '시연 중';
+      invite.close();
+    };
+    showQR('DEMO ONLY / '+button.dataset.service.toUpperCase(),name+' · 시연','시연용 QR · 실제 플랫폼 연결 없음',true);
+  };
+}
 
 // 메뉴 가격과 판매 여부는 두 화면이 함께 쓰고, 보내기 전 수량은 이 화면에만 둔다.
 const cart = new Map();
@@ -307,7 +331,10 @@ function addDish(dish) {
   return row;
 }
 function showMenu() {
-  const editing = menu.dataset.view === 'owner';
+  const editing = !menu.open || menu.dataset.view === 'owner';
+  const menuRows = byId('menuRows');
+  if (!menu.open && menuRows.parentNode !== byId('menuManager')) byId('menuManager').append(menuRows);
+  byId('menuName').textContent = state.store;
   const active = ['regular','extended'].includes(state.phase);
   const notice = byId('stockNotice');
   byId('checkout').hidden = editing;
@@ -353,9 +380,13 @@ function openMenu(view) {
   menu.dataset.view = view;
   cart.clear();
   byId('stockNotice').hidden = true;
-  showMenu();
+  byId('checkout').before(byId('menuRows'));
   menu.showModal();
+  showMenu();
 }
+menu.onclose = () => {
+  if (state?.role && !byId('owner').hidden) showMenu();
+};
 byId('again').onclick = byId('preorder').onclick = () => openMenu('guest');
 byId('board').onclick = () => openMenu('owner');
 
@@ -441,9 +472,10 @@ let chosen;
 function choose(s,until) {
   const pending = s.order?.status === 'sent';
   const deciding = s.phase === 'regular' || pending;
+  const keep = pending && s.until === s.times.at(-1).until;
   chosen = s.times.find(t=>t.until === until);
   if (deciding && (!chosen || chosen.until <= s.until)) {
-    chosen = s.phase === 'regular' ? s.times[1] : s.times.find(t=>t.until > s.until);
+    chosen = keep ? s.times.at(-1) : s.times.find(t=>t.until >= (s.until <= 60 ? 120 : s.until+30));
   }
   if (!deciding) chosen = s.times.find(t=>t.until === s.until);
   byId('closingTimes').hidden = !!endings[s.phase];
@@ -456,17 +488,21 @@ function choose(s,until) {
     document.querySelector('[data-action=extend] span').textContent =
       chosen.at+(pending ? '까지 열고 수락' : '까지 열기');
   }
-  demand.update(s,deciding ? chosen : null);
+  demand.update(s,deciding && !keep ? chosen : null);
 }
 function renderOwner(s) {
   const end = endings[s.phase];
   const regular = s.phase === 'regular', extended = s.phase === 'extended';
   const order = s.order;
   choose(s,chosen?.until);
-  byId('storeName').textContent = s.role === 'owner' ? s.name : '달틈면옥 사장님';
-  byId('ownerStatus').textContent = end ? end[1] : '주문 마감 '+s.cutoff;
-  document.querySelector('.money').hidden = !!end && !order;
   const pending = order?.status === 'sent';
+  byId('storeName').textContent = s.store;
+  byId('orderCount').textContent = (s.confirmed+Number(pending))+'건';
+  byId('orderTotal').textContent = won(s.confirmedTotal+(pending ? order.total : 0));
+  byId('statusLabel').textContent = end ? '영업 상태' : '주문 마감';
+  byId('ownerStatus').textContent = end ? end[2] : s.cutoff;
+  byId('closeTime').textContent = end ? '오늘 주문 종료' : '문 닫음 '+s.closing;
+  document.querySelector('.money').hidden = !!end && !order;
   byId('orderHeading').textContent = order?.status === 'confirmed' ? '확정된 주문' :
     order?.status === 'cancelled' ? '자동 취소된 주문' : '들어온 연장 주문';
   byId('amount').textContent = order ? won(order.total) : '0원';
@@ -520,6 +556,10 @@ function render(s) {
     selected = primary;
     step = -1;
     viewingResult = false;
+    for (const button of connections.querySelectorAll('[data-active]')) {
+      delete button.dataset.active;
+      button.querySelector('small').textContent = '시연';
+    }
     demand.reset();
     for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   }
@@ -557,14 +597,20 @@ function updateButtons() {
   const guideDisabled = blocked || !shopAt(selected).listed || !!sending;
   setDisabled(byId('guide'),guideDisabled);
   setDisabled(byId('next'),guideDisabled);
-  if (menu.open) showMenu();
+  if (menu.open || (state?.role && !byId('owner').hidden)) showMenu();
 }
 
 function command(button) {
   const {action,at,role,id} = button.dataset;
   const input = {action,round:state.round,phase:state.phase};
   if (['preorder','extend','decline','hours'].includes(action)) input.ticket = state.ticket;
-  if (action === 'extend') input.until = chosen.until;
+  if (action === 'extend') {
+    input.until = chosen.until;
+    if (state.orders?.[0]?.status === 'requested') {
+      input.action = 'accept';
+      input.orderId = state.orders[0].id;
+    }
+  }
   if (action === 'hours') input.until = Number(button.dataset.until);
   if (action === 'signup') input.role = role;
   if (action === 'depart') input.at = at;
