@@ -12,7 +12,7 @@ const demand = (() => {
     const manage = wide.matches && overview;
     const demandHost = charts ? get('insights') : get('demandPanel');
     if (get('forecast').parentNode !== demandHost) {
-      for (const id of ['forecast','scorecard','cliff','dataSource']) demandHost.append(get(id));
+      for (const id of ['forecast','scorecard','cliff']) demandHost.append(get(id));
     }
     const menuHost = manage ? get('ordersPanel') : get('menuPanel');
     if (get('management').parentNode !== menuHost) menuHost.append(get('management'));
