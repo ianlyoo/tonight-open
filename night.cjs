@@ -7,6 +7,10 @@ function timing(lastOrder, arrival = start + walk) {
   return {arrival:clock(arrival), cutoff:clock(lastOrder), late:arrival-lastOrder,
           inTime:arrival <= lastOrder};
 }
+function shopHours(store, minutes, departure, lastOrder, available=true) {
+  const times = timing(lastOrder,departure+minutes);
+  return {store,walk:minutes,closing:clock(lastOrder+30),...times,listed:available && times.inTime};
+}
 
 const dishes = [
   {id:'noodles', name:'시그니처 국수', price:10000},
@@ -86,12 +90,15 @@ function createNight() {
     if (input && (!isGuest || guestCan(input.action))) change(input);
     const extended = phase === 'extended' || phase === 'soldout';
     const lastOrder = extended ? midnight : regular;
-    const times = timing(lastOrder, departure + walk);
+    const main = shopHours('달틈면옥',walk,departure,lastOrder,phase === 'extended');
+    const nearby = {
+      bamgyeol:shopHours('밤결만두',4,departure,midnight+60),
+      hanjam:shopHours('한잠식당',3,departure,21*60+30)
+    };
     const member = isGuest ? 'guest' : role;
     const menu = dishes.map(dish => ({...dish,soldOut:sold.has(dish.id)}));
     return {round,phase,revision,role:member,name:names[member] || '',menu,order,
-            start:clock(departure),walk,closing:clock(lastOrder+30),extended,...times,
-            listed:phase === 'extended' && times.inTime};
+            start:clock(departure),extended,nearby,...main};
   };
 }
 module.exports = {createNight,timing,validInput,guestCan};

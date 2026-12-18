@@ -33,14 +33,15 @@ function workspace() {
   const solo = preview && !state.paired && !body.dataset.connection;
   const status = state.order?.status;
   const result = solo && state.phase !== 'regular' && (status === 'confirmed' || status === 'cancelled');
-  byId('toOwner').hidden = !solo || status !== 'sent';
+  byId('toOwner').hidden = selected !== primary || !solo || status !== 'sent';
   byId('toGuest').hidden = !result;
-  byId('replay').hidden = !result || !viewingResult;
+  byId('replay').hidden = selected !== primary || !result || !viewingResult;
 }
 function preview(event) {
   more.close();
   viewingResult = event.currentTarget.id === 'toGuest';
   current = current === 'guest' ? 'owner' : 'guest';
+  if (viewingResult) selectShop(primary);
   workspace();
   byId('more').focus({preventScroll:true});
 }
@@ -72,15 +73,51 @@ const city = byId('city');
 const map = city.parentElement;
 const terrain = byId('terrain');
 const sheet = document.querySelector('.store');
+const line = byId('line');
+const mainPin = city.querySelector('.dest');
+const primary = mainPin.dataset.shop;
+const badge = byId('badge');
+// 선택은 이 지도에만 남는다. 같은 QR을 보는 다른 손님에게도 보내지 않는다.
+let selected = primary;
+const shopAt = key => key === primary ? state : state.nearby[key];
+// 마지막 좌표는 간판의 당김줄, 각 도로의 숫자는 그 구간까지 걸은 거리(m)다.
+const routes = {
+  [primary]:{
+    path:line.getAttribute('d'),
+    legs:[['성수일로4길',95],['연무장7길',156],['연무장7가길',286],
+          ['연무장9길',406],['성수일로6길',467],['성수이로20길',528],['연무장11길',581]]
+  },
+  bamgyeol:{
+    path:'M100,459 130,437 154,383 277,430 331,449 353,457',
+    legs:[['성수일로4길',95],['연무장길',308]]
+  },
+  hanjam:{path:'M100,459 130,437 154,383 185,297 212,307'}
+};
+const pins = Object.entries(routes).map(([key,route]) => {
+  const pin = key === primary ? mainPin : mainPin.cloneNode(true);
+  pin.dataset.shop = key;
+  pin.dataset.xy = route.path.split(' ').at(-1)+',0';
+  pin.onclick = e => { if (!e.detail || !moved) selectShop(key); };
+  pin.onkeydown = e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      selectShop(key);
+    }
+  };
+  byId('labels').append(pin);
+  return pin;
+});
 const labels = [...city.querySelectorAll('[data-xy]')].map(node => {
   const [x, y, angle] = node.dataset.xy.split(',').map(Number);
   return {node, x, y, angle, street:node.tagName === 'text'};
 });
 const streets = labels.filter(label => label.street);
 const exitPin = labels.find(p => p.node.classList.contains('origin'));
-const shopPin = labels.find(p => p.node.classList.contains('dest'));
-const obstacles = map.querySelectorAll('.pin,.station,.zoom,.attr');
-let zoom = 1, dx = 0, dy = 0, drag;
+const shopPin = labels.find(p => p.node === mainPin);
+const obstacles = map.querySelectorAll('.pin,.zoom');
+const station = city.querySelector('.station');
+const credit = map.querySelector('.attr');
+let zoom = 1, dx = 0, dy = 0, drag, moved;
 
 function placeMap() {
   const w = map.clientWidth, h = map.clientHeight;
@@ -98,11 +135,12 @@ function placeMap() {
   const xOf = p => p.x*cos - p.y*sin;
   const startX = xOf(exitPin), endX = xOf(shopPin);
   const left = 16 - exitPin.node.getBBox().x;
-  const tag = shopPin.node.querySelector('.place').getBBox();
+  const tag = city.querySelector('.dest .place').getBBox();
   const right = 16 + tag.x + tag.width;
   const fit = compact ? Math.min(w/620, h/340) :
     portrait ? Math.min(w/365, (visibleHeight-150)/350) : Math.min(w/568, (h-20)/390);
   const k = Math.min(fit, (w-left-right)/(endX-startX)) * zoom;
+  map.classList.toggle('stacked',k < .75);
   const cx = (w+left-right-(startX+endX)*k)/2 + dx;
   const midX = portrait ? 289 : 304, midY = portrait ? 342 : 310;
   const centerY = short ? h/2 - 4 : compact ? Math.max(74, h*.39) : h/2 - 8;
@@ -116,20 +154,23 @@ function placeMap() {
     const left = cx + (x*cos-y*sin)*k, top = cy + (x*sin+y*cos)*k;
     node.setAttribute('transform', 'translate('+left+' '+top+') rotate('+(tilt < -90 ? tilt+180 : tilt)+')');
   }
+  // 지도를 밀면 출처는 간판과 출발지를 피해 위로 옮기고, 도로명은 빈 곳에만 둔다.
+  credit.classList.remove('raised');
   const bounds = city.getBoundingClientRect();
-
-  // 핀과 조작부가 우선이고, 남는 자리에만 도로명을 표시한다.
   const bottom = Math.min(bounds.bottom-4, sheet.getBoundingClientRect().top-4);
   const fixed = [...obstacles].map(node => node.getBoundingClientRect());
-  const station = city.querySelector('.station');
+  const crowded = r => fixed.some(f => f.width && r.left < f.right+5 && r.right > f.left-5 && r.top < f.bottom+5 && r.bottom > f.top-5);
+  if (crowded(credit.getBoundingClientRect())) credit.classList.add('raised');
+  fixed.push(credit.getBoundingClientRect());
   const stop = station.getBoundingClientRect();
-  const shop = city.querySelector('.dest').getBoundingClientRect();
-  station.style.visibility = stop.top < bounds.top+3 || stop.right > bounds.right-3 ||
-    (stop.right+6 > shop.left && stop.left < shop.right && stop.bottom+6 > shop.top && stop.top < shop.bottom) ? 'hidden' : 'visible';
+  const showStation = stop.top >= bounds.top+3 && stop.right <= bounds.right-3 && !crowded(stop);
+  station.style.visibility = showStation ? 'visible' : 'hidden';
+  if (showStation) fixed.push(stop);
   for (const {node} of streets) {
     const r = node.getBoundingClientRect();
     const clipped = r.left < bounds.left+4 || r.right > bounds.right-4 || r.top < bounds.top+4 || r.bottom > bottom;
-    const busy = fixed.some(f => f.width && r.left < f.right+5 && r.right > f.left-5 && r.top < f.bottom+5 && r.bottom > f.top-5);
+    const alongRoute = routes[selected].legs?.some(([name]) => name === node.textContent);
+    const busy = alongRoute || crowded(r);
     node.style.visibility = clipped || busy ? 'hidden' : 'visible';
     if (!clipped && !busy) fixed.push(r);
   }
@@ -156,11 +197,14 @@ byId('minus').onclick = () => {
 };
 city.onpointerdown = e => {
   if (!e.isPrimary) return;
-  city.setPointerCapture(e.pointerId);
+  (e.target.closest('[data-shop]') || city).setPointerCapture(e.pointerId);
+  moved = false;
   drag = [e.clientX-dx, e.clientY-dy];
 };
 city.onpointermove = e => {
   if (!drag || !e.isPrimary) return;
+  if (!moved && Math.hypot(e.clientX-drag[0]-dx,e.clientY-drag[1]-dy) < 5) return;
+  moved = true;
   const x = map.clientWidth*(zoom-.9)/2, y = map.clientHeight*(zoom-.85)/2;
   dx = Math.max(-x, Math.min(x, e.clientX-drag[0]));
   dy = Math.max(-y, Math.min(y, e.clientY-drag[1]));
@@ -168,31 +212,33 @@ city.onpointermove = e => {
 };
 city.onlostpointercapture = () => drag = null;
 
-// 마지막 숫자는 경로에서 해당 도로가 끝나는 지점의 누적 거리다.
-const legs = [
-  ['성수일로4길', 95], ['연무장7길', 156], ['연무장7가길', 286],
-  ['연무장9길', 406], ['성수일로6길', 467], ['성수이로20길', 528], ['연무장11길', 581]
-];
 let step = -1;
 function guide(index) {
   step = index;
   const on = step >= 0;
+  const shop = shopAt(selected);
   body.classList.toggle('guiding', on);
   byId('hours').hidden = on || !!body.dataset.connection;
   byId('next').hidden = byId('directions').parentElement.hidden = !on;
-  byId('guide').hidden = on || body.dataset.phase !== 'extended';
+  byId('guide').hidden = on || (!shop.listed && shop.phase !== 'extended');
   if (on) {
+    const {legs} = routes[selected];
     const [street, end] = legs[step];
     const start = step ? legs[step-1][1] : 0;
     byId('directions').textContent = (step+1)+'/'+legs.length+' · '+street+' 따라 '+(end-start)+'m';
-    byId('next').textContent = step === legs.length-1 ? '첫 구간부터 다시 걷기' : '다음 구간';
+    byId('stop').hidden = selected !== primary;
+    byId('next').textContent = step < legs.length-1 ? '다음 구간' :
+      selected === primary ? '첫 구간부터 다시 걷기' : '안내 끝내기';
     byId('leg').setAttribute('stroke-dasharray', '0 '+start+' '+(end-start)+' 600');
     center();
   }
 }
 byId('guide').onclick = () => guide(0);
 byId('stop').onclick = () => guide(-1);
-byId('next').onclick = () => guide((step+1) % legs.length);
+byId('next').onclick = () => {
+  const next = (step+1) % routes[selected].legs.length;
+  guide(next === 0 && selected !== primary ? -1 : next);
+};
 
 // 비용은 사장님 화면에서만 계산한다.
 const cost = byId('cost');
@@ -348,20 +394,49 @@ const endings = {
 };
 const describe = order => order.items.map(i => i.name+' '+i.qty+'개').join(' · ');
 const choices = [...document.querySelectorAll('[data-action=depart]')];
-function renderGuest(s) {
+function selectShop(key) {
+  if (selected === key) return;
+  selected = key;
+  step = -1;
+  workspace();
+  renderGuest();
+  updateButtons();
+  center();
+}
+function renderGuest() {
+  const s = shopAt(selected);
+  const nearby = selected !== primary;
+  for (const pin of pins) {
+    const key = pin.dataset.shop;
+    const shop = shopAt(key);
+    const active = key === selected;
+    pin.classList.toggle('dest',active);
+    pin.setAttribute('aria-pressed',active);
+    pin.setAttribute('aria-label',shop.store);
+    pin.dataset.lit = shop.listed;
+    pin.querySelector('.place text').textContent = shop.store;
+    if (active) pin.querySelector('.place').append(badge);
+  }
+  line.setAttribute('d',routes[selected].path);
+  body.dataset.ready = s.listed;
+  city.setAttribute('aria-label','성수 공연장 출구에서 '+s.store+'까지 걷는 길');
+  sheet.setAttribute('aria-label',s.store);
+  byId('shopName').textContent = s.store;
   const end = endings[s.phase], status = s.order?.status;
   const sent = status === 'sent';
   const extended = s.phase === 'extended';
   const cancelled = status === 'cancelled';
   const closed = cancelled && s.phase === 'declined';
-  for (const key of ['start','arrival','cutoff','closing']) byId(key).textContent = s[key];
+  byId('start').textContent = state.start;
+  for (const key of ['arrival','cutoff','closing']) byId(key).textContent = s[key];
   byId('walk').textContent = s.walk+'분';
   byId('walking').hidden = false;
   byId('departures').hidden = !extended;
-  for (const button of choices) button.setAttribute('aria-pressed',button.dataset.at === s.start);
-  byId('tagText').textContent = end ? end[2] : s.listed ? '주문 가능' : '늦어요';
+  for (const button of choices) button.setAttribute('aria-pressed',button.dataset.at === state.start);
+  byId('tagText').textContent = end ? end[2] : s.listed ? '주문 가능' : nearby ? '영업 마감' : '늦어요';
   let verdict;
-  if (closed) verdict = '오늘은 마감 · 선주문은 자동 취소됐어요';
+  if (nearby) verdict = s.listed ? '지금 가면 주문할 수 있어요' : '오늘 영업은 끝났어요';
+  else if (closed) verdict = '오늘은 마감 · 선주문은 자동 취소됐어요';
   else if (end) verdict = end[0];
   else if (sent) verdict = '선주문을 보냈어요';
   else if (s.late > 0) verdict = '주문 마감보다 '+s.late+'분 늦어요';
@@ -413,17 +488,18 @@ function render(s) {
   byId('app').hidden = !s.role;
   if (fresh) {
     current = s.role;
+    selected = primary;
+    step = -1;
     viewingResult = false;
     cost.value = cost.defaultValue;
     for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   }
   if (!s.role) return;
   body.dataset.phase = s.phase;
-  body.dataset.ready = s.listed;
   body.dataset.order = s.order?.status || 'none';
   if (menu.open && menu.dataset.view === 'guest' && (s.phase !== 'regular' || s.order?.status === 'sent')) menu.close();
   workspace();
-  renderGuest(s);
+  renderGuest();
   if (!guest) renderOwner(s);
   if (recenter) center();
 }
@@ -447,7 +523,7 @@ function updateButtons() {
     else b.removeAttribute('aria-busy');
   }
   for (const key of ['pair','preorder','board','more','toOwner','toGuest']) setDisabled(byId(key),blocked || !!sending);
-  const guideDisabled = blocked || !state.listed || !!sending;
+  const guideDisabled = blocked || !shopAt(selected).listed || !!sending;
   setDisabled(byId('guide'),guideDisabled);
   setDisabled(byId('next'),guideDisabled);
   if (menu.open) showMenu();

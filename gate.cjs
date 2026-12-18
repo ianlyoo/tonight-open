@@ -34,6 +34,7 @@ const total = i => 10000*(1+i%8)+18000*(1+Math.floor(i/8));
 const stock = soldOut => ({id:'dumplings',soldOut});
 function snapshot(s) {
   return {role:s.role,round:s.round,phase:s.phase,listed:s.listed,
+    nearby:Object.values(s.nearby).map(shop=>[shop.store,shop.arrival,shop.listed]),
     menu:s.menu.map(item=>[item.id,item.soldOut]),
     order:s.order && {status:s.order.status,total:s.order.total,items:s.order.items.map(({id,qty})=>({id,qty}))}};
 }
@@ -44,6 +45,7 @@ async function isolation() {
   const fresh = await all((v,i)=>signup(v,role(i)));
   let collisions = visitors.length - new Set(fresh.map(s=>s.invite)).size;
   const clean = (i,round) => ({role:role(i),round,phase:'regular',listed:false,order:null,
+    nearby:[['밤결만두','22:59',true],['한잠식당','22:58',false]],
     menu:[['noodles',false],['pork',false],['dumplings',false]]});
   const expected = fresh.map((_,i)=>clean(i,1));
   let checks = 0;
@@ -85,7 +87,7 @@ async function isolation() {
     });
   }
   await check();
-  console.log('visitors=40 checks='+checks+' collisions='+collisions+' fields=role,invite,round,phase,listed,menu,items,total,status');
+  console.log('visitors=40 checks='+checks+' collisions='+collisions+' fields=role,invite,round,phase,listed,nearby,menu,items,total,status');
   assert.equal(collisions,0);
 }
 
@@ -115,6 +117,7 @@ async function pairing() {
       assert.equal(seen.listed,phase==='extended');
       assert.equal(seen.round,sent.round);
       assert.deepEqual(seen.menu,sent.menu);
+      assert.deepEqual(seen.nearby,sent.nearby);
       assert.equal(seen.menu[2].soldOut,stockOut);
       assert.deepEqual(seen.order,sent.order);
       const order = status ? {items:basket(i),total:total(i),status} : null;
@@ -159,6 +162,9 @@ async function cutoff() {
     assert.equal(s.cutoff,'00:00');
     assert.equal(s.phase,'extended');
     assert.equal(s.order.status,'confirmed');
+    assert.deepEqual(snapshot(s).nearby,at==='23:53' ?
+      [['밤결만두','23:57',true],['한잠식당','23:56',false]] :
+      [['밤결만두','23:56',true],['한잠식당','23:55',false]]);
     routes.push(s.listed);
   }
   await shop('soldout');

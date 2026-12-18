@@ -131,8 +131,18 @@ body:not(.guiding) #leg{display:none}
 .origin .departure{font-size:13px;font-weight:600;fill:var(--copy)}
 [data-connection] .departure{display:none}
 .hole{fill:var(--paper);stroke:none}
-.dest,.business{--light:var(--sign-sleep);--closed:inline;--open:none}
-[data-ready=true] .dest,[data-phase=extended] .business{--light:var(--lamp);--closed:none;--open:inline}
+[data-shop]{cursor:pointer;-webkit-tap-highlight-color:var(--clear)}
+.hit{fill:transparent;stroke:none}
+[data-shop]:focus:not(:focus-visible){outline:none}
+[data-shop]:focus-visible{outline:3px solid var(--outline);outline-offset:2px}
+[data-shop]:not(.dest) .pin-sign{transform:scale(.29) translate(-94px,-117px)}
+[data-shop]:not(.dest) .place text{
+  transform:translate(-40px,21px);text-anchor:start;font-size:13px;font-weight:660;fill:var(--copy);
+}
+.stacked [data-shop=hanjam]:not(.dest) .place text{transform:translate(-62px,-8px);text-anchor:middle}
+.stacked [data-shop=hanjam]:not(.dest) .hit{x:-36px;y:-56px;width:56px;height:60px}
+[data-shop],.business{--light:var(--sign-sleep);--closed:inline;--open:none}
+[data-lit=true],[data-phase=extended] .business{--light:var(--lamp);--closed:none;--open:inline}
 .place text{font-size:16px;stroke-width:4px}
 .tag{stroke-width:3px;fill:var(--copy)}
 [data-ready=true] .tag{fill:var(--lamp)}
@@ -144,6 +154,7 @@ body:not(.guiding) #leg{display:none}
 .map button svg{width:22px;height:22px}
 
 .attr{position:absolute;right:var(--pad);bottom:calc(var(--radius) + 8px);color:var(--quiet);font-size:12px;line-height:16px;letter-spacing:0;text-shadow:0 0 3px var(--paper),0 0 3px var(--paper)}
+.attr.raised{top:8px;bottom:auto}
 
 [data-connection] #terrain use{visibility:hidden}
 
@@ -160,7 +171,7 @@ body:not(.guiding) #leg{display:none}
 #walking{font-weight:540;color:var(--copy)}
 #verdict{font-size:1.6875rem;font-weight:780;letter-spacing:-.04em;line-height:36px}
 #hours{font-size:.9375rem;font-weight:520;line-height:24px;color:var(--quiet)}
-.directions{display:flex;align-items:center;justify-content:space-between;margin-block:-10px;font-size:.9375rem}
+.directions{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-block:-10px;font-size:.9375rem}
 #directions{font-weight:670;color:var(--brand)}
 #departures{display:flex;align-items:center;gap:16px;font-size:.9375rem;color:var(--copy)}
 #departures .segment{flex:1}
@@ -171,7 +182,7 @@ body:not(.guiding) #leg{display:none}
 [data-order=sent] #orderNote{color:var(--copy);font-weight:560;font-size:.9375rem}
 .cue{justify-self:start;font-size:1rem;color:var(--brand);gap:4px;font-weight:710}
 [data-order=cancelled] #orderNote{margin-top:0}
-[data-phase=declined][data-order=cancelled] #verdict{font-size:clamp(1.125rem,5.5vw,1.5rem)}
+[data-phase=declined][data-order=cancelled] #guest:has(.dest[data-shop=daltteum]) #verdict{font-size:clamp(1.125rem,5.5vw,1.5rem)}
 [data-order=cancelled] :is(#amount,#items){color:var(--quiet);text-decoration:line-through}
 [data-order=none] #amount{color:var(--quiet)}
 
@@ -301,10 +312,11 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
   .primary:enabled:hover{background:var(--pressed)}
   .secondary:enabled:hover,#moreSheet button:hover,.zoom button:enabled:hover{background:var(--sky)}
   .quiet:enabled:hover,.segment button:enabled:hover,#board:hover,#more:hover{color:var(--brand)}
+  [data-shop]:not(.dest):hover .place text{fill:var(--brand)}
 }
 @media(prefers-reduced-motion:no-preference){
   [data-ready=true] :is(.path-stroke,.path-shadow){animation:draw .36s .1s cubic-bezier(.2,.75,.25,1) backwards}
-  [data-ready=true] .pin-sign,[data-phase=extended] .business .sign{--tug:tug .2s ease-out;--swing:hang .38s .08s ease-out}
+  [data-shop=daltteum][data-lit=true] .pin-sign,[data-phase=extended] .business .sign{--tug:tug .2s ease-out;--swing:hang .38s .08s ease-out}
   #sign .cord{animation:var(--tug,none)}
   #sign{transform-origin:64px 12px;animation:var(--swing,none)}
   @keyframes tug{

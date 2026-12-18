@@ -21,6 +21,42 @@ test('23:03 vs 23:00 and next midnight 00:00, including exact order cutoffs',()=
     assert.equal(timing(t,t+1).inTime,false);
   }
 });
+test('the map has one pre-order shop and two nearby shops with independent hours',()=>{
+  const {view,send} = setup();
+  const s = view(true);
+  const hours = shop => [shop.store,shop.walk,shop.arrival,shop.cutoff,shop.closing,shop.listed];
+  assert.deepEqual([s,...Object.values(s.nearby)].map(hours),[
+    ['달틈면옥',8,'23:03','23:00','23:30',false],
+    ['밤결만두',4,'22:59','01:00','01:30',true],
+    ['한잠식당',3,'22:58','21:30','22:00',false]
+  ]);
+  const extended = send('extend');
+  assert.equal(extended.listed,true);
+  assert.deepEqual(extended.nearby,s.nearby);
+  const late = send('depart',{at:'23:53'},true);
+  assert.deepEqual(hours(late.nearby.bamgyeol),['밤결만두',4,'23:57','01:00','01:30',true]);
+  assert.deepEqual(hours(late.nearby.hanjam),['한잠식당',3,'23:56','21:30','22:00',false]);
+  assert.equal(late.listed,false);
+});
+test('pin selection stays local to the viewer, including while a paired order is pending',()=>{
+  const {visit} = rooms();
+  const signup = key => visit(key,false,action(visit(key,false),'signup',{role:'owner'}));
+  const a = signup('a'), b = signup('b');
+  const guest = visit(a.invite,true,action(a,'preorder',{items:dinner}));
+  const owner = visit('a',false);
+  assert.equal(owner.order.status,'sent');
+  for (const shop of ['bamgyeol','hanjam']) {
+    const select = action(guest,'select',{shop});
+    assert.equal(validInput(select),false);
+    assert.deepEqual(visit(a.invite,true,select),guest);
+    assert.deepEqual(visit('a',false,select),owner);
+    assert.deepEqual(visit('b',false),b);
+  }
+  const accepted = visit('a',false,action(owner,'extend'));
+  assert.equal(accepted.order.status,'confirmed');
+  assert.deepEqual(visit(a.invite,true).nearby,guest.nearby);
+  assert.deepEqual(visit('b',false),b);
+});
 test('a visitor chooses their role once, independently of the guest link',()=>{
   for (const role of ['guest','owner']) {
     const {visit} = rooms();
