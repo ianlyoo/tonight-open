@@ -271,9 +271,10 @@ function createGuestMap(send) {
     if (!model || !matches || !w || !h) return;
     const wide=desktop.matches, browsing=!showingShop();
     const rect=canvas.getBoundingClientRect();
-    const top=wide ? 0 : byId('mapHead').offsetHeight;
+    const preview=!model.role;
+    const top=wide || preview ? 0 : byId('mapHead').offsetHeight;
     if (pane==='map' && !wide && byId('noMatches').hidden) openHeight=tray.offsetHeight;
-    const bottom=wide ? h : pane==='list' ? h-openHeight : tray.offsetTop;
+    const bottom=wide || preview ? h : pane==='list' ? h-openHeight : tray.offsetTop;
     const height=bottom-top;
     canvas.style.setProperty('--covered',h-bottom+'px');
     const short=height<225 && !browsing && !wide;
@@ -287,15 +288,19 @@ function createGuestMap(send) {
     const xs=points.map(p=>p[0]), ys=points.map(p=>p[1]);
     const left=Math.min(...xs), right=Math.max(...xs), high=Math.min(...ys), low=Math.max(...ys);
     const midX=w/2, midY=(top+bottom)/2+(browsing ? -6 : Math.min(22,height*.09));
-    const fit=Math.min((w-(wide ? 170 : 104))/(right-left || 1),(height-(short ? 104 : 132))/(low-high || 1));
-    const home=wide ? Math.min(w/865,height/705) : Math.min(w/480,height/625);
+    const inset=wide ? 170 : !browsing && target[0]<start[0] && !short ? 156 : 104;
+    const fit=Math.min((w-inset)/(right-left || 1),(height-(short ? 104 : 132))/(low-high || 1));
+    const home=wide || preview ? Math.min(w/865,height/705) : Math.min(w/480,height/625);
     const initialScale=browsing ? filtered ? Math.min(fit,Math.max(home,1.08)) : home : Math.min(fit,wide ? 1.16 : .84);
     // 확대해도 외곽의 빈 여백만 화면에 남지 않도록 도로가 있는 구간 안에서 움직인다.
-    const minScale=Math.min(wide ? .52 : .4,Math.max(initialScale,(w-48)/1550));
+    const minScale=Math.min(Math.max(w/2220,height/2000),Math.max(initialScale,.16));
     const k=clamp(camera?.scale ?? initialScale,minScale,maxScale);
-    const u=clamp(camera?.u ?? (left+right)/2,-720,890);
-    const west=clamp((-u-180)/520,0,1), east=clamp((u-420)/440,0,1);
-    const v=clamp(camera?.v ?? (high+low)/2,-248+164*west+318*east,748-738*west-218*east);
+    const desiredU=camera?.u ?? (left+right)/2, desiredV=camera?.v ?? (high+low)/2;
+    const dx=Math.min(1070,(w*cos+height*Math.abs(sin))/2/k);
+    const dy=Math.min(975,(height*cos+w*Math.abs(sin))/2/k);
+    const x=clamp(desiredU*cos+desiredV*sin,-1190+dx,1100-dx);
+    const y=clamp(desiredV*cos-desiredU*sin,-750+dy,1350-dy);
+    const [u,v]=camera ? project({x,y}) : [desiredU,desiredV];
     const cx=midX-u*k, cy=midY-v*k;
     projection={u,v,scale:k,minScale,midX:midX+rect.left,midY:midY+rect.top};
     const point = p=>{
@@ -332,19 +337,25 @@ function createGuestMap(send) {
     for (const l of labels) {
       if (l.node===from) continue;
       const [x,y]=point(l);
-      let tilt=l.station ? 0 : l.angle+bearing;
+      let tilt=l.station || l.node.classList.contains('park-name') ? 0 : l.angle+bearing;
       if (tilt < -90) tilt+=180;
+      if (tilt > 90) tilt-=180;
       l.node.setAttribute('transform','translate('+x+' '+y+') rotate('+tilt+')');
       const angle=tilt*Math.PI/180, length=l.node.textContent.trim().length*6;
       const rx=Math.abs(Math.cos(angle))*length+6, ry=Math.abs(Math.sin(angle))*length+7;
       const bounds=l.station ? box(x-12,y-12,x+15+length*1.8,y+12) : box(x-rx,y-ry,x+rx,y+ry);
       if (!inside(bounds) || short || (k<.68 && l.node.classList.contains('minor'))) l.node.style.visibility='hidden';
-      else streets.push({l,bounds});
+      else streets.push({l,bounds,x,y});
     }
-    function showLabel({l,bounds}) {
-      const show=!busy(bounds);
+    const written=[];
+    function showLabel({l,bounds,x,y}) {
+      const name=l.node.textContent;
+      const show=!busy(bounds) && !written.some(p=>p.name===name && Math.hypot(p.x-x,p.y-y)<245);
       l.node.style.visibility=show ? 'visible' : 'hidden';
-      if (show) occupied.push(bounds);
+      if (show) {
+        occupied.push(bounds);
+        written.push({name,x,y});
+      }
     }
     const stationsFirst=browsing && k>.54;
     if (stationsFirst) streets.filter(s=>s.l.station).forEach(showLabel);
@@ -755,11 +766,11 @@ function createGuestMap(send) {
   function render(next,fresh) {
     const before = model, previous = model && shop();
     model=next;
-    if (fresh || !before) {
+    if (fresh || !before?.role) {
       byId('mapToast').hidden=true;
       resetFilter();
       arrived.clear();
-      const linked = !before && model.role==='guest' && model.shops.some(s=>s.id===shared);
+      const linked = !before?.role && model.role==='guest' && model.shops.some(s=>s.id===shared);
       selected = linked ? shared : model.ownerShopId;
       orderId = latestOrder()?.shopId===selected ? latestOrder().id : null;
       pane = linked || orderId ? 'card' : 'map';

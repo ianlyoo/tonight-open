@@ -37,6 +37,9 @@
 .filter[data-category="연장 오픈"][aria-pressed=true]{background:var(--gold);color:var(--ink)}
 #canvas{position:absolute;inset:0;margin:0;background:var(--map);user-select:none;-webkit-user-select:none}
 #city{position:absolute;inset:0}
+#terrain .park{fill:#d9e5ce;stroke:none}
+#terrain .pond{fill:#cfe6ec;stroke:none}
+#labels .park-name{fill:#567053;font-weight:650}
 #guest:not(.hasRoute) #terrain use{display:none}
 #guest .origin .rim{fill:var(--blue)}
 #guest .origin .halo{fill:var(--blue);fill-opacity:.22}
