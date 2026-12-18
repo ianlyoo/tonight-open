@@ -217,11 +217,25 @@ byId('closeSettle').onclick = () => byId('settleSheet').close();
 byId('settleStrip').onclick = byId('settle').onclick = () => byId('settleSheet').showModal();
 
 // 대시보드와 메뉴판에서 같은 판매 상태를 편집한다.
+const photos = new Set((byId('guest').dataset.photos || '').split(' ').filter(Boolean));
+byId('photoCredit').hidden = !photos.size;
+function foodThumbnail(id) {
+  if (photos.has(id)) {
+    const image = new Image();
+    image.className = 'food';
+    image.alt = '';
+    image.src = 'food/'+id+'.webp';
+    return image;
+  }
+  const icon = byId('foodIcon').content.firstElementChild.cloneNode(true);
+  icon.querySelector('use').setAttribute('href','#'+id);
+  return icon;
+}
 const rows = new Map();
 function addDish(dish) {
   const row = byId('dish').content.firstElementChild.cloneNode(true);
   row.dataset.dish = dish.id;
-  row.querySelector('use').setAttribute('href','#'+dish.id);
+  row.prepend(foodThumbnail(dish.id));
   row.querySelector('h3').textContent = dish.name;
   row.querySelector('.stockCount').onclick = () => {
     const currentDish = state.menu.find(d=>d.id===dish.id);
@@ -392,18 +406,11 @@ function renderOwner(s) {
   for (const item of order?.items || []) {
     const row = document.createElement('div');
     row.className = 'lineItem';
-    const food = document.createElementNS('http://www.w3.org/2000/svg','svg');
-    food.setAttribute('viewBox','0 0 48 48');
-    food.setAttribute('aria-hidden','true');
-    food.setAttribute('class','icon food');
-    const icon = document.createElementNS(food.namespaceURI,'use');
-    icon.setAttribute('href','#'+item.id);
-    food.append(icon);
     const qty = document.createElement('span');
     qty.textContent = item.qty+'개';
     const amount = document.createElement('strong');
     amount.textContent = won(item.price*item.qty);
-    row.append(food,item.name,qty,amount);
+    row.append(foodThumbnail(item.id),item.name,qty,amount);
     items.append(row);
   }
   const previous = byId('previous');

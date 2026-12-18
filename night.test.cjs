@@ -409,3 +409,34 @@ test('cancellation, decline and unavailable stock refund only the matching reque
     assert(!validInput(action(view(false),'preorder',{items:dinner,...fields})));
   }
 });
+
+test('the two menu photo sizes are local and limited to dishes with files',async t=>{
+  const fs=require('node:fs'), path=require('node:path');
+  const app=server();
+  await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve));
+  t.after(()=>app.close());
+  const root='http://127.0.0.1:'+app.address().port;
+  const page=await fetch(root);
+  assert.match(page.headers.get('content-security-policy'),/img-src 'self' data:;/);
+  const html=await page.text();
+  assert.doesNotMatch(html,/<!-- food-(photos|large) -->/);
+  const ids=new Set(require('./data/shops.json').flatMap(s=>s.menu.map(d=>d.id)));
+  for (const [folder,attr] of [['/food/','photos'],['/food/800/','large']]) {
+    const available=[];
+    for (const id of ids) {
+      const route=folder+id+'.webp';
+      const file=path.join(__dirname,'app',route);
+      const res=await fetch(root+route);
+      if (!fs.existsSync(file)) {
+        assert.equal(res.status,404);
+        continue;
+      }
+      available.push(id);
+      assert.equal(res.status,200);
+      assert.equal(res.headers.get('content-type'),'image/webp');
+      assert.deepEqual(Buffer.from(await res.arrayBuffer()),fs.readFileSync(file));
+    }
+    if (available.length) assert(html.includes('data-'+attr+'="'+available.join(' ')+'"'));
+    assert.equal((await fetch(root+folder+'unknown.webp')).status,404);
+  }
+});

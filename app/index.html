@@ -46,6 +46,18 @@
     <path id="cross" d="M6 6l12 12M6 18 18 6"/>
     <path id="shop" d="m4 4-2 6a3.34 3.34 0 0 0 6.66 0 3.34 3.34 0 0 0 6.68 0A3.34 3.34 0 0 0 22 10l-2-6H4Zm0 10v6h16v-6m-10 6v-4h4v4"/>
     <path id="person" d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21c0-8.5 16-8.5 16 0"/>
+    <g id="grill">
+      <ellipse cx="24" cy="31" rx="21" ry="11" fill="var(--tint)"/>
+      <path d="M7 26q2-12 12-13 5-1 9 5 2 3 10 4 7 1 3 8-6 9-15 5-5-3-13-2-7 1-6-7Z" fill="var(--lamp)"/>
+      <path d="m12 26 6-8m1 10 6-8m1 10 5-6m1 8 5-6"/>
+      <path d="M14 9q-2-2 0-5m8 5q-2-2 0-5m10 8q-2-2 0-5"/>
+    </g>
+    <g id="soup">
+      <path d="M3 23h42l-3 6H6ZM7 29h34q-1 11-17 12T7 29Z" fill="var(--pool)"/>
+      <ellipse cx="24" cy="23" rx="21" ry="8" fill="var(--lamp)"/>
+      <path d="m9 23 6-5 6 4-6 5Zm16 1 4-6 7 4-4 5Z" fill="var(--paper)"/>
+      <path d="M16 11q-3-3 0-7m8 6q-3-3 0-7m8 8q-3-3 0-7M15 42h18"/>
+    </g>
     <g id="rice">
       <path d="M7 23a7 7 0 0 1 3-11q2-6 9-5 6-6 12 0 7 0 8 6 6 5 2 10" fill="var(--paper)"/>
       <path d="M4 22h40q-2 16-20 16T4 22Zm12 16v4h16v-4" fill="var(--lamp)"/>
@@ -355,9 +367,9 @@
     </div>
   </div>
 </dialog>
+<template id="foodIcon"><svg class="icon food" viewBox="0 0 48 48" aria-hidden="true"><use/></svg></template>
 <template id="dish">
   <div class="dish">
-    <svg class="icon food" viewBox="0 0 48 48" aria-hidden="true"><use/></svg>
     <div class="dishInfo">
       <h3></h3>
       <p><s hidden></s><span></span></p>
@@ -405,7 +417,7 @@
       <button type="button" class="quiet" id="closeSource">닫기</button>
     </header>
     <dl id="sources"></dl>
-    <p class="credits">가상 매장 · 시연용 · 실제 결제 없음<br>표시된 상표는 각 회사의 자산이며 제휴를 뜻하지 않습니다<br>지도 © OpenStreetMap contributors</p>
+    <p class="credits">가상 매장 · 시연용 · 실제 결제 없음<br><span id="photoCredit" hidden>음식 사진 · AI 생성 예시 이미지<br></span>표시된 상표는 각 회사의 자산이며 제휴를 뜻하지 않습니다<br>지도 © OpenStreetMap contributors</p>
   </div>
 </dialog>
 <dialog id="invite" aria-labelledby="qrTitle">

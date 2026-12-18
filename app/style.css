@@ -223,6 +223,7 @@ body:not(.guiding) #leg{display:none}
 .lineItem strong{margin-left:auto;font-weight:630}
 .lineItem .food{width:36px;height:36px}
 .food{stroke-width:2.3;flex:none}
+img.food{object-fit:cover;border-radius:10px}
 .controls{display:grid}
 #previous{font-size:.875rem;color:var(--copy);margin-top:4px;text-align:right}
 #closingTimes{display:flex;gap:6px;margin-bottom:12px}
@@ -596,7 +597,8 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
   #menuManager,#connections{padding:14px 16px}
 }
 @media(max-width:389px){
-  #menuManager .food{display:none}
+  #menuManager .food{width:32px;height:32px}
+  #menuManager .dishInfo p{flex-wrap:wrap;gap:0 4px}
   #connections button{font-size:.875rem;gap:6px}
 }
 @media(min-width:1024px){

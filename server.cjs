@@ -18,12 +18,19 @@ const files = {
   '/data/cliff.json':['data/cliff.json','application/json'],
   '/data/forecast.json':['data/forecast.json','application/json']
 };
-for (const shop of require('./data/shops.json')) {
-  for (const dish of shop.menu) {
-    const route='/food/'+dish.id+'.webp';
-    files[route]=['app'+route,'image/webp'];
+const meals = new Set(require('./data/shops.json').flatMap(s=>s.menu.map(d=>d.id)));
+function photoList(folder) {
+  const available = [];
+  for (const id of meals) {
+    const route=folder+id+'.webp';
+    if (fs.existsSync(path.join(__dirname,'app'+route))) {
+      files[route]=['app'+route,'image/webp'];
+      available.push(id);
+    }
   }
+  return available.join(' ');
 }
+const photos=photoList('/food/'), large=photoList('/food/800/');
 function server(now) {
   const sessions = rooms(now);
   const sweep = setInterval(sessions.expire,60_000).unref();
@@ -44,7 +51,8 @@ function server(now) {
         const [name,type] = files[route];
         const file = fs.readFileSync(path.join(__dirname,name));
         if (route === '/') {
-          const map = fs.readFileSync(path.join(__dirname,'app/map.html'),'utf8');
+          const map = fs.readFileSync(path.join(__dirname,'app/map.html'),'utf8')
+            .replace('<!-- food-photos -->',photos).replace('<!-- food-large -->',large);
           return send(200,file.toString().replace('<!-- guest-map -->',()=>map),type);
         }
         return send(200,file,type);
