@@ -8,7 +8,6 @@ const id = guest || (reload && history.state?.shop) ||
   Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
 if (!guest) history.replaceState({shop:id}, '');
 
-const wide = matchMedia('(min-width: 1280px)');
 const won = value => value.toLocaleString('ko-KR')+'원';
 const more = byId('moreSheet');
 const menu = byId('menuSheet');
@@ -19,19 +18,17 @@ let state, current, sending, timer, read, viewingResult;
 // 가입한 유형은 그대로 두고, 한 휴대폰에서만 다른 쪽 화면을 둘러볼 수 있다.
 function workspace() {
   if (!state?.role) return;
-  const both = !guest && wide.matches;
-  const owner = !guest && (both || current === 'owner');
-  const preview = !both && !guest;
-  body.dataset.mode = both ? 'both' : owner ? 'owner' : 'guest';
+  const owner = !guest && current === 'owner';
+  body.dataset.mode = owner ? 'owner' : 'guest';
   byId('owner').hidden = !owner;
   if (owner) demand.load();
-  byId('guest').hidden = owner && !both;
+  byId('guest').hidden = owner;
   byId('board').hidden = !owner;
-  byId('other').hidden = !preview;
+  byId('other').hidden = !!guest;
   byId('other').querySelector('span').textContent = owner ? '손님 화면 보기' : '사장님 화면 보기';
   byId('other').querySelector('use').setAttribute('href',owner ? '#person' : '#shop');
   byId('restart').hidden = !!guest;
-  const solo = preview && !state.paired && !body.dataset.connection;
+  const solo = !guest && !state.paired && !body.dataset.connection;
   const status = state.order?.status;
   const result = solo && state.phase !== 'regular' && (status === 'confirmed' || status === 'cancelled');
   byId('toOwner').hidden = selected !== primary || !solo || status !== 'sent';
@@ -47,7 +44,6 @@ function preview(event) {
   workspace();
   byId('more').focus({preventScroll:true});
 }
-wide.addEventListener('change',workspace);
 byId('toGuest').onclick = byId('toOwner').onclick = byId('other').onclick = preview;
 byId('more').onclick = () => more.showModal();
 byId('source').onclick = () => {
