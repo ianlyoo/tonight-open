@@ -6,13 +6,55 @@ const guest = /^#guest=([a-f0-9]{32})$/.exec(location.hash)?.[1];
 const reload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
 const id = guest || (reload && history.state?.shop) ||
   Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
-if (guest) body.classList.add('guest-only');
-else history.replaceState({shop:id}, '');
+if (!guest) history.replaceState({shop:id}, '');
 
 const wide = matchMedia('(min-width: 900px)');
+const tabs = [byId('guestTab'), byId('ownerTab')];
+let role = 'guest', paired = false, notice = '';
+let state, sending, timer, read;
+
+// 손님 링크에는 지도만, 두 대로 연결한 첫 화면에는 사장님 조작만 남긴다.
 function workspace() {
-  body.classList.toggle('wide', wide.matches);
+  const mode = guest ? 'guest' : paired ? 'owner' : wide.matches ? 'both' : 'tabs';
+  const switching = mode === 'tabs';
+  const view = switching ? role : mode;
+  body.dataset.mode = mode;
+  byId('toolbar').hidden = mode === 'guest';
+  byId('brandTitle').hidden = mode !== 'both';
+  byId('roleTabs').hidden = !switching;
+  byId('combined').hidden = mode !== 'owner';
+  if (!switching || notice === role) notice = '';
+  for (const tab of tabs) {
+    const name = tab.getAttribute('aria-controls');
+    const panel = byId(name);
+    panel.hidden = view !== 'both' && view !== name;
+    panel.setAttribute('role', switching ? 'tabpanel' : 'region');
+    tab.setAttribute('aria-selected', role === name);
+    tab.tabIndex = role === name ? 0 : -1;
+    tab.toggleAttribute('data-notice', notice === name);
+    if (notice === name) tab.setAttribute('aria-description', name === 'owner' ? '손님이 연장을 부탁했어요' : '주문 마감이 바뀌었어요');
+    else tab.removeAttribute('aria-description');
+  }
+
+  showActions(body.dataset.phase, switching);
 }
+
+function select(tab) {
+  role = tab.getAttribute('aria-controls');
+  workspace();
+  tab.focus({preventScroll:true});
+}
+for (const tab of tabs) {
+  tab.onclick = () => select(tab);
+  tab.onkeydown = event => {
+    if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+    event.preventDefault();
+    const index = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1-tabs.indexOf(tab);
+    select(tabs[index]);
+  };
+}
+byId('toOwner').onclick = () => select(byId('ownerTab'));
+byId('toGuest').onclick = () => select(byId('guestTab'));
 workspace();
 wide.addEventListener('change', workspace);
 
@@ -31,13 +73,16 @@ const labels = [...city.querySelectorAll('[data-xy]')].map(node => {
   return {node, x, y, angle, street:node.tagName === 'text'};
 });
 const streets = labels.filter(label => label.street);
+const exitPin = labels.find(p => p.node.classList.contains('origin'));
+const shopPin = labels.find(p => p.node.classList.contains('dest'));
 const obstacles = map.querySelectorAll('.pin,.station,.zoom,.attr');
 let zoom = 1, dx = 0, dy = 0, drag;
 
 function placeMap() {
   const w = map.clientWidth, h = map.clientHeight;
   if (!w || !h) return;
-  const portrait = h > w * 1.32;
+  const visibleHeight = Math.min(h, sheet.getBoundingClientRect().top - map.getBoundingClientRect().top);
+  const portrait = h > w;
   const compact = h < 240;
   // 지도가 낮으면 경로를 가로로 눕혀 출발지 아래에 이름을 놓을 자리를 둔다.
   const short = h < 164;
@@ -45,12 +90,18 @@ function placeMap() {
   map.classList.toggle('compact', compact);
   map.classList.toggle('short', short);
   const cos = Math.cos(bearing * Math.PI/180), sin = Math.sin(bearing * Math.PI/180);
+  // 당김줄이 도착점이다. 양쪽 핀과 가게 이름까지 포함해 가운데를 맞춘다.
+  const xOf = p => p.x*cos - p.y*sin;
+  const startX = xOf(exitPin), endX = xOf(shopPin);
+  const left = 16 - exitPin.node.getBBox().x;
+  const tag = shopPin.node.querySelector('.place').getBBox();
+  const right = 16 + tag.x + tag.width;
   const fit = compact ? Math.min(w/620, h/340) :
-    portrait ? Math.min(w/365, (h-150)/350) : Math.min(w/568, (h-35)/412);
-  const k = Math.max(.3, fit) * zoom;
+    portrait ? Math.min(w/365, (visibleHeight-150)/350) : Math.min(w/568, (h-20)/390);
+  const k = Math.min(fit, (w-left-right)/(endX-startX)) * zoom;
+  const cx = (w+left-right-(startX+endX)*k)/2 + dx;
   const midX = portrait ? 289 : 304, midY = portrait ? 342 : 310;
-  const cx = w/2 - (short ? 20 : 0) - (midX*cos - midY*sin)*k + dx;
-  const centerY = short ? h/2 - 4 : compact ? Math.max(74, h*.39) : h/2;
+  const centerY = short ? h/2 - 4 : compact ? Math.max(74, h*.39) : h/2 - 8;
   const cy = centerY - (midX*sin + midY*cos)*k + dy;
 
   city.setAttribute('viewBox', '0 0 '+w+' '+h);
@@ -200,7 +251,8 @@ function drawQR(key) {
   byId('qrStatus').textContent = '';
 }
 byId('pair').onclick = () => {
-  body.classList.add('owner-only');
+  paired = true;
+  workspace();
   invite.showModal();
   if (window.qrcode) return drawQR(state.invite);
   qr.hidden = true;
@@ -208,13 +260,15 @@ byId('pair').onclick = () => {
   const script = document.createElement('script');
   script.src = 'qrcode.js';
   script.onload = () => { if (invite.open) drawQR(state.invite); };
-  script.onerror = () => byId('qrStatus').textContent = 'QR이 안 떴어요. ‘손님 폰 연결’을 다시 눌러 주세요.';
+  script.onerror = () => byId('qrStatus').textContent = 'QR이 안 떴어요. ‘다른 폰으로 손님 화면 열기’를 다시 눌러 주세요.';
   document.head.append(script);
 };
 byId('close').onclick = () => invite.close();
 byId('combined').onclick = byId('cancelPair').onclick = () => {
   invite.close();
-  body.classList.remove('owner-only');
+  paired = false;
+  role = 'owner';
+  workspace();
   byId('pair').focus();
 };
 
@@ -225,24 +279,35 @@ const endings = {
   withdrawn:['사장님이 연장을 취소했어요', '연장을 취소했어요', '주문 마감'],
   soldout:['재료가 다 떨어졌어요', '오늘 주문은 끝났어요', '재료 소진']
 };
-let state, sending, timer, read;
-
-function showActions(phase) {
+function showActions(phase, switching) {
   const regular = phase === 'regular', extended = phase === 'extended';
-  byId('request').hidden = !regular;
+  const cueOwner = switching && regular && state.mine;
+  byId('request').hidden = !regular || cueOwner;
+  byId('toOwner').hidden = !cueOwner;
+  const showGuest = extended && state.listed;
+  byId('toGuest').hidden = !switching || !showGuest;
+  byId('notified').hidden = switching || !showGuest;
+  byId('walking').hidden = !phase;
   byId('departures').hidden = !extended;
   document.querySelector('.money').hidden = document.querySelector('.controls').hidden = !regular && !extended;
-  for (const button of document.querySelectorAll('.controls button')) {
+  for (const button of document.querySelectorAll('.controls [data-action]')) {
     const {action} = button.dataset;
     button.hidden = action === 'extend' || action === 'decline' ? !regular : !extended;
   }
 }
 
-function showRequest(count) {
-  byId('ownerTitle').textContent = count ? '사장님,' : '달틈면옥 사장님';
-  byId('ownerStatus').hidden = !!count;
-  byId('count').hidden = !count;
-  byId('count').textContent = count ? '손님 '+count+'명이 연장을 부탁했어요' : '';
+// 알림은 새 부탁이나 영업 변경 시 한 번만 뜨며 해당 화면을 열면 사라진다.
+function changes(s, fresh) {
+  if (fresh) {
+    if (state) role = 'guest';
+    notice = '';
+  }
+  if (s.phase === 'regular') {
+    if (!s.count) notice = '';
+    else if (fresh || s.count > state.count) notice = 'owner';
+  } else if (!fresh && s.phase !== state.phase) {
+    notice = 'guest';
+  }
 }
 
 function render(s) {
@@ -253,6 +318,7 @@ function render(s) {
     if (invite.open && window.qrcode) drawQR(s.invite);
   }
   const recenter = fresh || s.phase !== state.phase || s.start !== state.start;
+  changes(s, fresh);
   state = s;
   delete body.dataset.connection;
   body.dataset.phase = s.phase;
@@ -261,19 +327,18 @@ function render(s) {
   byId('start').textContent = s.start;
   byId('walk').textContent = s.walk+'분';
   byId('arrival').textContent = s.arrival;
-  byId('ownerCut').textContent = byId('cutoff').textContent = s.cutoff;
-  byId('ownerClose').textContent = byId('closing').textContent = s.closing;
+  byId('cutoff').textContent = s.cutoff;
+  byId('closing').textContent = s.closing;
   for (const button of choices) button.setAttribute('aria-pressed', button.dataset.at === s.start);
 
   byId('verdict').textContent = end ? end[0] : s.late > 0 ? '주문 마감보다 '+s.late+'분 늦어요'
     : s.late === 0 ? '딱 맞춰 도착해요' : (-s.late)+'분 여유 있어요';
-  byId('delta').hidden = !s.listed;
-  byId('delta').textContent = s.listed ? ' · 주문 가능' : '';
   byId('tagText').textContent = end ? end[2] : s.listed ? '주문 가능' : '늦어요';
   byId('request').textContent = s.mine ? '부탁했어요' : '연장 부탁하기';
   byId('ownerStatus').textContent = end ? end[1] : regular ? s.cutoff+' 주문 마감' : '자정까지 주문받아요';
-  showRequest(regular ? s.count : 0);
-  showActions(s.phase);
+  byId('count').hidden = !regular || !s.count;
+  byId('count').textContent = s.count ? '사장님, 손님 '+s.count+'명이 연장을 부탁했어요' : '';
+  workspace();
   if (fresh || !s.listed || step < 0) guide(-1);
   if (recenter) center();
 }
@@ -284,12 +349,11 @@ function unavailable(reason) {
   delete body.dataset.phase;
   delete body.dataset.ready;
   guide(-1);
-  showActions(null);
   byId('verdict').textContent = reason === 'expired' ? '새 QR을 찍어 다시 연결해 주세요' : '연결이 끊겨서 다시 연결하고 있어요';
-  byId('delta').hidden = true;
+  byId('count').hidden = true;
   byId('tagText').textContent = '잠시만요';
   byId('ownerStatus').textContent = '다시 연결하고 있어요';
-  showRequest(0);
+  workspace();
 }
 
 function updateButtons() {

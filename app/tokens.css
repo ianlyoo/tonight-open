@@ -6,21 +6,26 @@
 }
 :root {
   color-scheme:light;
-  --face:"Seongsu Sans","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --face:"Seongsu Sans",sans-serif;
   --pad:16px;
-  --row-gap:12px;
+  --gap:16px;
+  --inset:20px;
+  --radius:24px;
+  --action-height:56px;
   --top:env(safe-area-inset-top,0px);
   --bottom:env(safe-area-inset-bottom,0px);
-  --ink:#17232c; --copy:#4e5c65; --quiet:#617078;
-  --brand:#007766; --pressed:#00564a; --tint:#e4f5ef; --sky:#edf2f4;
-  --bad:#bb3939; --bad-bg:#fff0ef;
-  --line:#dee5e8; --heavy:#c8d2d7; --paper:#fff; --console:#f6f8fa;
-  --muted:#edf0f3; --inactive:#96a3ad; --outline:#005fcb;
-  --clear:transparent; --shade:rgb(23 35 44 / .42);
-  --shadow:rgb(27 44 51 / .14);
-  --map:#eff1ef; --building:#dfe3e3; --building-line:#d5dada;
+  --ink:#251e19; --copy:#534e4a; --quiet:#68625c;
+  --lamp:#ffa527; --tint:#fff0d5; --pool:#ffe0a1; --ground:#fffaf1;
+  --brand:#884203; --pressed:#f39212; --sky:#f3f1ed;
+  --bad:var(--brand); --bad-bg:var(--tint);
+  --line:#e8e5df; --edge:#8c847d; --heavy:#cec8c0; --paper:#fffefd; --console:#faf9f6;
+  --muted:#efeeeb; --inactive:var(--quiet); --outline:var(--brand);
+  --clear:transparent; --shade:rgb(38 30 20 / .42);
+  --shadow:rgb(49 35 16 / .13);
+  --lift:rgb(49 35 16 / .06); --light-shadow:rgb(255 165 39 / .35);
+  --map:#f1f0ec; --building:#e6e4df; --building-line:#e2e0db;
   --road:var(--paper);
-  --tracks:#a7d2bc; --rails:#f0fff7; --station:#348260;
-  --street:#566672; --dash:#75818f;
-  --danger-pin:#c73d3c;
+  --tracks:#c0cec3; --rails:#f7fbf7; --station:#4c6958;
+  --street:#65635f; --dash:#77736f; --sign-sleep:#e5e2dd;
+  --route-edge:#be6511;
 }

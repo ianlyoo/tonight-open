@@ -12,14 +12,53 @@
 <script defer src="app.js"></script>
 </head>
 <body data-connection="loading">
+<svg class="symbols" aria-hidden="true" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <g id="sign" fill="none" stroke="var(--ink)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22 42 64 12 106 42"/>
+      <circle cx="64" cy="12" r="9.5" fill="var(--ink)" stroke="none"/>
+      <g class="cord">
+        <path d="M94 81V117" stroke-width="5.5"/>
+        <circle cx="94" cy="117" r="8" fill="var(--ink)" stroke="none"/>
+      </g>
+      <rect class="plate" x="7" y="37" width="114" height="61" rx="17" fill="var(--lamp)"/>
+      <g class="awake">
+        <path d="M28 76h6m60 0h6" stroke="var(--tint)" stroke-width="6.5"/>
+        <g fill="var(--ink)" stroke="none">
+          <ellipse cx="42" cy="61" rx="6.3" ry="7.4"/>
+          <ellipse cx="86" cy="61" rx="6.3" ry="7.4"/>
+        </g>
+        <path d="M51 73c5 10 21 10 26 0" stroke-width="6.6"/>
+      </g>
+      <g class="asleep" display="none">
+        <path d="M32 63q8 9 16 0m32 0q8 9 16 0" stroke-width="6.6"/>
+        <path d="M60 79h8" stroke-width="5.6"/>
+      </g>
+    </g>
+    <path id="arrow" d="M4 12h15m-6-6 6 6-6 6"/>
+  </defs>
+</svg>
 <main id="roles">
-  <section id="guest" class="guest" aria-label="손님 화면">
-    <header class="search">
-      <h1>성수 공연장 출구 <span>· <time id="start">22:55</time> 출발</span></h1>
-      <button id="restart" class="plain" data-action="reset" disabled>다시 보기</button>
-    </header>
-    <div class="map" role="group" aria-label="성수동 걷는 길">
-      <!-- 지도 데이터 © OpenStreetMap contributors (ODbL 1.0) -->
+  <header id="toolbar">
+    <h1 id="brandTitle" hidden>
+      <svg class="sign" viewBox="0 0 128 128" aria-hidden="true"><use href="#sign"/></svg>오늘밤 열까
+    </h1>
+    <div id="roleTabs" class="segment" role="tablist" aria-label="화면 선택">
+      <button type="button" id="guestTab" role="tab" aria-controls="guest" aria-selected="true">손님</button>
+      <button type="button" id="ownerTab" role="tab" aria-controls="owner" aria-selected="false" tabindex="-1">사장님</button>
+    </div>
+    <button type="button" id="combined" class="quiet" hidden>
+      <svg class="icon back" aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg>한 화면으로
+    </button>
+    <button type="button" id="restart" class="quiet" data-action="reset" disabled>
+      <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 6"/></svg>다시 보기
+    </button>
+  </header>
+
+  <div class="panes">
+    <section id="guest" aria-label="손님 화면">
+      <div class="map" role="group" aria-label="성수동 걷는 길">
+        <!-- 지도 데이터 © OpenStreetMap contributors (ODbL 1.0) -->
       <svg id="city" viewBox="0 0 390 320" xmlns="http://www.w3.org/2000/svg" aria-label="성수 공연장 출구에서 달틈면옥까지 걷는 길" role="img">
         <g id="terrain" transform="translate(195 160) scale(.65) translate(-315 -310)">
         <path class="building" d="M76,61 71,73 92,81 96,69zM82,481 46,516 81,552 117,516zM94,166 107,134 144,149 130,181zM112,181 107,194 141,206 146,193zM130,127 124,140 144,147 149,134zM151,134 134,176 144,180 142,185 152,189 171,143zM71,132 66,144 96,156 101,144zM261,238 217,221 203,257 247,274zM-11,117 3,77 40,91 23,131 17,128 22,108 19,106 11,125zM30,267 39,258 64,284 69,279 79,289 65,302 77,315 68,323 47,300 54,293zM60,159 73,164 59,201 47,196zM155,190 173,197 184,168 201,174 207,157 173,143zM202,175 209,158 231,167 214,213 199,208 211,179zM58,152 43,144 47,135 51,137 57,123 67,128zM71,130 81,107 93,112 84,135zM108,133 113,120 128,126 123,139zM-29,110 -15,70 2,76 -12,116zM203,257 187,296 213,306 229,267zM74,189 82,169 111,181 99,214 88,210 94,196zM65,193 89,202 87,209 62,200zM94,81 100,62 114,67 107,86zM118,91 122,81 136,86 142,70 152,75 143,101zM174,28 166,49 167,53 176,56 178,52 173,50 173,48 180,30zM156,79 164,56 175,60 173,66 169,65 163,82zM155,81 147,102 163,108 167,96 160,93 163,84zM94,-48 121,-19 120,-12 125,-5 129,-3 136,-4 148,-11 161,2 170,-7 159,-19 165,-28 169,-38 168,-50 163,-55 160,-56 152,-54 133,-80zM145,29 158,44 163,47 173,17 160,11 154,22 150,20zM226,195 219,214 266,232 274,213zM136,228 149,196 196,215 190,230 194,232 188,249zM173,294 169,307 179,311 183,298zM168,308 164,321 174,325 178,312zM164,322 159,335 169,338 174,325zM158,336 155,345 164,349 168,340zM154,347 149,360 159,363 164,350zM146,361 141,375 153,380 158,366zM67,125 75,105 57,99 50,119zM117,64 113,75 133,82 137,70zM123,58 128,44 158,54 159,56 152,72 142,68 142,65zM134,18 144,24 153,9 143,3zM164,108 170,93 188,101 182,116zM183,116 188,101 207,108 202,123zM206,117 212,101 239,111 247,90 259,94 244,132zM207,106 210,98 238,109 243,95 188,74 180,95zM227,134 218,158 413,230 421,206zM128,38 112,32 114,28 129,34zM50,7 87,-28 108,-3 82,18 72,11 68,14zM159,290 171,294 167,306 155,302zM154,304 167,307 164,316 152,312zM151,313 163,316 160,325 148,321zM147,322 159,325 156,334 144,330zM144,332 156,336 153,344 141,340zM140,342 152,345 148,355 137,350zM136,352 147,357 139,374 128,371zM147,285 157,288 153,298 143,295zM123,347 134,351 126,369 116,366zM127,337 136,341 133,348 124,345zM131,328 140,332 137,339 127,336zM134,318 144,322 140,330 131,326zM138,309 148,313 144,321 135,317zM142,299 151,303 148,310 139,307zM133,282 143,286 139,296 129,292zM129,294 139,298 136,306 126,302zM126,303 136,307 132,315 123,311zM123,312 132,316 129,324 120,320zM119,322 129,326 125,334 116,330zM115,332 124,336 121,344 112,340zM122,278 132,282 128,292 118,289zM118,290 127,294 124,302 115,298zM115,299 124,303 121,311 112,307zM112,309 121,313 118,321 109,317zM108,318 118,322 114,330 105,326zM105,327 114,331 111,339 102,335zM112,342 121,346 113,365 104,361zM101,338 110,342 103,360 94,357zM108,275 118,279 114,289 104,285zM104,287 114,291 111,298 102,294zM101,296 111,300 108,308 99,305 100,300zM100,307 107,310 105,317 95,313 97,309zM93,314 104,319 100,328 88,322zM92,327 100,331 96,340 88,337zM85,322 91,325 87,334 77,330zM87,339 95,343 90,355 82,352zM59,341 81,351 86,339 64,330zM57,341 64,326 56,323 49,338zM36,319 53,325 48,337 35,332 33,329zM-13,234 -1,258 13,249 0,227zM400,298 396,311 410,316 414,303zM62,205 53,231 149,269 159,243zM162,245 151,277 185,289 193,266 187,264 190,255zM-9,201 22,174 40,195 11,223zM431,167 445,170 435,201 428,200 423,194zM441,201 459,208 472,172 454,165zM466,65 438,150 478,164 507,78zM411,93 421,95 411,141 395,135zM342,88 334,109 353,117 361,95zM364,114 396,125 404,103 393,99 395,95 386,92 384,97 371,92zM479,213 476,221 495,228 498,220zM500,149 493,168 494,173 511,179 514,170 501,165 503,161 512,163 516,155zM520,153 514,169 530,177 536,160zM488,184 495,187 486,209 480,207zM499,184 488,211 500,215 510,188zM505,205 512,207 508,218 501,215zM518,194 509,219 519,222 528,198zM530,199 521,223 532,227 540,202zM545,204 537,228 547,231 555,207zM556,207 547,232 557,235 566,211zM567,211 559,236 569,239 577,215zM578,215 568,242 577,245 584,226 589,225 591,220zM565,245 562,253 580,261 582,255zM597,256 594,264 622,275 625,266zM606,225 602,227 595,247 606,252 615,228zM616,229 611,240 630,248 634,237zM640,245 632,264 674,281 682,262zM648,205 641,224 671,235 678,215zM614,191 605,216 628,224 633,209 641,212 644,202zM605,137 588,182 603,188 621,143zM540,157 529,185 557,196 567,171 577,175 592,135 585,131 575,134 567,139 560,151 545,145zM509,128 538,138 533,155 503,145zM653,154 646,172 665,180 672,162 669,160 668,163 659,159 660,157zM633,146 626,166 643,172 650,152zM626,172 622,184 635,188 632,195 651,201 657,183zM667,67 643,127 683,143 693,118 680,113 694,78zM558,50 567,53 569,48 584,54 567,102 627,124 639,90 603,77 613,50 608,48 611,41 593,35 588,49 574,44 579,30 567,26zM557,25 546,52 534,47 531,54 553,62 565,28zM548,16 544,16 537,35 543,37 550,17zM552,17 550,21 565,27 567,23zM635,30 660,40 665,26 640,17zM615,4 641,15 637,25 618,17 613,29 606,26zM624,-14 618,3 664,19 670,3zM615,-26 603,7 587,1 581,17 606,27 625,-22zM578,3 574,14 581,16 584,6zM555,-7 551,1 552,7 561,10 565,1 556,-4 555,-8zM576,-40 573,-38 556,-8 557,-4 566,0 584,-37zM347,226 342,242 382,257 385,249 381,239zM404,263 400,276 417,283 420,276 426,279 429,271zM386,317 380,337 402,344 408,324zM421,300 415,320 428,324 435,305zM355,273 350,285 372,293 375,286 374,279zM334,267 331,275 350,282 353,274zM336,290 334,298 343,301 346,293zM356,297 350,314 365,319 371,302zM371,159 368,167 374,169 371,178 398,187 399,177 406,157 405,156 407,152 395,148 389,167 378,163 378,162zM355,130 351,141 359,144 349,168 362,173 376,138zM268,109 260,131 314,151 322,129zM330,120 321,149 340,155 338,162 342,161 353,128zM590,310 585,324 584,323 584,321 580,320 575,333 562,328 558,339 558,341 589,353 604,315zM608,321 598,348 649,367 659,340zM668,351 657,379 665,382 676,354zM549,290 544,302 561,308 566,297zM541,309 532,331 548,338 558,316zM448,316 440,339 459,347 468,323zM471,332 467,342 493,353 497,343zM441,342 429,375 456,385 461,370 456,369 463,351zM511,368 508,376 532,385 535,377zM501,388 492,409 516,418 524,397zM552,395 543,416 612,442 610,446 624,451 628,440 621,438 626,423zM560,354 548,383 577,394 588,364zM588,369 578,394 649,421 647,424 654,427 666,398zM377,342 371,365 393,371 398,347zM402,378 391,409 403,413 414,382zM361,406 359,412 377,417 379,412zM359,414 357,420 375,426 377,420zM350,423 343,446 366,453 373,430zM382,412 377,425 395,432 400,418zM408,427 402,441 425,450 419,466 433,471 445,440zM446,441 439,461 443,462 444,459 457,463 449,483 458,486 472,450zM474,456 470,467 495,477 499,466zM482,438 477,451 498,459 503,446zM453,418 446,436 455,439 462,422zM464,423 457,440 465,443 472,426zM474,427 467,444 475,448 482,430zM503,430 513,434 515,430 515,428 505,424zM489,419 482,436 503,444 506,435 499,433 502,424zM522,430 511,459 524,464 534,434zM536,435 525,465 538,469 548,439zM556,451 547,473 556,476 564,455zM573,455 571,460 565,458 557,477 570,482 579,458zM590,456 579,483 589,487 599,460zM603,461 597,475 634,489 639,476zM503,483 497,499 500,505 521,513 525,503 511,498 515,487zM514,475 510,484 529,491 533,482zM527,506 524,514 549,523 552,516zM568,483 556,513 573,520 574,517 579,519 590,493zM593,492 577,532 592,538 601,514 624,522 630,506zM615,523 606,546 612,548 616,545 623,526zM652,480 649,489 667,496 670,487zM647,491 643,503 655,507 656,502 660,503 659,505 662,506 661,509 666,511 670,499zM671,500 662,525 670,528 679,503zM642,506 663,514 659,525 638,517zM631,531 626,545 638,550 644,536zM646,537 642,550 647,552 652,540zM377,470 374,480 382,483 385,473zM374,484 367,501 373,503 379,486zM340,458 337,468 347,472 351,461zM333,468 326,489 362,501 370,480zM329,494 370,507 369,512 327,499zM326,501 323,510 364,524 368,514zM323,512 320,521 361,535 364,525zM332,527 328,538 353,546 356,536zM328,544 324,554 349,563 353,552zM313,551 309,563 317,565 320,554zM347,565 342,578 348,580 352,567zM340,562 335,576 341,578 345,564zM329,559 325,570 333,573 337,562zM376,533 407,546 401,561 394,558 397,552 373,543zM393,527 390,536 407,543 411,534zM434,494 421,524 470,544 482,511zM386,497 409,504 405,517 382,509zM391,483 409,490 404,501 387,494zM414,535 406,554 428,563 435,543zM431,564 455,573 461,571 468,551 439,541zM474,560 471,569 475,570 481,567 483,564zM479,548 475,558 486,563 490,553zM497,515 509,519 506,526 498,523 495,531 487,528 491,517zM511,521 505,535 519,541 524,526zM530,528 526,537 538,541 541,532zM544,532 538,548 554,554 557,546 549,543 552,535zM575,551 569,567 581,571 587,556zM591,551 584,570 598,575 605,557zM506,570 502,577 491,573 474,578 468,587 490,597 494,591 507,596 509,602 529,611 534,602 530,595 521,586 515,583 518,577 515,571zM623,576 631,579 628,587 616,582 619,576 622,578zM625,563 620,564 617,571 631,576 634,566zM637,569 655,577 648,595 630,587zM658,576 651,593 661,597 668,581zM233,274 222,303 233,307 244,278zM252,269 237,310 295,331 310,291zM286,350 296,354 299,347 297,343 290,340zM285,354 282,363 291,367 295,358zM275,349 271,358 280,362 284,353zM263,345 260,354 269,358 273,349zM253,341 249,350 258,354 262,344zM242,337 238,346 248,350 251,341zM246,325 242,336 252,339 255,328zM257,329 253,340 262,343 266,332zM267,334 264,343 273,346 277,337zM279,336 275,347 282,350 287,339zM233,319 230,328 239,332 242,323zM228,331 225,340 234,344 238,335zM217,327 214,336 223,340 227,331zM207,323 203,332 213,336 216,327zM197,319 193,328 203,332 206,322zM202,307 198,316 207,320 211,311zM212,311 209,320 218,324 221,315zM222,315 219,324 228,328 232,319zM193,302 188,304 185,313 195,317 200,305zM185,314 180,324 181,327 188,330 194,317zM216,360 204,393 213,396 225,363zM227,365 224,372 236,376 230,393 239,396 248,372zM251,373 239,405 254,411 259,397 277,404 284,386zM280,371 277,380 285,383 288,374zM271,368 268,377 276,380 279,371zM262,364 258,373 266,376 270,367zM251,360 248,369 256,372 259,363zM241,356 238,364 246,367 249,359zM230,352 226,361 234,364 238,355zM220,348 216,357 224,360 227,351zM180,347 177,355 196,362 199,354zM189,337 185,345 193,348 197,340zM199,341 196,350 204,353 207,344zM177,330 187,334 184,345 182,346 173,343zM296,53 291,64 334,81 339,70zM299,-13 284,27 297,32 312,-9zM359,23 347,53 389,69 393,58 366,47 373,29zM394,77 391,84 404,89 407,82zM402,60 397,79 419,84 424,65zM405,41 401,58 424,62 428,46zM435,32 424,30 421,43 433,46zM440,13 428,10 425,24 437,26zM414,-6 388,23 395,29 421,0zM402,-31 373,1 384,11 413,-21zM418,-7 425,-6 424,-2 440,2 446,-20 443,-21 443,-23 440,-24 439,-22 432,-24 430,-17 428,-18 426,-12 420,-14zM470,-14 464,2 474,5 479,-11zM484,-7 475,19 495,26 504,-1zM507,3 503,14 526,22 530,11zM507,19 531,28 530,30 526,28 520,45 500,38zM464,53 488,61 486,68 461,59zM466,45 491,53 488,60 464,51zM461,12 457,34 468,37 472,14zM5,522 4,533 8,533 8,547 28,547 28,531 31,529 26,521 24,523zM-28,507 -28,515 1,515 1,508 -5,508 -5,494 -22,494 -22,507zM-43,366 -68,390 -18,438 6,413 -9,399zM525,324 452,297 459,276 497,289 496,293 532,307zM418,242 412,245 426,250 428,246zM506,337 499,356 533,369 541,349zM289,199 315,209 304,236 278,226zM258,565 250,590 264,594 272,569zM105,604 83,581 131,535 153,558zM7,261 -9,274 0,284 15,271zM10,343 13,335 -20,323 -24,330zM9,344 7,352 -20,343 -17,335zM-3,311 9,315 17,299 10,296 8,300 2,298zM-15,292 0,298 2,293 -5,282zM-23,14 -29,34 -37,32 -28,1 4,11 0,21zM-3,42 19,50 27,30 12,25 8,34 0,31zM7,382 18,394 4,409 -9,399zM21,399 7,411 16,421 30,408zM30,379 26,390 3,381 8,370zM594,186 593,188 602,192 600,199 574,189 571,196 594,205 592,212 558,199 567,176zM43,-48 73,-16 51,4 20,-28zM193,426 213,433 208,446 188,439zM249,200 279,211 285,193 242,177 238,187 252,192zM343,368 349,351 333,345 327,362zM313,398 318,380 335,386 329,403zM511,276 505,294 539,307 546,288zM529,500 539,474 563,483 553,509zM425,426 435,399 453,405 443,433zM501,555 480,548 484,538 504,545zM608,71 612,59 639,70 635,82z"/>
@@ -41,90 +80,114 @@
         <text data-xy="368,346,-72" class="major">성수이로</text>
         <text data-xy="134,111,21" class="major">아차산로</text>
         <g data-xy="283,163,0" class="station"><circle r="10"/><text y="4">2</text><text class="station-name" x="15" y="5">성수역</text></g>
-<g class="pin origin" data-xy="100,459,0"><circle r="17" class="halo"/><circle class="rim" r="10"/><circle r="4" class="hole"/><text x="16" y="6">성수 공연장 출구</text></g>
-<g class="pin dest" data-xy="461,252,0">
-
-        <path class="drop" d="M0 0C-6-7-15-15-15-23A15 15 0 1 1 15-23C15-15 6-7 0 0Z"/>
-<circle class="hole" cy="-23" r="5.4"/>
-<g class="place">
-<text x="0" y="-69">달틈면옥</text>
-<rect class="tag" x="-32" y="-62" width="64" height="20" rx="5"/>
-<text class="tag-text" id="tagText" x="0" y="-48">잠시만요</text>
-</g></g></g></svg>
+        <g class="pin origin" data-xy="100,459,0">
+          <circle r="17" class="halo"/><circle class="rim" r="10"/><circle r="4" class="hole"/>
+          <text x="18" y="5">성수 공연장 출구</text>
+          <text class="departure" x="18" y="24"><tspan id="start">22:55</tspan> 출발</text>
+        </g>
+        <g class="pin dest" data-xy="461,252,0">
+          <use class="pin-sign" href="#sign" transform="scale(.5) translate(-94 -117)"/>
+          <g class="place">
+            <text x="54" y="-32">달틈면옥</text>
+            <rect class="tag" x="22" y="-26" width="64" height="22" rx="8"/>
+            <text class="tag-text" id="tagText" x="54" y="-10">잠시만요</text>
+          </g>
+        </g>
+        </g>
+      </svg>
       <div class="zoom">
-        <button id="plus" aria-label="지도 확대"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button>
-        <button id="minus" aria-label="지도 축소"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
+        <button type="button" id="plus" aria-label="지도 확대"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button>
+        <button type="button" id="minus" aria-label="지도 축소"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
       </div>
       <span class="attr">© OpenStreetMap contributors</span>
-    </div>
-    <section class="store" aria-label="달틈면옥">
-      <h2 id="guestTitle" role="status" aria-atomic="true"><span id="verdict">주문 마감을 알아보고 있어요</span><span id="delta" hidden></span></h2>
-      <div class="facts" id="hours" hidden>
-        <span>걸어서 <b id="walk"></b></span><i>·</i>
-        <span><time id="arrival"></time> 도착</span><i>·</i>
-        <span>주문 마감 <time id="cutoff"></time></span><i>·</i>
-        <span>문 닫음 <time id="closing"></time></span>
       </div>
-      <div class="directions" hidden>
-        <span id="directions" aria-live="polite"></span>
-        <button class="plain" id="stop">안내 끝내기</button>
-      </div>
-      <div class="depart" id="departures" role="group" aria-label="출발 시각" hidden>
-        <span>출발 시각</span>
-        <div class="options">
-          <button data-action="depart" data-at="22:55">22:55</button>
-          <button data-action="depart" data-at="23:52">23:52</button>
-          <button data-action="depart" data-at="23:53">23:53</button>
+
+      <section class="store" aria-label="달틈면옥">
+        <div class="summary">
+          <p class="shop">달틈면옥<span id="walking" hidden> · 걸어서 <span id="walk"></span></span></p>
+          <h2 id="verdict" role="status">주문 마감을 알아보고 있어요</h2>
+          <p id="hours" hidden><time id="arrival"></time> 도착 · 주문 마감 <time id="cutoff"></time> (문 닫음 <time id="closing"></time>)</p>
+          <div class="directions" hidden>
+            <span id="directions" aria-live="polite"></span>
+            <button type="button" class="quiet" id="stop">안내 끝내기</button>
+          </div>
+          <noscript>이 화면을 보려면 자바스크립트를 켜 주세요.</noscript>
+        </div>
+        <div id="departures" role="group" aria-label="출발 시각" hidden>
+          <span>출발 시각</span>
+          <div class="segment">
+            <button type="button" data-action="depart" data-at="22:55">22:55</button>
+            <button type="button" data-action="depart" data-at="23:52">23:52</button>
+            <button type="button" data-action="depart" data-at="23:53">23:53</button>
+          </div>
+        </div>
+        <button type="button" class="action soft" id="request" data-action="request" hidden>연장 부탁하기</button>
+        <button type="button" class="action soft cue" id="toOwner" hidden>
+          사장님 화면에서 1시간 더 열어 보세요
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg>
+        </button>
+        <button type="button" class="action primary" id="guide" hidden>
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3.6 10.4 16.2-6.7-6.6 16.5-2.4-7.3z" fill="currentColor"/></svg>
+          길 안내
+        </button>
+        <button type="button" class="action primary" id="next" hidden>다음 구간</button>
+      </section>
+    </section>
+
+    <section id="owner" aria-label="사장님 화면" hidden>
+      <header class="business">
+        <div class="business-state">
+          <div>
+            <h2>달틈면옥 사장님</h2>
+            <p id="ownerStatus" role="status"></p>
+          </div>
+          <svg class="sign" viewBox="0 0 128 128" aria-hidden="true"><use href="#sign"/></svg>
+        </div>
+        <p id="count" role="status" hidden></p>
+      </header>
+      <section class="money" aria-label="추가 비용" hidden>
+        <div class="entry">
+          <label for="cost">추가 비용</label>
+          <div class="field">
+            <input id="cost" type="text" inputmode="numeric" enterkeyhint="done" name="cost" autocomplete="off" maxlength="9" aria-describedby="result" value="20,000">원
+          </div>
+        </div>
+        <output id="result" for="cost"></output>
+      </section>
+      <div class="controls" hidden>
+        <button type="button" class="action primary" data-action="extend" hidden>
+          <svg class="sign" viewBox="0 0 128 128" aria-hidden="true"><use href="#sign"/></svg>1시간 더 열기
+        </button>
+        <button type="button" class="action soft cue" id="toGuest" hidden>
+          손님 지도에 바로 켜졌어요 · 보러 가기
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg>
+        </button>
+        <p id="notified" role="status" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></svg>손님 지도에 바로 켜졌어요
+        </p>
+        <div class="choices">
+          <button type="button" class="quiet" data-action="decline" hidden>오늘은 그대로 닫기</button>
+          <button type="button" class="quiet" data-action="withdraw" hidden>연장 취소</button>
+          <button type="button" class="quiet" data-action="soldout" hidden>재료 소진</button>
         </div>
       </div>
-      <noscript>이 화면을 보려면 자바스크립트를 켜 주세요.</noscript>
-      <button class="secondary" id="request" data-action="request" hidden>연장 부탁하기</button>
-      <button class="primary" id="guide" hidden>
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3.6 10.4 16.2-6.7-6.6 16.5-2.4-7.3z" fill="currentColor" stroke-linejoin="round"/></svg>
-        길 안내
-      </button>
-      <button class="primary" id="next" hidden>다음 구간</button>
+      <footer>
+        <button type="button" class="quiet" id="pair" aria-haspopup="dialog" aria-controls="invite" disabled>
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v4M14 21h4M21 21h.1"/></svg>
+          다른 폰으로 손님 화면 열기 (QR)
+        </button>
+        <button type="button" id="source" aria-label="출처" aria-haspopup="dialog" aria-controls="sourceSheet">
+          <span>예시 · 12/4 성수 밤 11시 결제 43% · <u>출처</u></span>
+        </button>
+      </footer>
     </section>
-  </section>
-  <section id="owner" class="pos" aria-label="사장님 화면">
-    <div class="mode">
-      <button id="combined" class="plain"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg>한 화면으로</button>
-      <button class="plain" data-action="reset" disabled>다시 보기</button>
-    </div>
-    <header class="business">
-      <h2 id="ownerTitle">달틈면옥 사장님</h2>
-      <span id="ownerStatus" role="status"></span>
-      <span id="count" role="status" hidden></span>
-      <button class="plain" id="pair" aria-haspopup="dialog" disabled>손님 폰 연결</button>
-    </header>
-    <dl class="desktop-status">
-      <div><dt>주문 마감</dt><dd id="ownerCut"></dd></div>
-      <div><dt>문 닫음</dt><dd id="ownerClose"></dd></div>
-    </dl>
-    <div class="money" hidden>
-      <label for="cost">추가 비용</label>
-      <div class="field">
-        <input id="cost" type="text" inputmode="numeric" enterkeyhint="done" name="cost" autocomplete="off" maxlength="9" aria-describedby="result" value="20,000">원
-      </div>
-      <output id="result" for="cost"></output>
-    </div>
-    <div class="controls" hidden>
-      <button class="primary" data-action="extend" hidden>1시간 더 열기</button>
-      <button class="plain" data-action="decline" hidden>오늘은 그대로 닫기</button>
-      <button class="neutral" data-action="withdraw" hidden>연장 취소</button>
-      <button class="neutral danger" data-action="soldout" hidden>재료 소진</button>
-    </div>
-    <footer>
-      <p>식당은 예시 · 12/4<span>(금)</span> 성수 밤 11시대 결제는 10시대의 43%</p>
-      <button id="source" aria-haspopup="dialog" aria-controls="sourceSheet">출처</button>
-    </footer>
-  </section>
+  </div>
 </main>
 <dialog id="sourceSheet" aria-labelledby="sourceTitle">
   <div>
     <header>
       <h2 id="sourceTitle">데이터 출처</h2>
-      <button class="plain" id="closeSource">닫기</button>
+      <button type="button" class="quiet" id="closeSource">닫기</button>
     </header>
     <p>서울 열린데이터광장에 따르면 12월 4일 금요일 밤 11시대 성수카페거리의 결제는 87건이었어요. 밤 10시대 204건의 약 43%예요.</p>
     <p>달틈면옥은 가상의 식당이에요. 영업시간과 길, 걷는 시간, 비용은 시연용 예시예요. 한 그릇에 1만 원을 받고 매출의 <span>25%가</span> 남는다고 가정했어요.</p>
@@ -136,8 +199,8 @@
   <p>다른 휴대폰으로 QR을 찍으면 손님 화면만 따로 열려요. 여기서 ‘1시간 더 열기’를 누르면 손님 폰에서도 주문 마감이 바로 바뀌어요.</p>
   <canvas id="qr" aria-label="손님 화면을 여는 QR"></canvas>
   <p id="qrStatus" role="status">QR을 준비하고 있어요.</p>
-  <button class="primary" id="close">사장님 화면으로</button>
-  <button class="plain" id="cancelPair">한 화면으로 돌아가기</button>
+  <button type="button" class="action primary" id="close">사장님 화면으로</button>
+  <button type="button" class="quiet" id="cancelPair">한 화면으로 돌아가기</button>
 </dialog>
 </body>
 </html>
