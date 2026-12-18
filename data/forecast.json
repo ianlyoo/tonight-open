@@ -34,7 +34,7 @@
       "label": "밤 10–12시",
       "forecast": 299,
       "last_week": 302,
-      "actual": null
+      "actual": 310
     },
     {
       "id": "00-02",
@@ -52,6 +52,15 @@
       "error_count": 65.913,
       "error_pct": 22.3,
       "last_week_error_count": 53,
+      "closer": "last_week"
+    },
+    "22-24": {
+      "observed_slots": 11,
+      "expected_slots": 12,
+      "status": "scored",
+      "error_count": 11.322,
+      "error_pct": 3.7,
+      "last_week_error_count": 8,
       "closer": "last_week"
     }
   },
