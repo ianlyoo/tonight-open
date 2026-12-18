@@ -796,7 +796,25 @@ function createGuestMap(send) {
     openShop(order.shopId,order);
   }
   function choosePayment(chosen) {
+    const key=chosen.dataset.pay;
+    if (buy.dataset.method===key) return;
+    buy.dataset.method=key;
     for (const node of methods.children) node.setAttribute('aria-pressed',node===chosen);
+    const title=byId('buyTitle');
+    const last=title.lastElementChild;
+    const text=key==='toss' ? 'toss payments' : key==='card' ? '카드 결제' : '';
+    const heading=element('span','payHeading',text);
+    heading.dataset.mark=key;
+    heading.prepend(chosen.querySelector('.payMark').cloneNode(true));
+    title.setAttribute('aria-label',text || payments[key]);
+    title.replaceChildren(heading);
+    if (last && buy.open) {
+      last.setAttribute('aria-hidden','true');
+      title.prepend(last);
+      const timing={duration:reduced.matches ? 100 : 500,easing:'cubic-bezier(.16,1,.3,1)'};
+      heading.animate([{opacity:0},{opacity:1}],timing);
+      last.animate([{opacity:1},{opacity:0}],timing).onfinish=()=>last.remove();
+    }
   }
   for (const [key,label] of Object.entries(payments)) {
     const choice = button('method','',e=>choosePayment(e.currentTarget));
@@ -814,7 +832,7 @@ function createGuestMap(send) {
     byId('orderTitle').textContent = confirmed ? '선주문 확정' : waiting ? '선주문 접수 완료' : '선주문 자동 환불';
     byId('orderNumber').textContent = '#'+order.id;
     const count = order.items.reduce((a,i)=>a+i.qty,0);
-    byId('orderNote').textContent = order.items[0].name+(count>1 ? ' 외 '+(count-1)+'개' : '')+' · '+won(order.total);
+    byId('orderNote').textContent = order.items[0].name+(count>1 ? ' 외 '+(count-1)+'개' : '')+' · '+won(order.total)+' · '+payments[order.pay];
     const mode = order.mode==='takeout' ? '포장' : '매장 식사';
     byId('orderDetails').replaceChildren(...order.items.map(i=>billLine(i.name+' × '+i.qty,won(i.price*i.qty))),
       billLine(mode+' · '+party(order.partySize),payments[order.pay]));
