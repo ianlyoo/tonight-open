@@ -1,7 +1,21 @@
 'use strict';
 
+// 같은 자료의 22시대를 분모로 사용한다. 한식은 공개 건수, 그 외는 전체 업종의 시간당 평균이다.
+function orderBasis(history,hourly,category) {
+  if (category==='한식') return {
+    basis:'성수 한식', payments:history.korean_payments, keepByHour:history.nudge.keep_by_hour
+  };
+  if (!hourly) return null;
+  const payments={};
+  for (const {hour,rate,slots_published} of hourly.payments_by_hour.all_nights) {
+    payments[String(hour).padStart(2,'0')]={count:rate,slots:slots_published};
+  }
+  const ratio=h=>payments[h].count/payments['22'].count;
+  return {basis:'성수 전체 업종',payments,keepByHour:{'23':ratio('23'),'00':ratio('00')}};
+}
+
 // from and until are offsets from 22:00, not durations. Uplifts are demo assumptions.
-function estimate({ base, keep, ratio, preorders, sale, salePct = sale ? 20 : 0, from = 60, until = from + 60, keepByHour }) {
+function estimate({ base, keep, ratio, preorders, sale, salePct = sale ? 20 : 0, from = 60, until = from + 60, keepByHour, basis = '한식' }) {
   if (![from, until].every(t => Number.isSafeInteger(t) && t >= 0 && t % 30 === 0) || until <= from) {
     throw new RangeError('마감 시각은 현재 마감 이후 30분 단위로 선택하세요.');
   }
@@ -24,7 +38,7 @@ function estimate({ base, keep, ratio, preorders, sale, salePct = sale ? 20 : 0,
     lambda,
     factors: [
       `평소 ${base}건 · 예시`,
-      `한식 ${Array.from(rates.values(), rate => Math.round(rate * 100) + '%').join('→')}`,
+      `${basis} ${Array.from(rates.values(), rate => Math.round(rate * 100) + '%').join('→')}`,
       `전주 대비 ${Math.round(ratio * 100)}%`,
       `선주문 ${preorders}건`,
       salePct ? `타임세일 ${salePct}%` : '타임세일 끔',
@@ -33,4 +47,4 @@ function estimate({ base, keep, ratio, preorders, sale, salePct = sale ? 20 : 0,
   };
 }
 
-if (typeof module !== 'undefined') module.exports = estimate;
+if (typeof module !== 'undefined') module.exports = Object.assign(estimate,{orderBasis});

@@ -132,3 +132,16 @@ test('판매 중 최대 할인율을 한 번만 가산한다', () => {
     assert.equal(result.factors[4],'타임세일 '+salePct+'%');
   }
 });
+
+test('the order chip and probability use the shop basis across midnight',()=>{
+  const hourly=require('./data/hourly.json');
+  for (const shop of require('./data/shops.json')) {
+    const rates=estimate.orderBasis(cliff,hourly,shop.category);
+    const food=shop.category==='한식';
+    assert.equal(rates.basis,food?'성수 한식':'성수 전체 업종');
+    assert.deepEqual(rates.keepByHour,food ? keepByHour : {'23':59/124,'00':40/124});
+    const result=estimate({...live,...rates,until:180});
+    assert.equal(result.factors[1],food?'성수 한식 33%→5%':'성수 전체 업종 48%→32%');
+    assert.equal(rates.payments['00'].slots,food?3:29);
+  }
+});

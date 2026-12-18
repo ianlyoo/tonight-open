@@ -86,7 +86,7 @@ function trackRequest(s) {
   const start=Date.parse(order.createdAt);
   const tick=()=>{
     const seconds=Math.max(0,Math.floor((Date.now()-start)/1000));
-    time.textContent=[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
+    time.textContent='접수 '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' 전';
   };
   tick();
   clockTimer=setInterval(tick,1000);
@@ -390,8 +390,8 @@ function showMenu() {
     const row = rows.get(dish.id) || addDish(dish);
     const remaining = row.querySelector('.stockCount');
     remaining.disabled = !active || !!sending;
-    reading(remaining,'남은 '+dish.stock+'접시');
-    remaining.setAttribute('aria-label',dish.name+' 재고 조절 · '+dish.stock+'접시');
+    reading(remaining,'남은 '+dish.stock+'개');
+    remaining.setAttribute('aria-label',dish.name+' 재고 조절 · '+dish.stock+'개');
     row.dataset.soldOut = dish.soldOut;
     row.dataset.sale = dish.salePct>0;
     const sale = row.querySelector('.sale'), stock = row.querySelector('.stock');

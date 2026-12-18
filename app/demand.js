@@ -171,6 +171,9 @@ const demand = (() => {
   }
   function scorecard(data,basis) {
     const rows = get('scoreRows');
+    const [,month,day] = data.date.split('-').map(Number);
+    get('scoreTitle').textContent = month+'월 '+day+'일 밤 결제 예보 · 실측';
+    get('forecastNight').textContent = month+'/'+day+' 밤';
     const peak = Math.max(...data.blocks.flatMap(b=>[b.forecast,b.actual]));
     const add = (parent,tag,cls,text) => {
       const node = document.createElement(tag);
@@ -187,8 +190,8 @@ const demand = (() => {
       add(title,'strong','',block.label);
       const hour = Number(block.id.split('-')[1])%24;
       const at = String(hour).padStart(2,'0')+':33';
-      const verdict = scored ? '오차 '+Math.round(result.error_pct)+'%' :
-        !result ? at+' 집계' : result.status==='no_forecast' ? '예보 없음' : '자료 부족';
+      const verdict = at+' '+(scored ? '오차 '+Math.round(result.error_pct)+'%' :
+        !result ? '집계' : result.status==='no_forecast' ? '예보 없음' : '자료 부족');
       add(title,'span',scored ? 'errorPill' : result ? 'quietPill' : 'quietPill pending',verdict);
       const line = (label,name,count,detail) => {
         const button = add(row,'button','scoreLine '+name);
@@ -290,7 +293,18 @@ const demand = (() => {
     get('cliff').hidden = false;
   }
 
-  let inputs, shop, target, historyData;
+  let inputs, shop, target, historyData, hourlyData, rates;
+  function showBasis() {
+    const {basis,payments}=rates;
+    get('rateBasis').firstChild.nodeValue=basis;
+    get('sampleTag').textContent='표본 적음 ('+payments['00'].slots+'칸)';
+    get('basisName').textContent=basis+(basis==='성수 한식' ? ' · 공개 건수' : ' · 시간당 평균');
+    for (const hour of ['23','00']) {
+      const {count,slots}=payments[hour];
+      get(hour==='23' ? 'eveningSlots' : 'midnightSlots').textContent=
+        count+'÷'+payments['22'].count+'건 · 공개 '+slots+'칸/'+payments['22'].slots+'칸';
+    }
+  }
   function compareHours(s,chosen,from,preorders,salePct) {
     const plot = get('byClosing');
     const start = from===60 ? '23:00' : s.cutoff;
@@ -312,7 +326,7 @@ const demand = (() => {
       const available = until>from;
       const active = until===chosen.until;
       const thin = until>120;
-      const result = available && estimate({...inputs,keepByHour:inputs.keep_by_hour,
+      const result = available && estimate({...inputs,...rates,
         from,until,preorders,salePct});
       button.disabled = !available;
       button.classList.toggle('chosen',active);
@@ -331,7 +345,7 @@ const demand = (() => {
       const range = '+'+low+(low === high ? '' : '~'+high)+'건 예상';
       attach(button,{
         title:at+'까지 추가 주문',value:pct+'% · 추정',
-        rows:[start+'부터 '+range,thin ? '00시대 공개 '+historyData.korean_payments['00'].slots+'칸 · 추정' :
+        rows:[start+'부터 '+range,thin ? '00시대 공개 '+rates.payments['00'].slots+'칸 · 추정' :
           '선주문 '+preorders+'건 · 타임세일 '+salePct+'%'],
         source:cardSource(historyData)
       });
@@ -341,11 +355,14 @@ const demand = (() => {
   function update(s,time) {
     shop = s;
     target = time;
-    get('dailyEstimate').hidden = get('payments').hidden = !inputs || !time;
-    get('sampleTag').hidden = !inputs || !time || time.until<=120;
-    const chosen = time || (s?.phase==='extended' && s.times.find(t=>t.until===s.until));
-    get('outlook').hidden = !inputs || !chosen;
-    if (!inputs || !chosen) return;
+    const category=s?.shops.find(store=>store.id===s.shopId)?.category;
+    rates=inputs && orderBasis(historyData,hourlyData,category);
+    if (rates) showBasis();
+    get('dailyEstimate').hidden = get('payments').hidden = !rates || !time;
+    get('sampleTag').hidden = !rates || !time || time.until<=120;
+    const chosen = time || s?.times.find(t=>t.until===(s.until>60 ? s.until : 120));
+    get('outlook').hidden = !rates || !chosen;
+    if (!rates || !chosen) return;
     const preorders = s.confirmed + Number(s.order?.status === 'sent');
     const salePct = Math.max(0,...s.menu.filter(d=>!d.soldOut).map(d=>d.salePct));
     const {pct,factors} = compareHours(s,chosen,time && time.until>s.until ? Math.max(60,s.until) : 60,preorders,salePct);
@@ -521,27 +538,21 @@ const demand = (() => {
       return dd;
     }
     if (inputs) {
-      row('추정','연장 시간 중 추가 주문 1건 이상');
+      row('추정','선택한 시간 중 추가 주문 1건 이상');
       row('평균','평소 '+inputs.base+'건(예시) × 시간 비율 × 예보 × 가산');
-      row('시간 비율','30분마다 해당 시간 한식 비율의 절반씩 합산');
-      const payments = history.korean_payments;
-      for (const hour of ['23','00']) {
-        const {count,slots} = payments[hour];
-        const detail = row('한식 '+hour+'시',count+'÷'+payments['22'].count+'건 · 공개 '+slots+'칸/'+payments['22'].slots+'칸');
-        if (hour==='00') {
-          detail.id='midnightSlots';
-          detail.tabIndex=-1;
-          detail.textContent='성수 한식 00시대 공개 '+slots+'칸 · '+count+'÷'+payments['22'].count+'건';
-          get('sampleTag').textContent='표본 적음 ('+slots+'칸)';
-        }
-      }
+      row('기준 업종','').id='basisName';
+      row('시간 비율','30분마다 해당 시간의 22시 대비 비율 절반씩 합산');
+      row('23시대','').id='eveningSlots';
+      const detail=row('00시대','');
+      detail.id='midnightSlots';
+      detail.tabIndex=-1;
       const night = prediction.blocks.find(b => b.id === '22-24');
       row('예보','성수 전체 · 오늘 추정 '+night.forecast+'÷지난주 '+night.last_week+'건');
       row('실시간','가게 선주문 수 · 판매 중 최고 할인율');
       row('가산 가정','선주문당 +15%(최대 3건) · 최대 할인율만큼 한 번');
       row('확률','1 − exp(−평균) · 5~95%로 제한');
       row('한계','매장 검증 전 · 건수는 내림~올림');
-      row('빈 원','자정 이후 한식 결제 표본 적음');
+      row('빈 원','자정 이후 결제 표본 적음');
     }
     if (history) {
       const range = history.window;
@@ -560,7 +571,7 @@ const demand = (() => {
       row('상권',prediction.area+' · 전체 업종');
       row('기준','지난주 × 행사·혼잡도·날씨');
       const record=prediction.track_record;
-      row('지난 검증',record.cases+'회 중 '+record.closer_than_last_week+'회 근접 · 지난주와 비교');
+      row('지난 검증',record.cases+'회 중 '+record.closer_than_last_week+'회는 지난주보다 실측 오차가 작음');
       row('오차','예보와 실측의 차이 ÷ 실측');
       row('집계','10분 단위 · 6칸 중 3칸 이상 · 15건 이상');
       row('수집률','점 6개 = 전체 구간 · 채운 만큼 수집');
@@ -628,7 +639,7 @@ const demand = (() => {
     if (prediction && history) {
       historyData = history;
       inputs = history.nudge;
-      update(shop,target);
+      hourlyData = facts;
     }
     if (prediction) {
       scorecard(prediction,history?.forecast_basis);
@@ -641,6 +652,7 @@ const demand = (() => {
     if (facts) hourly(facts,prediction,extra,history);
     if (extra) showInsights(extra,{get,attach,chart,point,svg,label,number});
     sources(prediction,history,facts,extra);
+    if (inputs) update(shop,target);
     get('noData').hidden = !!(prediction || history || facts || extra);
   }
   let ready;

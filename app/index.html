@@ -337,7 +337,7 @@
           <div id="byClosing" class="plot" role="group" aria-label="마감 시각별 추가 주문 확률"></div>
           <div id="factors">
             <span>평소<small class="finePrint">(예시)</small><strong></strong></span>
-            <span>한식 결제<strong></strong></span>
+            <span id="rateBasis">성수 한식<strong></strong></span>
             <span>전주 대비<strong></strong></span>
             <span>선주문<strong></strong></span>
             <span>타임세일<strong></strong></span>
@@ -355,13 +355,13 @@
             </button>
           </div>
           <div class="chartMeta">
-            <span>오늘 밤 성수 · 전체 업종</span>
+            <span><time id="forecastNight"></time> 성수 · 전체 업종</span>
             <div class="key"><span class="past">지난주</span><span class="estimate">추정</span></div>
           </div>
           <svg id="columns" class="chart plot" role="group"></svg>
         </section>
         <section data-set="today" id="scorecard" class="report" hidden>
-          <div class="entry"><h2 id="scoreTitle">오늘 밤 시간대별 결제 예보 · 실측</h2></div>
+          <div class="entry"><h2 id="scoreTitle">결제 예보 · 실측</h2></div>
           <div id="scoreRows" class="plot horizontal" role="group" aria-labelledby="scoreTitle"></div>
         </section>
         <section data-set="hours" id="gapCard" class="report series" hidden>
