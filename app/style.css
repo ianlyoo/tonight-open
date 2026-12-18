@@ -519,6 +519,12 @@ dialog{
   width:min(92%,360px);max-width:100%;max-height:calc(100dvh - var(--top) - var(--bottom) - 16px);
 }
 dialog::backdrop{background:var(--shade)}
+dialog:focus,dialog h2[tabindex="-1"]:focus{outline:none}
+#pairedNotice{
+  position:fixed;z-index:8;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;translate:-50% 0;
+  padding:9px 16px;border-radius:18px;background:var(--ink);color:var(--paper);
+  pointer-events:none;font-size:.8125rem;font-weight:610;white-space:nowrap
+}
 dialog h2{font-size:1.25rem;line-height:28px;font-weight:750}
 dialog header{display:flex;align-items:center;justify-content:space-between}
 dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}

@@ -153,6 +153,9 @@ byId('dataSource').onclick = byId('topicSource').onclick = byId('source').onclic
 byId('close').onclick = () => invite.close();
 byId('closeMenu').onclick = () => menu.close();
 for (const dialog of document.querySelectorAll('dialog')) {
+  const heading = dialog.querySelector('h2');
+  if (heading) heading.tabIndex = -1;
+  (heading || dialog).autofocus = true;
   dialog.onclick = e => {
     if (e.target !== dialog) return;
     const b = dialog.getBoundingClientRect();
@@ -192,6 +195,7 @@ const connections = byId('connections');
 connections.querySelector('.payMarks').append(byId('mark-kakao').content.cloneNode(true));
 const tryLink = byId('tryLink');
 function showQR(value,title,hint,demo) {
+  invite.dataset.kind = demo ? 'demo' : 'guest';
   byId('qrTitle').textContent = title;
   byId('qrHint').classList.toggle('finePrint',demo);
   byId('qrHint').textContent = hint;
@@ -594,7 +598,18 @@ function renderOwner(s) {
   byId('notified').querySelector('span').textContent = accepted ?
     '선주문을 확정했어요' : s.confirmed ? '기존 주문은 유지돼요' : s.cutoff+'까지 주문받아요';
 }
+function paired(s) {
+  if (!s.paired || !invite.open || invite.dataset.kind!=='guest') return;
+  if (state?.paired && !(s.order?.status==='sent' && state?.ticket!==s.ticket)) return;
+  invite.close();
+  demand.reset();
+  const notice=byId('pairedNotice');
+  notice.hidden=false;
+  const animation=notice.animate([{opacity:1},{opacity:1,offset:.85},{opacity:0}],{duration:2200});
+  animation.onfinish=()=>{notice.hidden=true;};
+}
 function render(s) {
+  paired(s);
   if (state?.shopId !== s.shopId) {
     chosen = null;
     stockSheet.close();
