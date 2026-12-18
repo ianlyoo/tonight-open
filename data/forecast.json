@@ -41,7 +41,7 @@
       "label": "자정–새벽 2시",
       "forecast": 54,
       "last_week": 56,
-      "actual": null
+      "actual": 35
     }
   ],
   "score": {
@@ -123,6 +123,46 @@
           "23:30",
           "23:40",
           "23:50"
+        ]
+      }
+    },
+    "00-02": {
+      "observed_slots": 6,
+      "expected_slots": 12,
+      "status": "scored",
+      "error_count": 18.76,
+      "error_pct": 53.6,
+      "last_week_error_count": 21,
+      "closer": "forecast",
+      "like_for_like": {
+        "slots": 4,
+        "expected_slots": 12,
+        "forecast": 23.04,
+        "last_week": 24,
+        "actual": 20,
+        "error_count": 3.04,
+        "error_pct": 15.2,
+        "last_week_error_count": 4,
+        "closer": "forecast",
+        "compared": [
+          "00:40",
+          "01:00",
+          "01:10",
+          "01:50"
+        ],
+        "block_slots": [
+          "00:00",
+          "00:10",
+          "00:20",
+          "00:30",
+          "00:40",
+          "00:50",
+          "01:00",
+          "01:10",
+          "01:20",
+          "01:30",
+          "01:40",
+          "01:50"
         ]
       }
     }
