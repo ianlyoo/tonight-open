@@ -2,7 +2,7 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const {departures} = require('./night.cjs');
+const {validInput,guestCan} = require('./night.cjs');
 const rooms = require('./rooms.cjs');
 const types = {'/':'text/html','/tokens.css':'text/css','/style.css':'text/css','/seongsu.woff2':'font/woff2','/qrcode.js':'text/javascript','/app.js':'text/javascript'};
 function server(now) {
@@ -38,10 +38,9 @@ function server(now) {
           if (s.length > 512) return send(413);
         }
         input = JSON.parse(s);
-        if (!['depart','request','decline','extend','withdraw','soldout','reset'].includes(input.action)) return send(400);
-        if (input.action === 'depart' && (typeof input.at !== 'string' || !Object.hasOwn(departures,input.at))) return send(400);
+        if (!validInput(input)) return send(400);
       } else if (req.method !== 'GET') return send(405);
-      if (guest && input && !['request','depart'].includes(input.action)) return send(403);
+      if (guest && input && !guestCan(input.action)) return send(403);
       const state = sessions.visit(id,guest,input);
       if (!state) return send(410);
       send(200,JSON.stringify(state),'application/json');

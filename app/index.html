@@ -36,25 +36,69 @@
       </g>
     </g>
     <path id="arrow" d="M4 12h15m-6-6 6 6-6 6"/>
+    <path id="chevron" d="m9 5 7 7-7 7"/>
+    <path id="check" d="m4 12 5 5L20 6"/>
+    <path id="cross" d="M6 6l12 12M6 18 18 6"/>
+    <path id="shop" d="m4 4-2 6a3.34 3.34 0 0 0 6.66 0 3.34 3.34 0 0 0 6.68 0A3.34 3.34 0 0 0 22 10l-2-6H4Zm0 10v6h16v-6m-10 6v-4h4v4"/>
+    <path id="person" d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21c0-8.5 16-8.5 16 0"/>
+    <g id="noodles">
+      <path d="M29 19 43 3m-9 17L45 9"/>
+      <path d="M7 23c1-15 27-15 32 0" fill="var(--tint)"/>
+      <path d="M14 22q9-15 18 0m-12 0q4-9 7 0"/>
+      <path d="M16 39v3h16v-3" fill="var(--ink)"/>
+      <path d="M3 22h42c-2 22-40 22-42 0Z" fill="var(--lamp)"/>
+      <path d="M9 27h30" stroke="var(--paper)" stroke-width="2.5"/>
+    </g>
+    <g id="pork">
+      <path d="M3 27h42c-1 16-41 16-42 0Z" fill="var(--tint)"/>
+      <ellipse cx="24" cy="26" rx="21" ry="9" fill="var(--paper)"/>
+      <g fill="var(--lamp)">
+        <path d="m6 26 8-16q2-4 8-1l5 3-9 18q-8 0-12-4Z"/>
+        <path d="m15 27 8-16q2-4 8-1l4 3-8 18q-9 0-12-4Z"/>
+        <path d="m24 28 8-15q2-4 7-1l2 3-6 13q-2 5-11 0Z"/>
+      </g>
+      <path d="m12 22 5-10m4 11 5-10m4 10 4-8" stroke="var(--paper)" stroke-width="2.8"/>
+    </g>
+    <g id="dumplings">
+      <path d="M2 28q2-24 24-19c13 4 3 20-12 23Q4 34 2 28Z" fill="var(--lamp)"/>
+      <path d="m8 15 6 5m1-10 4 7m4-8 1 6"/>
+      <path d="M13 35q4-16 17-17t16 14q-12 14-33 3Z" fill="var(--tint)"/>
+      <path d="m19 24 6 5m1-10 3 7m5-7-1 7m8-3-4 5"/>
+    </g>
   </defs>
 </svg>
-<main id="roles">
-  <header id="toolbar">
-    <h1 id="brandTitle" hidden>
-      <svg class="sign" viewBox="0 0 128 128" aria-hidden="true"><use href="#sign"/></svg>오늘밤 열까
-    </h1>
-    <div id="roleTabs" class="segment" role="tablist" aria-label="화면 선택">
-      <button type="button" id="guestTab" role="tab" aria-controls="guest" aria-selected="true">손님</button>
-      <button type="button" id="ownerTab" role="tab" aria-controls="owner" aria-selected="false" tabindex="-1">사장님</button>
+<p id="connection" role="status" hidden></p>
+<noscript>이 화면을 보려면 자바스크립트를 켜 주세요.</noscript>
+<main id="signup" hidden>
+  <div class="welcome">
+    <div class="identity">
+      <div class="tile"><svg class="sign" viewBox="0 0 128 128" aria-hidden="true"><use href="#sign"/></svg></div>
+      <h1>오늘밤 열까</h1>
+      <p><strong>한 시간 더</strong> 열면, 바로 알려 드려요</p>
     </div>
-    <button type="button" id="combined" class="quiet" hidden>
-      <svg class="icon back" aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg>한 화면으로
+    <section aria-labelledby="question">
+      <h2 id="question">어떻게 쓰실 건가요?</h2>
+      <button type="button" class="primary" data-action="signup" data-role="guest">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#person"/></svg>손님으로 시작하기
+        <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron"/></svg>
+      </button>
+      <button type="button" class="secondary" data-action="signup" data-role="owner">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#shop"/></svg>사장님으로 시작하기
+        <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron"/></svg>
+      </button>
+    </section>
+  </div>
+</main>
+<main id="app" hidden>
+  <header id="toolbar">
+    <h1><svg class="sign" viewBox="0 0 128 128" aria-hidden="true"><use href="#sign"/></svg>오늘밤 열까</h1>
+    <button type="button" id="board" aria-haspopup="dialog" aria-controls="menuSheet" hidden>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM4 17q0-2 2-2h13M8 8h7m-7 3h4"/></svg>메뉴판
     </button>
-    <button type="button" id="restart" class="quiet" data-action="reset" disabled>
-      <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 6"/></svg>다시 보기
+    <button type="button" id="more" aria-label="더보기" aria-haspopup="dialog" aria-controls="moreSheet">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="12" r="2"/></g></svg>
     </button>
   </header>
-
   <div class="panes">
     <section id="guest" aria-label="손님 화면">
       <div class="map" role="group" aria-label="성수동 걷는 길">
@@ -111,7 +155,10 @@
             <span id="directions" aria-live="polite"></span>
             <button type="button" class="quiet" id="stop">안내 끝내기</button>
           </div>
-          <noscript>이 화면을 보려면 자바스크립트를 켜 주세요.</noscript>
+          <p id="orderNote" role="status" hidden>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#check"/></svg>
+            <span></span>
+          </p>
         </div>
         <div id="departures" role="group" aria-label="출발 시각" hidden>
           <span>출발 시각</span>
@@ -121,10 +168,10 @@
             <button type="button" data-action="depart" data-at="23:53">23:53</button>
           </div>
         </div>
-        <button type="button" class="action soft" id="request" data-action="request" hidden>연장 부탁하기</button>
-        <button type="button" class="action soft cue" id="toOwner" hidden>
-          사장님 화면에서 1시간 더 열어 보세요
-          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg>
+        <button type="button" class="action primary" id="preorder" aria-haspopup="dialog" aria-controls="menuSheet" hidden>미리 주문하기</button>
+        <button type="button" class="cue" id="toOwner" hidden>
+          사장님 화면에서 받아 보기
+          <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg>
         </button>
         <button type="button" class="action primary" id="guide" hidden>
           <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3.6 10.4 16.2-6.7-6.6 16.5-2.4-7.3z" fill="currentColor"/></svg>
@@ -136,34 +183,39 @@
 
     <section id="owner" aria-label="사장님 화면" hidden>
       <header class="business">
-        <div class="business-state">
-          <div>
-            <h2>달틈면옥 사장님</h2>
-            <p id="ownerStatus" role="status"></p>
-          </div>
-          <svg class="sign" viewBox="0 0 128 128" aria-hidden="true"><use href="#sign"/></svg>
+        <div>
+          <h2 id="storeName">달틈면옥 사장님</h2>
+          <p id="ownerStatus" role="status"></p>
         </div>
-        <p id="count" role="status" hidden></p>
+        <svg class="sign" viewBox="0 0 128 128" aria-hidden="true"><use href="#sign"/></svg>
       </header>
-      <section class="money" aria-label="추가 비용" hidden>
-        <div class="entry">
-          <label for="cost">추가 비용</label>
-          <div class="field">
-            <input id="cost" type="text" inputmode="numeric" enterkeyhint="done" name="cost" autocomplete="off" maxlength="9" aria-describedby="result" value="20,000">원
+      <section class="money" aria-label="선주문과 추가 비용">
+        <div class="incoming" aria-live="polite">
+          <div class="entry">
+            <h2 id="orderHeading">선주문</h2><strong id="amount"></strong>
+          </div>
+          <p id="items"></p>
+        </div>
+        <div id="balance">
+          <div class="entry">
+            <label for="cost">추가 비용</label>
+            <div class="field">
+              <input id="cost" type="text" inputmode="numeric" enterkeyhint="done" name="cost" autocomplete="off" maxlength="9" aria-describedby="result" value="20,000">원
+            </div>
+          </div>
+          <output id="result" for="cost"></output>
+          <div class="comparison">
+            <progress id="progress" aria-label="본전 대비 선주문 금액" value="0" max="80000"></progress>
+            <p id="ratio"></p>
           </div>
         </div>
-        <output id="result" for="cost"></output>
       </section>
-      <div class="controls" hidden>
+      <div class="controls">
         <button type="button" class="action primary" data-action="extend" hidden>
           <svg class="sign" viewBox="0 0 128 128" aria-hidden="true"><use href="#sign"/></svg>1시간 더 열기
         </button>
-        <button type="button" class="action soft cue" id="toGuest" hidden>
-          손님 지도에 바로 켜졌어요 · 보러 가기
-          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg>
-        </button>
         <p id="notified" role="status" hidden>
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></svg>손님 지도에 바로 켜졌어요
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#check"/></svg><span></span>
         </p>
         <div class="choices">
           <button type="button" class="quiet" data-action="decline" hidden>오늘은 그대로 닫기</button>
@@ -176,13 +228,53 @@
           <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v4M14 21h4M21 21h.1"/></svg>
           다른 폰으로 손님 화면 열기 (QR)
         </button>
-        <button type="button" id="source" aria-label="출처" aria-haspopup="dialog" aria-controls="sourceSheet">
-          <span>예시 · 12/4 성수 밤 11시 결제 43% · <u>출처</u></span>
-        </button>
       </footer>
     </section>
   </div>
 </main>
+<dialog id="moreSheet" aria-label="더보기">
+  <button type="button" id="other">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#shop"/></svg>
+    <span></span>
+  </button>
+  <button type="button" id="restart" data-action="reset">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 6"/></svg>다시 보기
+  </button>
+  <button type="button" id="source" aria-haspopup="dialog" aria-controls="sourceSheet">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/></svg>출처
+  </button>
+  <p>예시 · 12/4 성수 밤 11시 결제 43%</p>
+</dialog>
+<dialog id="menuSheet" aria-labelledby="menuTitle">
+  <div>
+    <header>
+      <h2 id="menuTitle">달틈면옥 <span>예시 메뉴</span></h2>
+      <button type="button" class="close" id="closeMenu" aria-label="닫기">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#cross"/></svg>
+      </button>
+    </header>
+    <p id="menuHint">시연용 · 실제 결제 없음</p>
+    <div id="dishes"></div>
+    <p id="stockNotice" role="status" hidden></p>
+    <div id="checkout">
+      <p>가게가 1시간 더 열면 확정되고, 안 열면 자동 취소돼요.</p>
+      <button type="button" id="sendOrder" class="action primary" data-action="preorder" disabled>선주문 보내기 · 0원</button>
+    </div>
+  </div>
+</dialog>
+<template id="dish">
+  <div class="dish">
+    <svg class="icon food" viewBox="0 0 48 48" aria-hidden="true"><use/></svg>
+    <div class="dishInfo"><h3></h3><p></p></div>
+    <div class="quantity">
+      <button type="button" data-step="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <output>0</output>
+      <button type="button" data-step="1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+    </div>
+    <span class="out" hidden>품절</span>
+    <button type="button" class="stock" data-action="stock" hidden></button>
+  </div>
+</template>
 <dialog id="sourceSheet" aria-labelledby="sourceTitle">
   <div>
     <header>
@@ -190,7 +282,7 @@
       <button type="button" class="quiet" id="closeSource">닫기</button>
     </header>
     <p>서울 열린데이터광장에 따르면 12월 4일 금요일 밤 11시대 성수카페거리의 결제는 87건이었어요. 밤 10시대 204건의 약 43%예요.</p>
-    <p>달틈면옥은 가상의 식당이에요. 영업시간과 길, 걷는 시간, 비용은 시연용 예시예요. 한 그릇에 1만 원을 받고 매출의 <span>25%가</span> 남는다고 가정했어요.</p>
+    <p>달틈면옥은 가상의 식당이에요. 영업시간과 길, 걷는 시간, 메뉴와 비용은 시연용 예시예요. 국수 한 그릇은 1만 원이고 매출의 <span>25%가</span> 남는다고 가정했어요.</p>
     <p class="credits">OA-21285 · OA-22385 · 신한카드 내국인 표본<br>2026.11.27 13:35 ~ 12.17 23:13 수집 (10분 간격)<br>지도 © OpenStreetMap contributors</p>
   </div>
 </dialog>
@@ -199,8 +291,7 @@
   <p>다른 휴대폰으로 QR을 찍으면 손님 화면만 따로 열려요. 여기서 ‘1시간 더 열기’를 누르면 손님 폰에서도 주문 마감이 바로 바뀌어요.</p>
   <canvas id="qr" aria-label="손님 화면을 여는 QR"></canvas>
   <p id="qrStatus" role="status">QR을 준비하고 있어요.</p>
-  <button type="button" class="action primary" id="close">사장님 화면으로</button>
-  <button type="button" class="quiet" id="cancelPair">한 화면으로 돌아가기</button>
+  <button type="button" class="action primary" id="close">닫기</button>
 </dialog>
 </body>
 </html>

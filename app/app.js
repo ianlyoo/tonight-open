@@ -8,55 +8,53 @@ const id = guest || (reload && history.state?.shop) ||
   Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
 if (!guest) history.replaceState({shop:id}, '');
 
-const wide = matchMedia('(min-width: 900px)');
-const tabs = [byId('guestTab'), byId('ownerTab')];
-let role = 'guest', paired = false, notice = '';
-let state, sending, timer, read;
+const wide = matchMedia('(min-width: 1280px)');
+const won = value => value.toLocaleString('ko-KR')+'원';
+const more = byId('moreSheet');
+const menu = byId('menuSheet');
+const invite = byId('invite');
+const source = byId('sourceSheet');
+let state, current, sending, timer, read;
 
-// 손님 링크에는 지도만, 두 대로 연결한 첫 화면에는 사장님 조작만 남긴다.
+// 가입한 유형은 그대로 두고, 한 휴대폰에서만 다른 쪽 화면을 둘러볼 수 있다.
 function workspace() {
-  const mode = guest ? 'guest' : paired ? 'owner' : wide.matches ? 'both' : 'tabs';
-  const switching = mode === 'tabs';
-  const view = switching ? role : mode;
-  body.dataset.mode = mode;
-  byId('toolbar').hidden = mode === 'guest';
-  byId('brandTitle').hidden = mode !== 'both';
-  byId('roleTabs').hidden = !switching;
-  byId('combined').hidden = mode !== 'owner';
-  if (!switching || notice === role) notice = '';
-  for (const tab of tabs) {
-    const name = tab.getAttribute('aria-controls');
-    const panel = byId(name);
-    panel.hidden = view !== 'both' && view !== name;
-    panel.setAttribute('role', switching ? 'tabpanel' : 'region');
-    tab.setAttribute('aria-selected', role === name);
-    tab.tabIndex = role === name ? 0 : -1;
-    tab.toggleAttribute('data-notice', notice === name);
-    if (notice === name) tab.setAttribute('aria-description', name === 'owner' ? '손님이 연장을 부탁했어요' : '주문 마감이 바뀌었어요');
-    else tab.removeAttribute('aria-description');
-  }
-
-  showActions(body.dataset.phase, switching);
+  if (!state?.role) return;
+  const both = !guest && wide.matches;
+  const owner = !guest && (both || current === 'owner');
+  const preview = !both && !guest;
+  body.dataset.mode = both ? 'both' : owner ? 'owner' : 'guest';
+  byId('owner').hidden = !owner;
+  byId('guest').hidden = owner && !both;
+  byId('board').hidden = !owner;
+  byId('other').hidden = !preview;
+  byId('other').querySelector('span').textContent = owner ? '손님 화면 보기' : '사장님 화면 보기';
+  byId('other').querySelector('use').setAttribute('href',owner ? '#person' : '#shop');
+  byId('restart').hidden = !!guest;
+  byId('toOwner').hidden = !preview || state.order?.status !== 'sent' || !!body.dataset.connection;
 }
-
-function select(tab) {
-  role = tab.getAttribute('aria-controls');
+function preview() {
+  more.close();
+  current = current === 'guest' ? 'owner' : 'guest';
   workspace();
-  tab.focus({preventScroll:true});
+  byId('more').focus({preventScroll:true});
 }
-for (const tab of tabs) {
-  tab.onclick = () => select(tab);
-  tab.onkeydown = event => {
-    if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
-    event.preventDefault();
-    const index = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1-tabs.indexOf(tab);
-    select(tabs[index]);
+wide.addEventListener('change',workspace);
+byId('toOwner').onclick = byId('other').onclick = preview;
+byId('more').onclick = () => more.showModal();
+byId('source').onclick = () => {
+  more.close();
+  source.showModal();
+};
+byId('closeSource').onclick = () => source.close();
+byId('close').onclick = () => invite.close();
+byId('closeMenu').onclick = () => menu.close();
+for (const dialog of document.querySelectorAll('dialog')) {
+  dialog.onclick = e => {
+    if (e.target !== dialog) return;
+    const b = dialog.getBoundingClientRect();
+    if (e.clientX < b.left || e.clientY < b.top || e.clientX > b.right || e.clientY > b.bottom) dialog.close();
   };
 }
-byId('toOwner').onclick = () => select(byId('ownerTab'));
-byId('toGuest').onclick = () => select(byId('guestTab'));
-workspace();
-wide.addEventListener('change', workspace);
 
 function setDisabled(button, disabled, pending = false) {
   button.disabled = disabled;
@@ -190,23 +188,33 @@ byId('guide').onclick = () => guide(0);
 byId('stop').onclick = () => guide(-1);
 byId('next').onclick = () => guide((step+1) % legs.length);
 
-// 비용은 이 화면의 계산에만 쓰고 전송하지 않는다.
+// 비용은 사장님 화면에서만 계산한다.
 const cost = byId('cost');
+const comparison = document.querySelector('.comparison');
 function calculate() {
   const raw = cost.value.trim();
   const valid = /^(?:\d{1,6}|\d{1,3},\d{3})$/.test(raw);
   cost.setAttribute('aria-invalid', !valid);
   const result = byId('result');
+  const amount = state.order && state.order.status !== 'cancelled' ? state.order.total : 0;
+  const sales = Number(raw.replace(',','')) * 4;
+  comparison.hidden = !valid || !sales || !amount;
   if (!valid) {
     result.textContent = /^\d+$/.test(raw) ? '100만 원 미만으로 적어 주세요' : '금액을 숫자로 적어 주세요';
     return false;
   }
-  const sales = Number(raw.replace(',','')) * 4;
   const bowls = Math.ceil(sales/10000);
-  const price = sales % 10000 ? sales.toLocaleString('ko-KR')+'원' : sales/10000+'만 원';
+  const price = sales % 10000 ? won(sales) : sales/10000+'만 원';
   if (!sales) result.textContent = '더 팔지 않아도 돼요';
   else if (sales % 10000) result.textContent = '본전 '+price+' · 최소 '+bowls+'그릇';
   else result.textContent = bowls+'그릇('+price+') 팔면 본전';
+  if (!comparison.hidden) {
+    byId('progress').max = sales;
+    byId('progress').value = Math.min(amount,sales);
+    const percent = Math.floor(amount * 100 / sales);
+    byId('ratio').textContent = amount >= sales ? '본전을 채웠어요' :
+      '본전의 '+(percent ? percent+'%' : '1% 미만');
+  }
   return true;
 }
 cost.closest('.field').onclick = () => cost.focus();
@@ -220,15 +228,7 @@ cost.onblur = () => {
   if (calculate()) cost.value = Number(cost.value.replace(',','')).toLocaleString('ko-KR');
 };
 
-const sourceSheet = byId('sourceSheet');
-byId('source').onclick = () => sourceSheet.showModal();
-byId('closeSource').onclick = () => sourceSheet.close();
-sourceSheet.onclick = event => {
-  if (event.target === sourceSheet) sourceSheet.close();
-};
-
 // 손님 링크에는 초대용 키만 넣는다. QR을 열기 전에는 생성 코드를 받지 않는다.
-const invite = byId('invite');
 const qr = byId('qr');
 function drawQR(key) {
   const url = new URL('.', location.href);
@@ -251,8 +251,6 @@ function drawQR(key) {
   byId('qrStatus').textContent = '';
 }
 byId('pair').onclick = () => {
-  paired = true;
-  workspace();
   invite.showModal();
   if (window.qrcode) return drawQR(state.invite);
   qr.hidden = true;
@@ -263,112 +261,204 @@ byId('pair').onclick = () => {
   script.onerror = () => byId('qrStatus').textContent = 'QR이 안 떴어요. ‘다른 폰으로 손님 화면 열기’를 다시 눌러 주세요.';
   document.head.append(script);
 };
-byId('close').onclick = () => invite.close();
-byId('combined').onclick = byId('cancelPair').onclick = () => {
-  invite.close();
-  paired = false;
-  role = 'owner';
-  workspace();
-  byId('pair').focus();
-};
 
-const buttons = [...document.querySelectorAll('button[data-action]')];
-const choices = buttons.filter(b => b.dataset.action === 'depart');
+// 메뉴 가격과 판매 여부는 두 화면이 함께 쓰고, 보내기 전 수량은 이 화면에만 둔다.
+const cart = new Map();
+const rows = new Map();
+function addDish(dish) {
+  const row = byId('dish').content.firstElementChild.cloneNode(true);
+  row.dataset.dish = dish.id;
+  row.querySelector('use').setAttribute('href','#'+dish.id);
+  row.querySelector('h3').textContent = dish.name;
+  row.querySelector('.dishInfo p').textContent = won(dish.price);
+  const toggle = row.querySelector('.stock');
+  toggle.dataset.id = dish.id;
+  toggle.setAttribute('role','switch');
+  toggle.setAttribute('aria-label',dish.name+' 판매');
+  toggle.onclick = () => sync(toggle);
+  for (const control of row.querySelectorAll('[data-step]')) {
+    const step = Number(control.dataset.step);
+    control.setAttribute('aria-label',dish.name+(step < 0 ? ' 빼기' : ' 담기'));
+    control.onclick = () => {
+      cart.set(dish.id,(cart.get(dish.id) || 0)+step);
+      byId('stockNotice').hidden = true;
+      showMenu();
+    };
+  }
+  byId('dishes').append(row);
+  rows.set(dish.id,row);
+  return row;
+}
+function showMenu() {
+  const editing = menu.dataset.view === 'owner';
+  const active = ['regular','extended'].includes(state.phase);
+  const notice = byId('stockNotice');
+  byId('checkout').hidden = editing;
+  byId('menuHint').textContent = editing ? '품절로 바꾸면 손님 메뉴에 바로 표시돼요.' : '시연용 · 실제 결제 없음';
+  if (editing) {
+    const pending = state.order?.status === 'sent';
+    notice.hidden = active && !pending && state.order?.status !== 'confirmed';
+    notice.textContent = !active ? '오늘 주문은 끝났어요.' : pending ?
+      '주문한 메뉴가 품절되면 선주문이 자동 취소돼요.' : '품절로 바꿔도 확정된 주문은 그대로예요.';
+  } else if (state.menu.some(dish => dish.soldOut && cart.get(dish.id))) {
+    cart.clear();
+    notice.hidden = false;
+    notice.textContent = '고른 메뉴가 품절됐어요. 다시 골라 주세요.';
+  }
+  let total = 0;
+  for (const dish of state.menu) {
+    const row = rows.get(dish.id) || addDish(dish);
+    const qty = cart.get(dish.id) || 0;
+    total += dish.price * qty;
+    row.dataset.soldOut = dish.soldOut;
+    row.querySelector('.quantity').hidden = editing || dish.soldOut;
+    row.querySelector('.out').hidden = editing || !dish.soldOut;
+    row.querySelector('output').textContent = qty;
+    row.querySelector('[data-step="-1"]').disabled = !!sending || qty === 0;
+    row.querySelector('[data-step="1"]').disabled = !!sending || qty === 99;
+    const button = row.querySelector('.stock');
+    button.hidden = !editing;
+    button.disabled = !!sending || !active;
+    button.textContent = dish.soldOut ? '품절' : '판매 중';
+    button.setAttribute('aria-checked',!dish.soldOut);
+  }
+  byId('sendOrder').textContent = '선주문 보내기 · '+won(total);
+  setDisabled(byId('sendOrder'),!total || !!sending || editing);
+}
+function openMenu(view) {
+  menu.dataset.view = view;
+  cart.clear();
+  byId('stockNotice').hidden = true;
+  showMenu();
+  menu.showModal();
+}
+byId('preorder').onclick = () => openMenu('guest');
+byId('board').onclick = () => openMenu('owner');
+
 const endings = {
-  declined:['오늘은 밤 11시에 주문을 마쳐요', '예정대로 닫아요', '주문 마감'],
-  withdrawn:['사장님이 연장을 취소했어요', '연장을 취소했어요', '주문 마감'],
-  soldout:['재료가 다 떨어졌어요', '오늘 주문은 끝났어요', '재료 소진']
+  declined:['오늘은 밤 11시에 주문을 마쳐요','예정대로 닫아요','주문 마감'],
+  withdrawn:['사장님이 연장을 취소했어요','연장을 취소했어요','주문 마감'],
+  soldout:['재료가 다 떨어졌어요','오늘 주문은 끝났어요','재료 소진']
 };
-function showActions(phase, switching) {
-  const regular = phase === 'regular', extended = phase === 'extended';
-  const cueOwner = switching && regular && state.mine;
-  byId('request').hidden = !regular || cueOwner;
-  byId('toOwner').hidden = !cueOwner;
-  const showGuest = extended && state.listed;
-  byId('toGuest').hidden = !switching || !showGuest;
-  byId('notified').hidden = switching || !showGuest;
-  byId('walking').hidden = !phase;
+const describe = order => order.items.map(i => i.name+' '+i.qty+'개').join(' · ');
+const choices = [...document.querySelectorAll('[data-action=depart]')];
+function renderGuest(s) {
+  const end = endings[s.phase], status = s.order?.status;
+  const sent = status === 'sent';
+  const extended = s.phase === 'extended';
+  const cancelled = status === 'cancelled';
+  const closed = cancelled && s.phase === 'declined';
+  for (const key of ['start','arrival','cutoff','closing']) byId(key).textContent = s[key];
+  byId('walk').textContent = s.walk+'분';
+  byId('walking').hidden = false;
   byId('departures').hidden = !extended;
-  document.querySelector('.money').hidden = document.querySelector('.controls').hidden = !regular && !extended;
+  for (const button of choices) button.setAttribute('aria-pressed',button.dataset.at === s.start);
+  byId('tagText').textContent = end ? end[2] : s.listed ? '주문 가능' : '늦어요';
+  let verdict;
+  if (closed) verdict = '오늘은 마감 · 선주문은 자동 취소됐어요';
+  else if (end) verdict = end[0];
+  else if (sent) verdict = '선주문을 보냈어요';
+  else if (s.late > 0) verdict = '주문 마감보다 '+s.late+'분 늦어요';
+  else if (!s.late) verdict = '딱 맞춰 도착해요';
+  else verdict = -s.late+'분 여유 있어요';
+  byId('verdict').textContent = verdict;
+
+  const note = byId('orderNote');
+  let text = '';
+  if (sent) text = describe(s.order)+' · '+won(s.order.total);
+  if (cancelled && !closed) text = end ? '선주문은 자동 취소됐어요' : '품절로 선주문이 자동 취소됐어요';
+  if (status === 'confirmed') text = s.listed ? '주문 확정 · 도착하면 바로 준비돼요' : '주문 확정 · 출발 시각을 앞당겨 주세요';
+  note.hidden = !text;
+  note.querySelector('span').textContent = text;
+  note.querySelector('svg').toggleAttribute('hidden',status !== 'confirmed' || !s.listed);
+  byId('preorder').hidden = s.phase !== 'regular' || sent;
+  if (!s.listed || step < 0) guide(-1);
+  if (sent || (end && cancelled && !closed)) byId('hours').hidden = true;
+}
+function renderOwner(s) {
+  const end = endings[s.phase];
+  const regular = s.phase === 'regular', extended = s.phase === 'extended';
+  const order = s.order;
+  byId('storeName').textContent = s.role === 'owner' ? s.name : '달틈면옥 사장님';
+  byId('ownerStatus').textContent = end ? end[1] : regular ? s.cutoff+' 주문 마감' : '자정까지 주문받아요';
+  document.querySelector('.money').hidden = !!end && !order;
+  byId('balance').hidden = !!end;
+  byId('orderHeading').textContent = order?.status === 'confirmed' ? '확정된 주문' :
+    order?.status === 'cancelled' ? '자동 취소된 주문' : '선주문';
+  byId('amount').textContent = order ? won(order.total) : '0원';
+  byId('items').textContent = order ? describe(order) : '아직 들어온 선주문이 없어요';
+  calculate();
+  document.querySelector('.controls').hidden = !!end;
   for (const button of document.querySelectorAll('.controls [data-action]')) {
     const {action} = button.dataset;
     button.hidden = action === 'extend' || action === 'decline' ? !regular : !extended;
   }
+  byId('notified').hidden = !extended;
+  byId('notified').querySelector('span').textContent = order?.status === 'confirmed' ?
+    '선주문을 확정했어요' : '주문 마감을 한 시간 늦췄어요';
 }
-
-// 알림은 새 부탁이나 영업 변경 시 한 번만 뜨며 해당 화면을 열면 사라진다.
-function changes(s, fresh) {
-  if (fresh) {
-    if (state) role = 'guest';
-    notice = '';
-  }
-  if (s.phase === 'regular') {
-    if (!s.count) notice = '';
-    else if (fresh || s.count > state.count) notice = 'owner';
-  } else if (!fresh && s.phase !== state.phase) {
-    notice = 'guest';
-  }
-}
-
 function render(s) {
-  const fresh = state?.round !== s.round || state?.invite !== s.invite;
-  if (fresh) {
-    cost.value = cost.defaultValue;
-    calculate();
-    if (invite.open && window.qrcode) drawQR(s.invite);
-  }
+  const fresh = s.round !== state?.round || s.invite !== state?.invite;
   const recenter = fresh || s.phase !== state.phase || s.start !== state.start;
-  changes(s, fresh);
   state = s;
   delete body.dataset.connection;
+  byId('connection').hidden = true;
+  byId('signup').hidden = !!s.role;
+  byId('app').hidden = !s.role;
+  if (fresh) {
+    current = s.role;
+    cost.value = cost.defaultValue;
+    for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+  }
+  if (!s.role) return;
   body.dataset.phase = s.phase;
   body.dataset.ready = s.listed;
-  const end = endings[s.phase], regular = s.phase === 'regular';
-  byId('start').textContent = s.start;
-  byId('walk').textContent = s.walk+'분';
-  byId('arrival').textContent = s.arrival;
-  byId('cutoff').textContent = s.cutoff;
-  byId('closing').textContent = s.closing;
-  for (const button of choices) button.setAttribute('aria-pressed', button.dataset.at === s.start);
-
-  byId('verdict').textContent = end ? end[0] : s.late > 0 ? '주문 마감보다 '+s.late+'분 늦어요'
-    : s.late === 0 ? '딱 맞춰 도착해요' : (-s.late)+'분 여유 있어요';
-  byId('tagText').textContent = end ? end[2] : s.listed ? '주문 가능' : '늦어요';
-  byId('request').textContent = s.mine ? '부탁했어요' : '연장 부탁하기';
-  byId('ownerStatus').textContent = end ? end[1] : regular ? s.cutoff+' 주문 마감' : '자정까지 주문받아요';
-  byId('count').hidden = !regular || !s.count;
-  byId('count').textContent = s.count ? '사장님, 손님 '+s.count+'명이 연장을 부탁했어요' : '';
+  body.dataset.order = s.order?.status || 'none';
+  if (menu.open && menu.dataset.view === 'guest' && (s.phase !== 'regular' || s.order?.status === 'sent')) menu.close();
   workspace();
-  if (fresh || !s.listed || step < 0) guide(-1);
+  renderGuest(s);
+  if (!guest) renderOwner(s);
   if (recenter) center();
 }
 
 function unavailable(reason) {
-  invite.close();
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   body.dataset.connection = reason;
   delete body.dataset.phase;
   delete body.dataset.ready;
-  guide(-1);
-  byId('verdict').textContent = reason === 'expired' ? '새 QR을 찍어 다시 연결해 주세요' : '연결이 끊겨서 다시 연결하고 있어요';
-  byId('count').hidden = true;
-  byId('tagText').textContent = '잠시만요';
-  byId('ownerStatus').textContent = '다시 연결하고 있어요';
-  workspace();
+  byId('app').hidden = byId('signup').hidden = true;
+  byId('connection').hidden = false;
+  byId('connection').textContent = reason === 'expired' ? '새 QR을 찍어 다시 연결해 주세요' : '연결이 끊겨서 다시 연결하고 있어요';
 }
-
+const buttons = [...document.querySelectorAll('button[data-action]')];
 function updateButtons() {
   const blocked = !!body.dataset.connection;
   for (const b of buttons) {
-    const disabled = blocked || (b.dataset.action === 'depart' && state.phase !== 'extended') ||
-      (b.id === 'request' && (state.phase !== 'regular' || state.mine));
-    setDisabled(b, disabled, !!sending);
-    if (b === sending) b.setAttribute('aria-busy', 'true');
+    const disabled = blocked || (b.dataset.action === 'depart' && state.phase !== 'extended');
+    setDisabled(b,disabled,!!sending);
+    if (b === sending) b.setAttribute('aria-busy','true');
     else b.removeAttribute('aria-busy');
   }
-  setDisabled(byId('pair'), blocked || !!sending);
+  for (const key of ['pair','preorder','board','more','toOwner']) setDisabled(byId(key),blocked || !!sending);
   const guideDisabled = blocked || !state.listed || !!sending;
-  setDisabled(byId('guide'), guideDisabled);
-  setDisabled(byId('next'), guideDisabled);
+  setDisabled(byId('guide'),guideDisabled);
+  setDisabled(byId('next'),guideDisabled);
+  if (menu.open) showMenu();
+}
+
+function command(button) {
+  const {action,at,role,id} = button.dataset;
+  const input = {action,round:state.round,phase:state.phase};
+  if (action === 'signup') input.role = role;
+  if (action === 'depart') input.at = at;
+  if (action === 'stock') {
+    input.id = id;
+    input.soldOut = !state.menu.find(item=>item.id === id).soldOut;
+  }
+  if (action === 'preorder') {
+    input.items = state.menu.filter(item=>cart.get(item.id)).map(item=>({id:item.id,qty:cart.get(item.id)}));
+  }
+  return input;
 }
 
 // 쓰기 직전의 조회는 폐기한다. 연장 여부와 도착 판정은 서버가 확정한 값만 표시한다.
@@ -376,6 +466,7 @@ async function sync(button) {
   if (body.dataset.connection === 'expired' || sending || button?.disabled) return;
   clearTimeout(timer);
   if (read) read.abort();
+  let changed = false;
   const ctrl = new AbortController();
   read = button ? null : ctrl;
   sending = button;
@@ -384,17 +475,17 @@ async function sync(button) {
   try {
     const options = {headers:{[guest ? 'X-Scene-Guest' : 'X-Scene-View']:id}, signal:ctrl.signal, cache:'no-store'};
     if (button) {
-      const {action, at} = button.dataset;
       options.headers['Content-Type'] = 'application/json';
       options.method = 'POST';
-      options.body = JSON.stringify({action, at, phase:state.phase, round:state.round});
+      options.body = JSON.stringify(command(button));
     }
     const res = await fetch('state', options);
     if (guest && res.status === 410) return unavailable('expired');
     if (!res.ok) throw Error(String(res.status));
     const next = await res.json();
     if (ctrl.signal.aborted) return;
-    if (body.dataset.connection || state?.revision !== next.revision || state?.invite !== next.invite) render(next);
+    changed = !!body.dataset.connection || state?.revision !== next.revision || state?.invite !== next.invite;
+    if (changed) render(next);
   } catch (error) {
     if (ctrl.signal.aborted && ctrl.signal.reason !== 'timeout') return;
     unavailable('lost');
@@ -402,8 +493,8 @@ async function sync(button) {
     clearTimeout(timeout);
     if (button || read === ctrl) {
       sending = read = null;
-      updateButtons();
-      if (body.dataset.connection !== 'expired' && !document.hidden) timer = setTimeout(() => sync(), 400);
+      if (button || changed || body.dataset.connection) updateButtons();
+      if (body.dataset.connection !== 'expired' && !document.hidden && (body.dataset.connection || state?.role)) timer = setTimeout(() => sync(), 400);
     }
   }
 }

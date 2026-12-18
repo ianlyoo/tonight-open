@@ -22,14 +22,14 @@ function rooms(now = Date.now, capacity = 4096, idle = 30 * 60_000) {
     if (!room) {
       if (isGuest || input) return null;
       if (shops.size >= capacity) evict(shops.values().next().value);
-      room = {shop:key, guest:randomBytes(16).toString('hex'), view:createNight(now)};
+      room = {shop:key, guest:randomBytes(16).toString('hex'), view:createNight()};
       guests.set(room.guest, room);
     }
     room.seen = now();
     shops.delete(room.shop);
     shops.set(room.shop, room);
-    const state = room.view(isGuest ? 'guest' : 'shop', input);
-    return isGuest ? state : {...state, invite:room.guest};
+    const state = room.view(isGuest, input);
+    return isGuest || !state.role ? state : {...state, invite:room.guest};
   }
   return {visit, expire};
 }
