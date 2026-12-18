@@ -1183,6 +1183,9 @@ function createGuestMap(send) {
     const before = model, previous = model && shop();
     model=next;
     if (fresh || !before?.role) {
+      // 첫 화면의 간판 연출과 영업 상태를 표시하는 지도는 핀을 공유하지 않는다.
+      pins.clear();
+      byId('pins').replaceChildren();
       byId('mapToast').hidden=true;
       resetFilter();
       arrived.clear();
