@@ -92,7 +92,6 @@
   background:var(--paper);border-radius:24px 24px 0 0;box-shadow:0 -2px 14px #36250814;
   padding:0 var(--side) 20px;scrollbar-width:thin
 }
-#guest[data-pane=list] #tray{height:100%;max-height:calc(100% - var(--head) - 12px)}
 #grip{
   position:sticky;top:0;align-self:center;min-height:44px;width:76px;margin-bottom:-16px;
   align-items:flex-start;padding-top:12px;flex:none;touch-action:none;cursor:ns-resize;z-index:1
@@ -341,8 +340,6 @@ body[data-connection=loading]::before{
   @keyframes arrive{from{opacity:0;transform:translate(-50%,8px)}}
 }
 @media(max-width:1023px){
-  #guest[data-pane=list]{background:var(--console)}
-  #guest[data-pane=list] #canvas{pointer-events:none}
   #guest #mapToast{top:calc(var(--head) + 28px);bottom:auto;min-height:52px;max-width:calc(100% - 32px);z-index:6}
 }
 @media(max-height:720px) and (max-width:1023px){
@@ -492,11 +489,38 @@ body[data-connection=loading]::before{
 }
 [data-mode=welcome] #guestHome{display:none}
 @media(max-width:1023px){
-  #guest[data-pane=list] #guestHome{bottom:16px}
-  #guest[data-pane=list] #tray{margin-bottom:76px;max-height:calc(100% - var(--head) - 84px)}
+  #guest[data-pane=list] #guestHome{bottom:10px}
+  #guest[data-pane=list] #tray,#guest.draggingList #tray{
+    position:absolute;inset:auto 0 0;max-height:none;height:48%;overflow:hidden;padding-bottom:64px
+  }
+  #guest[data-detent=full] #tray{height:min(86%,calc(100% - 84px))}
+  #guest[data-detent=full] #filters{visibility:hidden}
+  #guest[data-pane=list] #browse{display:flex;flex-direction:column;min-height:0;flex:1}
+  #guest[data-pane=list] #shopRows{
+    overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;
+    margin-top:0;scroll-padding-block:8px
+  }
+  #guest[data-pane=list] .placeRow>.heart{right:0}
   #guest[data-pane=list] #listFoot{
-    position:absolute;inset:auto 0 0;display:grid;place-items:center;height:76px;
+    position:absolute;inset:auto 0 0;display:grid;place-items:center;height:64px;
     background:white;box-shadow:0 -1px var(--line);z-index:3
+  }
+  #expandList{
+    position:absolute;left:var(--side);width:44px;height:44px;
+    border-radius:50%;background:var(--paper);box-shadow:var(--lift-map)
+  }
+  #guest[data-detent=full] #expandList svg{rotate:180deg}
+  #guest[data-detent=half] .zoom{display:none}
+  #guest[data-detent=half] .mapTools{bottom:calc(16px + var(--covered))}
+  #guest.draggingList #tray{height:var(--drag-height);min-height:0}
+  #guest.draggingList #shopRows{display:block}
+  #guest.draggingList :is(#listFoot,#showList,#guestHome){visibility:hidden}
+  #guest.draggingList :is(.phoneLegend,.example){display:none}
+  #guest.draggingList #browse{pointer-events:none}
+  @media(prefers-reduced-motion:no-preference){
+    #expandList svg{transition:rotate 520ms var(--ease)}
+    #guest[data-pane=list] #listFoot{animation:listActions 520ms var(--ease)}
+    @keyframes listActions{from{opacity:0;translate:0 10px}}
   }
   #viewMap{padding-inline:20px;margin:0;border-radius:24px;background:var(--ink);color:white;font-size:.9375rem}
 }
@@ -701,9 +725,9 @@ html:has([data-mode=guest]),[data-mode=guest]{overscroll-behavior:none}
 .suggestion[data-state=extended] time{color:var(--brand)}
 #suggestions p{padding:16px}
 #suggestions:not([hidden])+#filters{visibility:hidden}
-#guest .suggestion[aria-selected=true],#guest .shopRow[aria-current=true]{background:var(--tint)}
+#guest .suggestion[aria-selected=true]{background:var(--ground)}
 @media(hover:hover) and (pointer:fine){
-  #guest .suggestion:hover{background:var(--tint)}
+  #guest .suggestion:hover{background:var(--ground)}
 }
 @media(prefers-reduced-motion:no-preference){
   #suggestions{opacity:1;translate:none;transition:opacity 400ms var(--ease),translate 400ms var(--ease),display 400ms allow-discrete}
@@ -714,8 +738,6 @@ html:has([data-mode=guest]),[data-mode=guest]{overscroll-behavior:none}
 #guest.fromSearch #shopRows{margin:0;position:relative}
 #guest.hasMenu #hideShop{margin-block:0;margin-right:0}
 #guest.hasMenu #savedActions{margin-block:0}
-.placeRow.expanded .storeHeading{background:var(--tint);border-radius:12px;padding-left:10px}
-#guest .placeRow.expanded .storeHeading button{background:transparent}
 @media(min-width:1024px){
   #suggestions{top:80px;left:20px;right:20px;max-height:min(320px,calc(100cqh - 100px))}
   #guest.fromSearch #browse{flex:none}
