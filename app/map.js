@@ -973,9 +973,13 @@ function createGuestMap(send) {
   function drawReceipt(order) {
     const confirmed = order.status === 'confirmed', waiting = order.status === 'requested';
     const closed = !confirmed && !waiting;
-    byId('cancelOrder').hidden = !waiting;
-    if (!waiting) cancelSheet.close();
-    changeText(byId('orderTitle'),confirmed ? '선주문 확정' : waiting ? '선주문 접수 완료' : '선주문 자동 환불');
+    byId('cancelOrder').hidden = closed;
+    if (cancelSheet.open) {
+      if (closed || cancelSheet.dataset.order!==order.id) cancelSheet.close();
+      else refundTerms(order);
+    }
+    changeText(byId('orderTitle'),confirmed ? '선주문 확정' : waiting ? '선주문 접수 완료' :
+      order.declineReason==='손님 취소' ? '주문 취소 완료' : '선주문 자동 환불');
     byId('orderNumber').textContent = '#'+order.id;
     const count = order.items.reduce((a,i)=>a+i.qty,0);
     byId('orderNote').textContent = order.items[0].name+(count>1 ? ' 외 '+(count-1)+'개' : '')+' · '+won(order.total)+' · '+payments[order.pay];
@@ -984,9 +988,15 @@ function createGuestMap(send) {
       billLine(mode+' · '+party(order.partySize),payments[order.pay]));
     byId('orderDetails').append(element('p','example','시연용 모의 결제 · 실제 과금 없음'));
     if (order.requests.length || order.memo) byId('orderDetails').append(element('p','orderComment',[...order.requests,order.memo].filter(Boolean).join(' · ')));
-    byId('refund').textContent = closed ? (order.declineReason || '주문 취소')+' · '+won(order.total)+' 환불 완료' :
-      waiting ? '미연장 시 자동 환불' : '';
-    byId('refund').hidden = confirmed;
+    const refund=byId('refund');
+    refund.hidden=confirmed;
+    refund.textContent=waiting ? '미연장 시 자동 환불' : '';
+    if (closed) {
+      const reason=order.declineReason;
+      if (reason && reason!=='손님 취소') refund.append(element('p','cancelReason',reason));
+      refund.append(billLine(order.refundAmount ? '환불 완료' : '환불 없음',won(order.refundAmount)),
+        billLine('가게 정산',won(order.keptAmount)));
+    }
     byId('tracker').hidden = closed;
     const currentStep = confirmed ? (arrived.has(order.id) ? 3 : 2) : 1;
     byId('tracker').lastElementChild.textContent = order.mode==='takeout' ? '도착 수령' : '도착 식사';
@@ -996,14 +1006,35 @@ function createGuestMap(send) {
     });
     byId('toOwner').hidden = !waiting || !!guest || model.paired;
   }
-  byId('cancelOrder').onclick = () => {
-    byId('cancelAmount').textContent = won(receipt().total)+' 전액을 환불해 드려요';
+  function refundTerms(order) {
+    const preview=!!order;
+    cancelSheet.dataset.order=order?.id || '';
+    byId('cancelTitle').textContent=preview ? '선주문을 취소할까요?' : '취소 시 환불 기준';
+    const amount=byId('cancelAmount');
+    amount.hidden=!preview;
+    if (preview) changeText(amount,'지금 취소하면 '+won(order.refundAmount)+' 환불 · '+won(order.keptAmount)+'은 가게 정산',true);
+    byId('refundRows').replaceChildren(...model.refundPolicy.map(item=>{
+      const row=billLine(item.label,item.text);
+      row.dataset.pct=item.pct;
+      if (item.pct===order?.refundPct) row.setAttribute('aria-current','true');
+      return row;
+    }));
+    byId('refundFooter').textContent=model.refundFooter;
+    byId('policyClose').hidden=preview;
+    byId('keepOrder').hidden=byId('confirmCancel').hidden=!preview;
+    byId('confirmCancel').textContent=order?.refundPct===0 ? '환불 없이 취소' : '주문 취소하기';
+  }
+  function showRefund(order) {
+    refundTerms(order);
     cancelSheet.showModal();
-  };
-  byId('keepOrder').onclick = () => cancelSheet.close();
-  byId('confirmCancel').onclick = e => {
-    cancelSheet.close();
-    send(e.currentTarget,{action:'cancel',orderId});
+  }
+  byId('showRefund').onclick=()=>showRefund();
+  byId('cancelOrder').onclick=()=>showRefund(receipt());
+  byId('policyClose').onclick=byId('keepOrder').onclick=()=>cancelSheet.close();
+  byId('confirmCancel').onclick=async e=>{
+    const id=cancelSheet.dataset.order;
+    const result=await send(e.currentTarget,{action:'cancel',orderId:id});
+    if (result?.orders.find(order=>order.id===id)?.refunded) cancelSheet.close();
   };
   byId('receiptSummary').onclick = () => {
     const details = byId('orderDetails');
@@ -1031,12 +1062,12 @@ function createGuestMap(send) {
     byId('toOwner').hidden = true;
     if (order) drawReceipt(order);
     if (!order) byId('replay').hidden=true;
-    byId('timing').hidden = !active || waiting || guided || (!exact && s.id !== 'daltteum' && !closed);
+    byId('timing').hidden = order?.refunded || !active || waiting || guided || (!exact && s.id !== 'daltteum' && !closed);
     byId('hours').hidden = !!order || closed;
     for (const key of ['arrival','cutoff','closing']) byId(key).textContent = model[key];
     changeText(byId('verdict'),model.phase==='declined' && active ? '오늘은 주문을 마쳤어요' : closed ? endings[model.phase][0] :
       model.late>0 ? '주문 마감보다 '+model.late+'분 늦어요' : !model.late ? '딱 맞춰 도착해요' : -model.late+'분 여유 있어요',true);
-    byId('departures').hidden = !exact || waiting || guided;
+    byId('departures').hidden = order?.refunded || !exact || waiting || guided;
     [...byId('departures').querySelectorAll('[data-at],button')].forEach((button,i)=>{
       button.textContent = button.dataset.at = model.starts[i] || '';
       button.hidden = !model.starts[i];
@@ -1098,6 +1129,7 @@ function createGuestMap(send) {
     byId('browse').hidden = showingShop();
     byId('shopCard').hidden = !showingShop();
     if (!buying && buy.open) buy.close();
+    if (!buying && !receipt() && cancelSheet.open) cancelSheet.close();
 
     grip.setAttribute('aria-label',buying ? '뒤로' : pane === 'list' ? '지도 보기' : '목록 펼치기');
     if (previous !== pane) {
@@ -1111,7 +1143,7 @@ function createGuestMap(send) {
     drawResults();
     const s = shop();
     const route = routes[s.id]?.path || '';
-    root.classList.toggle('hasRoute',showingShop() && !!route);
+    root.classList.toggle('hasRoute',showingShop() && !receipt()?.refunded && !!route);
     if (line.getAttribute('d')!==route) line.setAttribute('d',route);
     if (showingShop()) drawCard();
     else {
@@ -1146,7 +1178,7 @@ function createGuestMap(send) {
         const old = before.orders.find(o=>o.id===order.id);
         if (!old || order.status === old.status || latestOrder().id!==order.id) continue;
         const name = model.shops.find(s=>s.id===order.shopId).name;
-        if (body.dataset.mode==='guest') toast(name+' · '+(order.status==='confirmed' ? '주문이 확정됐어요' : '자동 환불됐어요'),()=>openShop(order.shopId,order));
+        if (body.dataset.mode==='guest') toast(name+' · '+(order.status==='confirmed' ? '주문이 확정됐어요' : order.declineReason==='손님 취소' ? '주문을 취소했어요' : '자동 환불됐어요'),()=>openShop(order.shopId,order));
       }
       if (!paying && showingShop() && !receipt()) {
         let changed = false;

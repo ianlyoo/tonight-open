@@ -219,7 +219,23 @@
 .receiptActions,.cancelChoices{display:flex;align-items:center;gap:12px;justify-content:space-between}
 #cancelOrder{min-height:36px;flex:none;text-decoration:underline;text-underline-offset:4px;font-size:.875rem}
 #cancelSheet{margin:auto;border-radius:24px;padding:24px;width:min(calc(100% - 32px),368px)}
-#cancelAmount{margin-top:8px}
+#cancelAmount{text-wrap:balance;margin-top:8px;color:var(--brand);font-size:.9375rem;font-weight:660;line-height:24px}
+#cancelAmount.changing span{white-space:normal}
+#refundRows{margin:20px -12px 8px}
+#refundRows .billLine{min-height:44px;padding-inline:12px;border-radius:12px}
+#refundRows [aria-current]{background:var(--tint);color:var(--brand);font-weight:720}
+#refundRows [aria-current] b{font-weight:790}
+#cancelSheet #refundFooter{font-size:11px;text-align:center;line-height:16px;color:var(--quiet)}
+#policyClose{background:var(--ink);color:white;min-height:48px;font-size:1rem}
+#refund:has(.billLine){margin:12px 0 0;padding:12px 16px;background:var(--sky);border-radius:14px;text-align:left}
+#refund .billLine:first-of-type{color:var(--ink);font-weight:720;font-size:1rem}
+#refund .cancelReason{color:var(--quiet);font-size:.875rem;margin-bottom:4px}
+@media(max-width:369px){
+  #cancelSheet{padding:20px 16px}
+  #refundRows{margin-inline:-8px}
+  #refundRows .billLine{padding-inline:8px;font-size:.875rem}
+  #cancelAmount{font-size:.875rem}
+}
 .cancelChoices{margin-top:24px}
 #keepOrder{width:36%;margin-right:8px}
 #confirmCancel{font-size:1rem;min-height:48px}
@@ -507,7 +523,9 @@ body[data-connection=loading]::before{
 #buy #bill{margin-top:8px;padding:12px 0 0;border-top:1px solid var(--line)}
 #bill .billLine{font-size:.9375rem;line-height:24px}
 #bill .billLine+.billLine b{color:var(--brand)}
-#buy .refundPolicy{color:var(--quiet);font-size:.8125rem;line-height:20px;margin-top:4px}
+#buy .refundPolicy{justify-content:flex-start;color:var(--copy);font-size:.8125rem;line-height:20px;font-weight:550;gap:6px}
+#showRefund span{font-size:18px;line-height:1}
+#buy #paySheet h3{margin-top:8px}
 #paySheet h3{font-size:1rem;margin:20px 0 8px}
 #methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .method{
@@ -555,6 +573,7 @@ body[data-connection=loading]::before{
   #buy #dining button{min-height:36px}
   #buy #partySize,#buy #dining,#buy #preferences,#demoPay{margin-top:4px}
   #bill .billLine,#buy .refundPolicy{line-height:20px}
+  #buy #paySheet h3{margin-top:0}
   #paySheet h3{margin:8px 0 4px}
   .agreement{min-height:36px}
 }
