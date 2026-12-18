@@ -223,57 +223,110 @@ const demand = (() => {
     get('forecast').hidden = false;
   }
 
-  function bars(data,rows) {
+  // 짧은 주문 화면에서도 여섯 업종을 같은 순서로 비교한다.
+  function cliff(data) {
+    const names = {'스포츠/문화/레저':'레저 등','일식/중식/양식':'일식 등','제과/커피/패스트푸드':'제과 등'};
+    const rows = [...data.keep_22_to_23].sort((a,b)=>b.pct-a.pct);
     chart('retention',(node,w,h) => {
-      const step = h/rows.length;
-      const start = 56, end = w - 46;
+      const compact = h<185;
+      const step = (compact ? w : h)/rows.length;
+      const start = 126, end = w - 46;
+      node.classList.toggle('horizontal',!compact);
       return rows.map(({category,pct,observed_days},i) => {
-        const y = Math.round(step*(i+.5));
+        const pos = Math.round(step*(i+.5));
         const style = category==='한식' ? 'focus' : 'standard';
         const text = number(pct)+'%';
-        const bar = point(node,{x:0,y:step*i,width:w,height:step},{
+        const area = compact ? {x:step*i,y:0,width:step,height:h} : {x:0,y:step*i,width:w,height:step};
+        const bar = point(node,area,{
           title:category+' 결제',value:text,
           rows:['성수 23시대 ÷ 22시대','관측 '+(observed_days || data.window.days)+'일'],source:cardSource(data)
         });
-        label(bar,0,y+5,category,style,'start');
-        svg(bar,'rect',{x:start,y:y-5,width:end-start,height:10,rx:5,class:'trackBg'});
-        svg(bar,'rect',{x:start,y:y-5,width:(end-start)*pct/100,height:10,rx:5,class:'bar '+style});
-        label(bar,w,y+5,text,'value '+style,'end');
+        if (observed_days) bar.classList.add('thin');
+        if (compact) {
+          const base=h-20, height=Math.max(2,(base-19)*pct/rows[0].pct);
+          svg(bar,'rect',{x:pos-10,y:base-height,width:20,height,rx:4,class:'bar '+style});
+          label(bar,pos,base-height-5,text,'value '+style);
+          label(bar,pos,h-3,names[category]||category,style);
+        } else {
+          label(bar,0,pos+5,category,style,'start');
+          svg(bar,'rect',{x:start,y:pos-5,width:end-start,height:10,rx:5,class:'trackBg'});
+          svg(bar,'rect',{x:start,y:pos-5,width:(end-start)*pct/100,height:10,rx:5,class:'bar '+style});
+          label(bar,w,pos+5,text,'value '+style,'end');
+        }
         return category+' '+text;
       });
     });
+    get('cliff').hidden = false;
   }
 
-  let inputs, shop, target;
+  let inputs, shop, target, historyData;
+  function compareHours(s,chosen,from,preorders,salePct) {
+    const plot = get('byClosing');
+    const start = from===60 ? '23:00' : s.cutoff;
+    reading(get('horizon'),start+'부터 추가 주문 · 추정');
+    let selected;
+    if (plot.contains(activePoint)) dismiss();
+    get('pct')?.removeAttribute('id');
+    for (const [i,slot] of s.times.entries()) {
+      const {at,until} = slot;
+      let button = plot.children[i];
+      if (!button) {
+        button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.end = at;
+        button.innerHTML = '<strong></strong><i class="bar"></i><span></span>';
+        button.lastElementChild.textContent = at;
+        plot.append(button);
+      }
+      const available = until>from;
+      const active = until===chosen.until;
+      const thin = until>120;
+      const result = available && estimate({...inputs,keepByHour:inputs.keep_by_hour,
+        from,until,preorders,salePct});
+      button.disabled = !available;
+      button.classList.toggle('chosen',active);
+      button.classList.toggle('limited',available && thin);
+      button.querySelector('.bar').style.height = available ? result.pct+'%' : '0%';
+      reading(button.firstElementChild,available ? result.pct+'%' : '—');
+      if (!available) {
+        button.setAttribute('aria-label',at+' · 현재 마감 이전');
+        continue;
+      }
+      if (active) {
+        selected = result;
+        button.firstElementChild.id='pct';
+      }
+      const {low,high,pct} = result;
+      const range = '+'+low+(low === high ? '' : '~'+high)+'건 예상';
+      attach(button,{
+        title:at+'까지 추가 주문',value:pct+'% · 추정',
+        rows:[start+'부터 '+range,thin ? '00시대 공개 '+historyData.korean_payments['00'].slots+'칸 · 추정' :
+          '선주문 '+preorders+'건 · 타임세일 '+salePct+'%'],
+        source:cardSource(historyData)
+      });
+    }
+    return selected;
+  }
   function update(s,time) {
     shop = s;
     target = time;
-    get('dailyEstimate').hidden = get('outlook').hidden = get('payments').hidden = !inputs || !target;
-    const sparse = inputs && target && time.until > 120;
-    get('sampleTag').hidden = get('sampleDetail').hidden = !sparse;
-    if (!inputs || !target) return;
-    const preorders = shop.confirmed + Number(shop.order?.status === 'sent');
-    const sale = shop.menu.some(dish => dish.salePct>0);
-    const {pct,low,high,factors} = estimate({...inputs,keepByHour:inputs.keep_by_hour,
-      from:Math.max(60,shop.until),until:time.until,preorders,sale});
-    const range = '+'+low+(low === high ? '' : '~'+high)+'건 예상';
-    reading(get('nudge'),time.at+'까지 열면 추가 주문 확률 '+pct+'%');
-    reading(get('horizon'),time.at+'까지 추가 주문 확률');
+    get('dailyEstimate').hidden = get('payments').hidden = !inputs || !time;
+    get('sampleTag').hidden = !inputs || !time || time.until<=120;
+    const chosen = time || (s?.phase==='extended' && s.times.find(t=>t.until===s.until));
+    get('outlook').hidden = !inputs || !chosen;
+    if (!inputs || !chosen) return;
+    const preorders = s.confirmed + Number(s.order?.status === 'sent');
+    const salePct = Math.max(0,...s.menu.filter(d=>!d.soldOut).map(d=>d.salePct));
+    const {pct,factors} = compareHours(s,chosen,time ? Math.max(60,s.until) : 60,preorders,salePct);
+    reading(get('nudge'),chosen.at+'까지 열면 추가 주문 확률 '+pct+'%');
     reading(get('dailyPct'),pct+'%');
-    reading(get('pct'),pct+'%');
-    reading(get('dailyUntil'),time.at+'까지');
-    reading(get('range'),range);
-    for (const id of ['chanceBar','nudgeBar','dailyBar']) get(id).setAttribute('stroke-dasharray',pct+' 100');
+    reading(get('dailyUntil'),chosen.at+'까지');
+    for (const id of ['nudgeBar','dailyBar']) get(id).setAttribute('stroke-dasharray',pct+' 100');
     factors.slice(0,5).forEach((text,index) => {
       const chip = get('factors').children[index];
       chip.setAttribute('aria-label',text);
       reading(chip.querySelector('strong'),text.split(' · ')[0].split(' ').at(-1));
     });
-  }
-
-  function cliff(data) {
-    bars(data,data.keep_22_to_23.filter(row=>['편의점','한식'].includes(row.category)));
-    get('cliff').hidden = false;
   }
 
   function sources(prediction,history) {
@@ -298,15 +351,16 @@ const demand = (() => {
           detail.id='midnightSlots';
           detail.tabIndex=-1;
           detail.textContent='성수 한식 00시대 공개 '+slots+'칸 · '+count+'÷'+payments['22'].count+'건';
-          get('sampleTag').textContent=get('sampleDetail').textContent='표본 적음 ('+slots+'칸)';
+          get('sampleTag').textContent='표본 적음 ('+slots+'칸)';
         }
       }
       const night = prediction.blocks.find(b => b.id === '22-24');
       row('예보','성수 전체 · 오늘 추정 '+night.forecast+'÷지난주 '+night.last_week+'건');
-      row('실시간','이 가게 선주문 수 · 타임세일 여부');
-      row('가산 가정','선주문당 +15%(최대 3건) · 세일 +20%');
+      row('실시간','가게 선주문 수 · 판매 중 최고 할인율');
+      row('가산 가정','선주문당 +15%(최대 3건) · 최대 할인율만큼 한 번');
       row('확률','1 − exp(−평균) · 5~95%로 제한');
       row('한계','매장 검증 전 · 건수는 내림~올림');
+      row('빈 원','자정 이후 한식 결제 표본 적음');
     }
     if (history) {
       const range = history.window;
@@ -364,6 +418,7 @@ const demand = (() => {
   async function build() {
     const [prediction,history] = await Promise.all([read('forecast'),read('cliff')]);
     if (prediction && history) {
+      historyData = history;
       inputs = history.nudge;
       update(shop,target);
     }

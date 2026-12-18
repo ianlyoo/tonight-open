@@ -1,7 +1,7 @@
 'use strict';
 
 // from and until are offsets from 22:00, not durations. Uplifts are demo assumptions.
-function estimate({ base, keep, ratio, preorders, sale, from = 60, until = from + 60, keepByHour }) {
+function estimate({ base, keep, ratio, preorders, sale, salePct = sale ? 20 : 0, from = 60, until = from + 60, keepByHour }) {
   if (![from, until].every(t => Number.isSafeInteger(t) && t >= 0 && t % 30 === 0) || until <= from) {
     throw new RangeError('마감 시각은 현재 마감 이후 30분 단위로 선택하세요.');
   }
@@ -15,7 +15,7 @@ function estimate({ base, keep, ratio, preorders, sale, from = 60, until = from 
     rates.set(key, rate);
     weightedHours += 0.5 * rate;
   }
-  const lambda = base * weightedHours * ratio * (1 + 0.15 * Math.min(preorders, 3)) * (sale ? 1.20 : 1);
+  const lambda = base * weightedHours * ratio * (1 + 0.15 * Math.min(preorders, 3)) * (1 + salePct / 100);
   const pct = Math.max(5, Math.min(95, Math.round(100 * (1 - Math.exp(-lambda)))));
   return {
     pct,
@@ -27,7 +27,7 @@ function estimate({ base, keep, ratio, preorders, sale, from = 60, until = from 
       `한식 ${Array.from(rates.values(), rate => Math.round(rate * 100) + '%').join('→')}`,
       `전주 대비 ${Math.round(ratio * 100)}%`,
       `선주문 ${preorders}건`,
-      sale ? '타임세일 켬' : '타임세일 끔',
+      salePct ? `타임세일 ${salePct}%` : '타임세일 끔',
       `${hour(until)}:${until % 60 === 0 ? '00' : '30'}까지`
     ]
   };

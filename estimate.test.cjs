@@ -30,7 +30,7 @@ test('Dec 18 table, range and live chips', () => {
     assert.ok(Math.abs(result.lambda - lambda) < 1e-12);
     assert.deepEqual([result.pct, result.low, result.high], [pct, low, high]);
     assert.deepEqual(result.factors, ['평소 3건 · 예시', '한식 33%', '전주 대비 99%',
-      `선주문 ${preorders}건`, sale ? '타임세일 켬' : '타임세일 끔', '00:00까지']);
+      `선주문 ${preorders}건`, sale ? '타임세일 20%' : '타임세일 끔', '00:00까지']);
   }
 });
 
@@ -122,4 +122,13 @@ test('existing extension only uses the added time, including across midnight', (
   assert.equal(estimate({ ...live, from: 120 }).lambda, 2 * half00.lambda);
   assert.throws(() => estimate({ ...live, until: 95 }), RangeError);
   assert.throws(() => estimate({ ...live, until: 60 }), RangeError);
+});
+
+test('판매 중 최대 할인율을 한 번만 가산한다', () => {
+  const base = estimate({...live, salePct:0});
+  for (const salePct of [10,20,27,50]) {
+    const result = estimate({...live, salePct});
+    assert.equal(result.lambda,base.lambda*(1+salePct/100));
+    assert.equal(result.factors[4],'타임세일 '+salePct+'%');
+  }
 });

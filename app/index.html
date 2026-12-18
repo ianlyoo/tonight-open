@@ -305,18 +305,12 @@
         </div>
       </div>
       <div id="demandPanel" role="tabpanel" aria-labelledby="demandTab" hidden>
-        <section id="outlook" aria-label="추가 주문 추정" hidden>
-          <div class="chance">
-            <svg viewBox="0 0 64 64" class="meter" aria-hidden="true">
-              <circle cx="32" cy="32" r="28"/>
-              <circle cx="32" cy="32" r="28" pathLength="100" id="chanceBar"/>
-            </svg>
-            <strong id="pct"></strong>
+        <section id="outlook" class="report" aria-label="추가 주문 확률 추정" hidden>
+          <div class="entry">
+            <h2>몇 시까지 열까</h2>
+            <span id="horizon"></span>
           </div>
-          <div class="expected">
-            <h2><span id="horizon"></span><small class="finePrint"> · 추정</small></h2>
-            <div class="rangeLine"><p id="range"></p><button class="sampleInfo" id="sampleDetail" aria-controls="sourceSheet" aria-haspopup="dialog" hidden></button></div>
-          </div>
+          <div id="byClosing" class="plot" role="group" aria-label="마감 시각별 추가 주문 확률"></div>
           <div id="factors">
             <span>평소<small class="finePrint">(예시)</small><strong></strong></span>
             <span>한식 결제<strong></strong></span>

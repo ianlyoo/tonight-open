@@ -135,7 +135,7 @@ byId('source').onclick = () => {
   demand.load();
   source.showModal();
 };
-byId('sampleTag').onclick = byId('sampleDetail').onclick = () => {
+byId('sampleTag').onclick = () => {
   source.showModal();
   const slots=byId('midnightSlots');
   slots.focus({preventScroll:true});
