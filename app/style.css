@@ -100,43 +100,44 @@ body[data-mode=welcome]{
 #nightStory .open span{background:var(--lamp)}
 #nightStory .open .sign{filter:drop-shadow(0 0 14px #ffb437cf)}
 #nightPoster{
-  display:grid;justify-items:center;gap:5px;padding:18px 10px 14px;margin-top:8px;position:relative;
-  color:#fffaf1;border-radius:22px;background:linear-gradient(125deg,#302934fa,#201f2bfa);
-  border:1px solid #ffca7b70;box-shadow:0 8px 26px #100d1980,inset 0 0 22px #ffbe460d
+  display:grid;justify-items:center;align-content:center;gap:8px;white-space:nowrap;
+  color:#fffefa;text-align:center;paint-order:stroke fill;-webkit-text-stroke:5px #191623;
+  text-shadow:0 3px 7px #12101b,0 0 20px #151020,0 0 40px #151020
 }
-#nightPoster small{color:#ddd6d3;font-size:.84em;font-weight:540}
-#nightPoster strong{font-size:1.64em;font-weight:860;line-height:1.24;letter-spacing:-.045em}
-#nightPoster b{display:flex;align-items:center;gap:6px;margin-top:4px;font-weight:850;font-size:1.08em;color:var(--lamp)}
-#nightPoster b .sign{width:30px;filter:drop-shadow(0 0 8px #ffb43785)}
+#nightPoster small{font-size:1em;font-weight:620;letter-spacing:-.02em;-webkit-text-stroke-width:4px}
+#nightPoster strong{font-size:1.95em;font-weight:900;line-height:1.28;letter-spacing:-.045em;-webkit-text-stroke-width:7px}
+#nightPoster b{display:flex;align-items:center;gap:8px;font-weight:900;font-size:1.4em;color:var(--lamp)}
+#nightPoster b .sign{width:48px;filter:drop-shadow(0 0 12px #ffb437cc)}
 @media(prefers-reduced-motion:reduce){
   [data-mode=welcome] #pins .shopPin:not([data-state=extended]){--light:var(--lamp);--ink:#251e19;--closed:none;--open:inline;opacity:1}
-}
-@media(max-height:680px){
-  #nightPoster{margin-top:2px;padding:10px 6px;gap:1px}
-  #nightPoster b{margin-top:2px}
-  #nightPoster b .sign{width:24px}
+  #nightPoster{gap:3px;margin-top:16px}
+  #nightPoster b .sign{width:34px}
 }
 @media(prefers-reduced-motion:no-preference){
-  [data-mode=welcome] #nightPoster{animation:posterUp 600ms 4.8s var(--ease) both}
-  #nightPoster::before{
-    content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 32px #ffb53a80;
-    animation:posterGlow 1.2s 4.8s ease-in-out both
+  [data-mode=welcome] #nightPoster{
+    position:absolute;inset:0;animation:posterUp 12s var(--ease) infinite both
   }
   [data-mode=welcome] #pins .shopPin:not([data-state=extended]){
-    animation:lightUp 600ms calc(4.8s + var(--lag,0ms)) var(--ease) forwards
+    animation:lightUp 12s var(--ease) var(--lag,0ms) infinite
   }
   #pins .shopPin:nth-child(5n+1){--lag:120ms}
   #pins .shopPin:nth-child(5n+2){--lag:240ms}
   #pins .shopPin:nth-child(5n+3){--lag:360ms}
   #pins .shopPin:nth-child(5n+4){--lag:480ms}
-  @keyframes posterUp{from{opacity:0;transform:translateY(16px)}}
-  @keyframes posterGlow{0%{opacity:0}40%{opacity:1}100%{opacity:.25}}
-  @keyframes lightUp{
-    0%{opacity:.6}
-    100%{--light:var(--lamp);--ink:#251e19;--closed:none;--open:inline;opacity:1}
+  @keyframes posterUp{
+    0%,54%{opacity:0;transform:translateY(16px)}
+    59%,92.5%{opacity:1;transform:none}
+    97.1%,100%{opacity:0;transform:translateY(-6px)}
   }
-}
-@media(prefers-reduced-motion:no-preference){
+  [data-mode=welcome] #pins .pinLabel{animation:soften 12s var(--ease) infinite}
+  @keyframes soften{
+    0%,53%,97%,100%{opacity:1}
+    58%,92%{opacity:.12}
+  }
+  @keyframes lightUp{
+    0%,54%,96%,100%{--light:#dad9d6;--ink:#706e68;--closed:inline;--open:none;opacity:.6}
+    59%,91%{--light:var(--lamp);--ink:#251e19;--closed:none;--open:inline;opacity:1}
+  }
   [data-mode=welcome] #pins .sign,#nightStory .sign{
     transform-origin:50% 7%;animation:sway 5s ease-in-out infinite alternate
   }
@@ -144,13 +145,21 @@ body[data-mode=welcome]{
   [data-mode=welcome] #pins .shopPin:nth-child(3n + 1) .sign{animation-delay:-4s}
   [data-mode=welcome] #sign .awake ellipse{transform-box:fill-box;transform-origin:center;animation:blink 4.4s infinite}
   #nightStory>div{animation:conversation 12s var(--ease) infinite both}
-  #nightStory .request{animation-delay:1.8s}
-  #nightStory .open{animation-delay:3.6s}
+  #nightStory .request{animation-name:question}
+  #nightStory .open{animation-name:reply}
   @keyframes sway{0%,100%{rotate:-4deg}45%{rotate:5deg}}
   @keyframes blink{0%,38%,46%,100%{scale:1}42%{scale:1 .08}}
   @keyframes conversation{
-    0%,69%,100%{opacity:0;translate:0 6px;scale:.92}
-    5%,64%{opacity:1;translate:none;scale:1}
+    0%,53%,100%{opacity:0;translate:0 6px;scale:.94}
+    5%,48%{opacity:1;translate:none;scale:1}
+  }
+  @keyframes question{
+    0%,15%,53%,100%{opacity:0;translate:0 6px;scale:.94}
+    20%,48%{opacity:1;translate:none;scale:1}
+  }
+  @keyframes reply{
+    0%,30%,53%,100%{opacity:0;translate:0 6px;scale:.94}
+    35%,48%{opacity:1;translate:none;scale:1}
   }
 }
 @media(max-height:640px),(max-width:359px){
