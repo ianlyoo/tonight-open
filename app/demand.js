@@ -104,7 +104,7 @@ const demand = (() => {
     const floor = Math.min(innerHeight-10,get('ownerHome').getBoundingClientRect().top-8);
     const ceiling = (panel.contains(point) ? panel : get('ownerTabs')).getBoundingClientRect();
     const top = panel.contains(point) ? ceiling.top : ceiling.bottom+6;
-    if (box.bottom<top || box.top>floor) return dismiss();
+    if (box.bottom<top || box.top>(panel.contains(point) ? ceiling.bottom : innerHeight)) return dismiss();
     const below = point!==get('payments') && box.top-top < floor-box.bottom;
     const preferred = below ? box.bottom+10 : box.top-tip.offsetHeight-10;
     tip.style.left = left+'px';
@@ -241,7 +241,9 @@ const demand = (() => {
           const value = block[key];
           const height = Math.round((base-22)*value/peak);
           const past = key==='last_week';
-          const bar = point(node,{x:x-step/2,y:base-height-20,width:step,height:height+20},{
+          const hitW = Math.min(44,group/values.length);
+          const hitH = Math.max(44,height+20);
+          const bar = point(node,{x:center+(i-values.length/2)*hitW,y:base-hitH,width:hitW,height:hitH},{
             title:block.label+' '+name,value:number(value)+'건',
             rows:[data.area+' · 전체 업종',past ? '이번 주 추정 '+number(block.forecast)+'건' : '지난주 '+number(block.last_week)+'건'],
             source:past ? cardSource(data) : proofSource(data)
