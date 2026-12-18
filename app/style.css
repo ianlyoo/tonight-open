@@ -249,12 +249,14 @@ footer{margin-top:auto;display:grid;justify-items:center}
   display:grid;grid-template-columns:1fr auto;gap:6px 4px;flex:none;
   margin-top:var(--gap);padding:16px 24px;text-align:left;
 }
+/* 예보가 도착할 때 누르려던 영업 버튼이 움직이지 않도록 두 줄을 확보한다. */
+#payments[aria-busy=true]{visibility:hidden}
 .forecastTitle,.evidence{display:flex;align-items:center}
 .forecastTitle{gap:6px;font-size:1rem;font-weight:730;line-height:22px}
 .forecastTitle svg{stroke:none}
 .evidence{font-size:.8125rem;font-weight:540;color:var(--quiet);white-space:pre}
 .evidence svg{width:16px;height:16px;margin-right:-4px}
-.forecastLine{grid-column:1/-1;font-size:.9375rem;font-weight:530;line-height:22px;color:var(--copy)}
+.forecastLine{grid-column:1/-1;min-height:22px;font-size:.9375rem;font-weight:530;line-height:22px;color:var(--copy)}
 .forecastLine strong{font-weight:750;color:var(--ink)}
 #cardComparison{color:var(--quiet)}
 #pair{font-size:.9375rem}

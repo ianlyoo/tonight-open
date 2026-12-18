@@ -245,16 +245,18 @@ byId('next').onclick = () => {
 
 // 예보는 방의 선주문이나 본전 계산에 포함하지 않는다.
 async function loadForecast() {
+  const card = byId('payments');
   let data;
   try {
     const response = await fetch('data/forecast.json');
-    if (!response.ok) return;
-    data = await response.json();
+    if (response.ok) data = await response.json();
   } catch {
     // 정적 자료를 받지 못해도 가게의 선주문과 영업 결정은 그대로 쓸 수 있다.
+  }
+  if (data?.sample !== false) {
+    card.hidden = true;
     return;
   }
-  if (data.sample !== false) return;
   const time = data.fixed_at.slice(11,16);
   const day = data.date.slice(5).replace('-','/');
   if (data.blocks.every(b => data.score?.[b.id])) {
@@ -272,7 +274,7 @@ async function loadForecast() {
   byId('record').textContent = '세 상권에서 '+record.cases+'번 비교했어요. '+record.closer_than_last_week+'번은 예보가 지난주 값보다 실제에 더 가까웠어요.';
   byId('forecastSource').textContent = data.source;
   byId('timestamp').textContent = data.proof.method;
-  byId('payments').hidden = false;
+  card.removeAttribute('aria-busy');
 }
 
 const paymentCount = n => n == null ? '–' : n.toLocaleString('ko-KR')+'건';
