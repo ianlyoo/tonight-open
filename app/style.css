@@ -399,7 +399,15 @@ img.food{object-fit:cover;border-radius:10px}
 #marginTrack i{display:block;background:var(--lamp);border-radius:inherit;height:100%}
 #marginTrack::after{content:"";position:absolute;top:-3px;height:14px;width:2px;left:66%;background:var(--copy);border-radius:1px}
 #margin.positive #marginTrack i{background:#31866c}
-#margin.positive #marginValue{color:#256952}
+#margin.positive #marginValue,#marginNext.gain{color:#256952}
+#marginNext{font-size:.8125rem;font-weight:680}
+#margin:not(.positive){gap:7px}
+#margin:not(.positive) svg{margin-left:-5px}
+@media(max-width:374px){
+  #margin:not(.positive){font-size:.8125rem;gap:5px}
+  #margin:not(.positive) #marginValue{font-size:.875rem}
+  #marginNext{font-size:.75rem}
+}
 #marginSheet .entry{height:44px;border-bottom:1px solid var(--line);font-size:.9375rem}
 #marginSheet dl{display:grid;grid-template-columns:1fr auto;gap:12px 4px;font-size:.875rem}
 #marginSheet dd{margin:0;text-align:right;font-weight:630}

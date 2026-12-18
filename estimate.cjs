@@ -61,7 +61,9 @@ function extensionMargin({orders,shopId,regularUntil,until},closing) {
   const staff=Math.round(15480*minutes/60);
   const utilities=Math.round(2000*minutes/60);
   const cost=staff+utilities+materials+fee;
-  return {minutes,count:paid.length,prepaid,staff,utilities,materials,fee,cost,net:prepaid-cost};
+  const net=prepaid-cost;
+  const oneMore=net+Math.round((prepaid-materials-fee)/paid.length);
+  return {minutes,count:paid.length,prepaid,staff,utilities,materials,fee,cost,net,oneMore};
 }
 
 if (typeof module !== 'undefined') module.exports = Object.assign(estimate,{orderBasis,extensionMargin});
