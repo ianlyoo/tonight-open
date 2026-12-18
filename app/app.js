@@ -16,6 +16,11 @@ function workspace() {
 workspace();
 wide.addEventListener('change', workspace);
 
+function setDisabled(button, disabled, pending = false) {
+  button.disabled = disabled;
+  button.setAttribute('aria-disabled', disabled || pending);
+}
+
 // 도로 좌표는 미터 단위다. 지도를 돌리거나 확대해도 핀과 글자는 같은 크기로 둔다.
 const city = byId('city');
 const map = city.parentElement;
@@ -35,15 +40,19 @@ function placeMap() {
   if (!w || !h) return;
   const portrait = h > w * 1.12;
   const compact = h < 240;
-  const bearing = portrait ? -27 : compact ? 21 : 0;
+  // 지도가 낮으면 경로를 가로로 눕혀 출발지 아래에 이름을 놓을 자리를 둔다.
+  const short = h < 164;
+  const bearing = portrait ? -27 : short ? 33 : compact ? 21 : 0;
   map.classList.toggle('compact', compact);
+  map.classList.toggle('short', short);
   const cos = Math.cos(bearing * Math.PI/180), sin = Math.sin(bearing * Math.PI/180);
   const fit = compact ? Math.min(w/620, h/340) :
     portrait ? Math.min(w/365, (h-150)/350) : Math.min(w/568, (h-35)/412);
   const k = Math.max(.3, fit) * zoom;
   const midX = portrait ? 289 : 304, midY = portrait ? 342 : 310;
-  const cx = w/2 - (midX*cos - midY*sin)*k + dx;
-  const cy = (compact ? Math.max(74, h*.39) : h/2) - (midX*sin + midY*cos)*k + dy;
+  const cx = w/2 - (short ? 20 : 0) - (midX*cos - midY*sin)*k + dx;
+  const centerY = short ? h/2 - 4 : compact ? Math.max(74, h*.39) : h/2;
+  const cy = centerY - (midX*sin + midY*cos)*k + dy;
 
   city.setAttribute('viewBox', '0 0 '+w+' '+h);
   terrain.setAttribute('transform', 'translate('+cx+' '+cy+') rotate('+bearing+') scale('+k+')');
@@ -75,8 +84,8 @@ function placeMap() {
     node.style.visibility = clipped || busy ? 'hidden' : 'visible';
     if (!clipped && !busy) fixed.push(r);
   }
-  byId('minus').disabled = zoom === 1;
-  byId('plus').disabled = zoom === 2.4;
+  setDisabled(byId('minus'), zoom === 1);
+  setDisabled(byId('plus'), zoom === 2.4);
 }
 
 function center() {
@@ -156,6 +165,13 @@ cost.oninput = calculate;
 cost.onkeydown = e => { if (e.key === 'Enter') cost.blur(); };
 cost.onblur = () => {
   if (calculate()) cost.value = Number(cost.value.replace(',','')).toLocaleString('ko-KR');
+};
+
+const sourceSheet = byId('sourceSheet');
+byId('source').onclick = () => sourceSheet.showModal();
+byId('closeSource').onclick = () => sourceSheet.close();
+sourceSheet.onclick = event => {
+  if (event.target === sourceSheet) sourceSheet.close();
 };
 
 // 손님 링크에는 초대용 키만 넣는다. QR을 열기 전에는 생성 코드를 받지 않는다.
@@ -273,15 +289,16 @@ function unavailable(reason) {
 function updateButtons() {
   const blocked = !!body.dataset.connection;
   for (const b of buttons) {
-    b.disabled = blocked || (b.dataset.action === 'depart' && state.phase !== 'extended') ||
+    const disabled = blocked || (b.dataset.action === 'depart' && state.phase !== 'extended') ||
       (b.id === 'request' && (state.phase !== 'regular' || state.mine));
-    if (sending && !b.disabled) b.setAttribute('aria-disabled', 'true');
-    else b.removeAttribute('aria-disabled');
+    setDisabled(b, disabled, !!sending);
     if (b === sending) b.setAttribute('aria-busy', 'true');
     else b.removeAttribute('aria-busy');
   }
-  byId('pair').disabled = blocked || !!sending;
-  byId('guide').disabled = byId('next').disabled = blocked || !state.listed || !!sending;
+  setDisabled(byId('pair'), blocked || !!sending);
+  const guideDisabled = blocked || !state.listed || !!sending;
+  setDisabled(byId('guide'), guideDisabled);
+  setDisabled(byId('next'), guideDisabled);
 }
 
 // 쓰기 직전의 조회는 폐기한다. 연장 여부와 도착 판정은 서버가 확정한 값만 표시한다.
@@ -292,7 +309,7 @@ async function sync(button) {
   const ctrl = new AbortController();
   read = button ? null : ctrl;
   sending = button;
-  if (sending) updateButtons();
+  if (sending || !state) updateButtons();
   const timeout = setTimeout(() => ctrl.abort('timeout'), 4000);
   try {
     const options = {headers:{[guest ? 'X-Scene-Guest' : 'X-Scene-View']:id}, signal:ctrl.signal, cache:'no-store'};

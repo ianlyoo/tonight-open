@@ -141,11 +141,22 @@
       <button class="primary" data-action="reset" hidden>처음부터</button>
     </div>
     <footer>
-      <p>12월 4일(금) 성수 23시대 결제, 22시대의 <b>43%</b></p>
+      <p>12월 4일(금) 성수 23시대 결제, 22시대의 <b>43%</b><button id="source" aria-haspopup="dialog" aria-controls="sourceSheet">출처</button></p>
       <p>달틈면옥은 가상의 식당 · 시각·길·비용은 예시</p>
     </footer>
   </section>
 </main>
+<dialog id="sourceSheet" aria-labelledby="sourceTitle">
+  <div>
+    <header>
+      <h2 id="sourceTitle">데이터 출처</h2>
+      <button class="plain" id="closeSource">닫기</button>
+    </header>
+    <p><strong>서울 열린데이터광장 OA-21285 · OA-22385</strong><br>신한카드 내국인 표본 결제 건수</p>
+    <p>수집 2026-11-27 13:35 ~ 2026-12-17 23:13 <span>(10분 단위)</span></p>
+    <p>달틈면옥과 시각·길·비용은 예시</p>
+  </div>
+</dialog>
 <dialog id="invite" aria-labelledby="qrTitle">
   <h2 id="qrTitle">손님 QR</h2>
   <p>다른 휴대폰으로 QR 코드를 찍으면 손님 지도가 열려요. 이 휴대폰에서는 주문 마감을 바꿀 수 있어요.</p>

@@ -7,14 +7,13 @@ h1,h2{min-width:0;overflow-wrap:break-word;text-wrap:balance;font-size:1.0625rem
 button,input{font:inherit;font-variant-numeric:tabular-nums;letter-spacing:inherit;appearance:none;border:0;background:none;min-height:44px;padding:0;color:inherit}
 button{-webkit-tap-highlight-color:var(--clear);touch-action:manipulation;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;font-weight:650}
 button svg,.field svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-button:disabled{cursor:default}
 button:focus-visible,input:focus-visible{outline:3px solid var(--outline);outline-offset:1px}
 button:active:enabled{filter:brightness(.91);opacity:.8}
 [hidden]{display:none!important}
 ::selection{background:var(--brand);color:var(--paper)}
 
 /* 화면 배치와 출발지 */
-main{container-type:size;height:calc(100vh - var(--top) - var(--bottom));height:calc(100dvh - var(--top) - var(--bottom));min-height:590px;display:grid;grid-template-rows:minmax(0,1fr) auto}
+main{container-type:size;height:calc(100vh - var(--top) - var(--bottom));height:calc(100dvh - var(--top) - var(--bottom));min-height:568px;display:grid;grid-template-rows:minmax(0,1fr) auto}
 .guest{min-height:0;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 .search{background:var(--paper);display:grid;grid-template-columns:1fr auto;align-items:center;padding:0 var(--pad) 8px;z-index:1;box-shadow:0 1px 5px var(--shadow)}
 h1,.depart,.options,.outcome,.business,.field,.result{display:flex;align-items:center}
@@ -28,7 +27,8 @@ h1{gap:8px;line-height:24px;min-height:44px}
 .options{flex:1;isolation:isolate;position:relative;gap:4px}
 .options::before{content:"";position:absolute;inset:0;background:var(--sky);border-radius:10px;z-index:-1}
 .options button{flex:1;font-size:.9375rem;position:relative;color:var(--copy)}
-.options button:disabled{color:var(--inactive);font-weight:520}
+button:disabled{color:var(--inactive);-webkit-text-fill-color:currentColor;opacity:1;cursor:not-allowed}
+.options button:disabled{font-weight:520}
 .options button[aria-pressed=true]{color:var(--brand);font-weight:740}
 .options button[aria-pressed=true]::before{content:"";position:absolute;background:var(--paper);inset:4px;box-shadow:0 1px 4px var(--shadow);border-radius:7px;z-index:-1}
 
@@ -37,6 +37,7 @@ h1{gap:8px;line-height:24px;min-height:44px}
 .compact .place{transform:translateY(14px)}
 .compact .drop,.compact .dest .hole{transform:scale(.64)}
 .compact .locate{bottom:44px}
+.short .attr{bottom:20px}
 .compact .origin text{transform:translate(-12px,21px)}
 .compact .scale{top:12px;bottom:auto}
 .map:active{cursor:grabbing}
@@ -71,7 +72,6 @@ body:not(.guiding) #leg{display:none}
 .zoom,.locate{position:absolute;right:var(--pad);background:var(--paper);border-radius:10px;box-shadow:0 1px 5px var(--shadow);border:1px solid var(--line)}
 .zoom{top:16px;display:none}
 .zoom button,.locate{height:44px;width:44px}
-.zoom button:disabled{color:var(--inactive)}
 .zoom button+button{border-top:1px solid var(--line)}
 .locate{bottom:48px;color:var(--brand)}
 .map button svg{width:22px;height:22px}
@@ -114,9 +114,9 @@ small{font-size:.8125rem;line-height:16px;color:var(--quiet);font-weight:500}
 .controls button[data-action=reset]{grid-column:1/-1}
 .primary{background:var(--brand);color:var(--paper)}
 .secondary{background:var(--tint);color:var(--brand)}
-.neutral,.secondary:disabled{background:var(--paper);border:1px solid var(--heavy);color:var(--copy)}
-.primary:disabled,[data-connection] .neutral,[data-connection] .secondary{background:var(--muted);color:var(--inactive);border-color:var(--muted)}
-#request:has(small){flex-direction:column;line-height:16px;gap:4px;color:var(--brand)}
+.neutral{background:var(--paper);border:1px solid var(--heavy);color:var(--copy)}
+.actions button:disabled{background:var(--muted);border-color:var(--muted)}
+#request:has(small){flex-direction:column;line-height:16px;gap:4px}
 #request small{font-size:.75rem;line-height:12px}
 
 /* 사장님 화면 */
@@ -142,10 +142,12 @@ small{font-size:.8125rem;line-height:16px;color:var(--quiet);font-weight:500}
 output{font-weight:730;letter-spacing:-.035em;white-space:nowrap}
 #units{font-size:.8125rem;line-height:16px;font-weight:540;color:var(--copy)}
 .controls{margin-top:var(--row-gap)}
-.actions .danger{color:var(--bad)}
+.actions .danger:enabled{color:var(--bad)}
 .mode,.desktop-status{display:none}
 footer{margin-top:var(--row-gap);font-size:.8125rem;color:var(--quiet);line-height:20px}
 footer b{color:var(--copy)}
+footer p:first-child{position:relative;padding-right:44px}
+#source{position:absolute;top:-8px;right:0;width:44px;align-items:flex-start;justify-content:flex-end;padding-top:8px;color:var(--brand);text-decoration:underline;text-underline-offset:3px}
 .invalid .result{flex-direction:column;gap:4px;align-items:flex-start;padding:0}
 /* 입력과 연결 상태 */
 button[aria-busy=true]{cursor:progress;opacity:.74;box-shadow:inset 0 0 0 2px var(--brand);border-radius:8px}
@@ -163,13 +165,22 @@ dialog{width:min(350px,92%);max-height:calc(100dvh - var(--top) - var(--bottom) 
 dialog::backdrop{background:var(--shade)}
 dialog p{margin:12px 0 16px;color:var(--copy);font-size:.9375rem}
 dialog button{width:100%}
+#sourceSheet{width:min(100%,464px);max-width:100%;margin:auto auto 0;padding:0;border:0;border-radius:16px 16px 0 0}
+#sourceSheet>div{padding:8px var(--pad) calc(20px + var(--bottom))}
+#sourceSheet header{display:flex;align-items:center;justify-content:space-between}
+#closeSource{width:44px;min-height:44px;justify-content:flex-end}
+#sourceSheet p{margin:8px 0 0;font-size:.875rem;line-height:24px}
+#sourceSheet strong{color:var(--ink);font-weight:650}
+#sourceSheet span{white-space:nowrap}
+#sourceSheet p:last-child{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:.8125rem;line-height:20px;color:var(--quiet)}
 #qr{display:block;width:min(100%,34dvh);aspect-ratio:1;margin:0 auto 16px;image-rendering:pixelated;border-radius:6px}
 #qrStatus{font-size:.875rem}
 #qrStatus:empty{display:none}
 @media(hover:hover){
   .primary:enabled:hover{background:var(--pressed)}
-  .secondary:enabled:hover,.neutral:enabled:hover,.zoom button:enabled:hover,.locate:hover,.small:hover:before{background:var(--sky)}
-  .actions .danger:hover{background:var(--bad-bg)}
+  .secondary:enabled:hover,.neutral:enabled:hover,.zoom button:enabled:hover,.locate:hover,.small:enabled:hover:before{background:var(--sky)}
+  .actions .danger:enabled:hover{background:var(--bad-bg)}
+  #source:hover{color:var(--pressed)}
   .plain:enabled:hover,.options button:enabled:hover{color:var(--brand)}
   .field:hover{border-color:var(--brand)}
 }
@@ -233,6 +244,7 @@ dialog button{width:100%}
 
 @media(min-width:900px){
   :root{--pad:24px}
+  #sourceSheet{margin:auto;border-radius:16px}
   main{grid-template-columns:minmax(0,1fr) min(38vw,464px);grid-template-rows:minmax(0,1fr);min-height:600px}
   .wide .pos{position:relative;z-index:1;box-shadow:-1px 0 var(--heavy)}
   .search{display:flex;gap:24px;min-height:72px;padding-block:12px}
