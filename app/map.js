@@ -305,7 +305,7 @@ function createGuestMap(send) {
     dismissSearch();
     search.blur();
     if (chosen!==id) chosen=null;
-    if (!showingShop()) browseCamera=projection;
+    if (!showingShop()) browseCamera=camera;
     camera=liveCamera();
     byId('inArea').hidden=true;
     if (selected!==id || order) {resetCart();byId('shopCard').scrollTop=0;}
@@ -546,8 +546,8 @@ function createGuestMap(send) {
     const rect=canvas.getBoundingClientRect();
     const preview=!model.role;
     const top=wide || preview ? 0 : byId('mapHead').offsetHeight;
-    if (pane==='map' && !wide && byId('noMatches').hidden) openHeight=tray.offsetHeight;
-    const bottom=wide || preview ? h : pane==='list' ? h-openHeight : tray.offsetTop;
+    if (pane==='map' && !wide && tray.offsetHeight && byId('noMatches').hidden) openHeight=tray.offsetHeight;
+    const bottom=wide || preview || !tray.offsetHeight ? h : pane==='list' ? h-openHeight : tray.offsetTop;
     const height=bottom-top;
     root.style.setProperty('--covered',h-bottom+'px');
     const short=height<248 && !browsing && !wide;
