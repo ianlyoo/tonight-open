@@ -85,9 +85,48 @@ body[data-mode=welcome]{
 [data-mode=welcome] #pins .sign{filter:drop-shadow(0 2px 4px #16141f)}
 [data-mode=welcome] #pins [data-state=extended] .sign{filter:drop-shadow(0 0 15px rgb(255 179 36 / .85))}
 [data-mode=welcome] #pins [data-state=extended] .pinLabel{box-shadow:0 1px 4px #242331,0 0 18px rgb(255 181 42 / .36)}
+[data-mode=welcome] .panes{position:relative}
+#nightStory{display:none}
+[data-mode=welcome] #nightStory{
+  display:grid;position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);width:min(88%,348px);
+  gap:12px;pointer-events:none;font-size:1rem;line-height:22px;font-weight:670;letter-spacing:-.03em
+}
+#nightStory>div{display:flex;align-items:center;gap:8px;transform-origin:left bottom}
+#nightStory .sign{width:44px;filter:drop-shadow(0 2px 4px #1b1526);transform-origin:50% 6%}
+#nightStory .closing{--light:#e1dedc;--closed:inline;--open:none}
+#nightStory span{padding:11px 15px;background:var(--paper);box-shadow:0 4px 16px #15122052;border-radius:18px 18px 18px 4px}
+#nightStory .request{justify-self:end;transform-origin:right bottom}
+#nightStory .request span{border-radius:18px 18px 4px 18px;background:#ffe7bf}
+#nightStory .open span{background:var(--lamp)}
+#nightStory .open .sign{filter:drop-shadow(0 0 14px #ffb437cf)}
+@media(prefers-reduced-motion:no-preference){
+  [data-mode=welcome] #pins .sign,#nightStory .sign{
+    transform-origin:50% 7%;animation:sway 3.8s ease-in-out infinite alternate
+  }
+  [data-mode=welcome] #pins .shopPin:nth-child(3n) .sign{animation-delay:-2s}
+  [data-mode=welcome] #pins .shopPin:nth-child(3n + 1) .sign{animation-delay:-4s}
+  [data-mode=welcome] #sign .awake ellipse{transform-box:fill-box;transform-origin:center;animation:blink 4.4s infinite}
+  #nightStory>div{animation:conversation 7.6s var(--ease) infinite both}
+  #nightStory .request{animation-delay:1s}
+  #nightStory .open{animation-delay:2.15s}
+  @keyframes sway{0%,100%{rotate:-4deg}45%{rotate:5deg}}
+  @keyframes blink{0%,40%,44%,100%{scale:1}42%{scale:1 .08}}
+  @keyframes conversation{
+    0%,70%,100%{opacity:0;translate:0 6px;scale:.92}
+    5%,66%{opacity:1;translate:none;scale:1}
+  }
+}
+@media(max-height:640px),(max-width:359px){
+  [data-mode=welcome] #nightStory{font-size:.875rem;gap:8px}
+  #nightStory .sign{width:36px}
+  #nightStory span{padding:7px 12px}
+}
 @media(min-width:760px){
   body[data-mode=welcome]{grid-template-rows:1fr}
   [data-mode=welcome] #app{grid-area:1/1;margin:0}
+  [data-mode=welcome] #nightStory{left:74%;width:min(41%,420px);font-size:1.125rem;gap:18px}
+  #nightStory .sign{width:56px}
+  #nightStory span{padding:15px 20px}
   [data-mode=welcome] #canvas .attr{bottom:14px}
   #signup{grid-area:1/1;align-self:center;justify-self:start;width:min(420px,46vw);margin-left:6vw;border-radius:28px}
   .welcome{padding:32px 28px 20px;gap:26px}
