@@ -118,10 +118,9 @@ body[data-mode=welcome]{
 }
 @media(prefers-reduced-motion:no-preference){
   [data-mode=welcome] #nightStory{
-    --glide:cubic-bezier(.16,1,.3,1);
-    animation:storyLoop 12s var(--glide) infinite both
+    animation:storyLoop 12s var(--ease) infinite both
   }
-  [data-mode=welcome] #nightPoster{animation:posterWipe 12s var(--glide) infinite both}
+  [data-mode=welcome] #nightPoster{animation:posterWipe 12s var(--ease) infinite both}
   [data-mode=welcome] #pins .shopPin:not([data-state=extended]){
     animation:lightUp 12s var(--ease) var(--lag,0ms) infinite
   }
@@ -344,13 +343,11 @@ body:not(.guiding) #leg{display:none}
 .likelihood{align-items:center;justify-content:center;gap:2px;background:var(--tint);color:var(--brand)}
 .likelihood .meter{width:44px;height:44px;stroke:var(--paper)}
 .likelihood strong{font-size:.8125rem;color:var(--ink)}
-.likelihood:hover{background:var(--pool)}
 .orderDesk{display:flex;flex-direction:column;gap:var(--gap)}
 #insights{display:none}
 #connections h2{font-size:1.125rem;margin-bottom:6px;font-weight:730}
 #connections button{width:100%;min-height:46px;justify-content:flex-start;gap:10px;font-size:.9375rem}
 #connections button+button{border-top:1px solid var(--line)}
-#connections button:hover{color:var(--brand)}
 #connections svg:last-child{margin-left:auto}
 #invite .quiet{width:100%;margin-top:12px}
 .entry h2{font-size:1.125rem;font-weight:710;line-height:28px}
@@ -459,17 +456,24 @@ footer{margin-top:auto;display:grid;justify-items:center}
 @media(prefers-reduced-motion:no-preference){
   .chart .bar{transform-box:fill-box;transform-origin:left bottom;animation:fillRow 650ms var(--ease)}
   #ownerTabs::before,#queueTabs::before{transition:transform 560ms var(--ease)}
-  #owner button,#signup button,#toolbar button,dialog button{transition:scale 520ms var(--ease),color 500ms var(--ease)}
-  #owner button:active:enabled,#signup button:active:enabled,#toolbar button:active:enabled,dialog button:active:enabled{scale:.975;transition-duration:80ms}
+  #owner button,#signup button,#toolbar button,body:not([data-mode=guest]) dialog button{
+    transition-property:scale,color,background-color,border-color,box-shadow,opacity,filter;
+    transition-duration:520ms;transition-timing-function:var(--ease)
+  }
+  #owner button:active:enabled,#signup button:active:enabled,#toolbar button:active:enabled,body:not([data-mode=guest]) dialog button:active:enabled{scale:.975;transition-duration:80ms}
   #owner :is(#menuPanel,#demandPanel,.totals,#insights,.orderDesk,#pastOrders,.money),
   #ordersPanel #management{animation:panelIn 560ms var(--ease)}
   @keyframes panelIn{from{opacity:0;translate:0 -8px}}
   #owner .meter circle+circle{transition:stroke-dasharray 600ms var(--ease)}
-  #owner .sign,#owner .dish .sale,#saleOptions button,#shopState{transition:background-color 520ms var(--ease),color 520ms var(--ease)}
+  #shopState,#midnightSlots{transition:background-color 520ms var(--ease),color 520ms var(--ease)}
+  #saleSheet label{transition:box-shadow 500ms var(--ease)}
+  #invite #qr{transition:width 560ms var(--ease)}
+  #menuPreview,#chime .muted{transition:opacity 500ms var(--ease)}
+  #menuPreview .entry,#protectionRows .entry,#historyList>div,#keptRow,
+  #invite #qr,#factors span,.sampleInfo,#saleFee{animation:panelIn 520ms var(--ease)}
   #sign .plate{transition:fill 600ms var(--ease)}
   #owner :is(#notified,#noShow,#previous,#orderMemo,.lineItem,#pastOrders>div),
   #menuRows .dish,#linkOptions:not([hidden]){animation:panelIn 560ms var(--ease)}
-  @keyframes shadeIn{from{opacity:0}}
   #columns .bar{animation-name:fillColumn}
   @keyframes fillRow{from{transform:scaleX(.15)}}
   @keyframes fillColumn{from{transform:scaleY(.15)}}
@@ -539,9 +543,6 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 #scanSheet[aria-busy=true] #menuPreview{opacity:.55}
 #scanStatus{margin-bottom:12px}
 #tryMenu{width:100%;margin-top:8px}
-@media(prefers-reduced-motion:no-preference){
-  #scanSheet[aria-busy=true] #menuPreview{animation:shadeIn 560ms var(--ease)}
-}
 #dishes{margin-top:16px}
 .dish{
   display:flex;gap:12px;align-items:center;min-height:92px;border-top:1px solid var(--line);
@@ -563,6 +564,10 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 [data-sold-out=true] .dishInfo h3,[data-sold-out=true] .dishInfo p{color:var(--quiet)}
 #stockNotice{color:var(--brand);background:var(--tint);border-radius:12px;padding:12px;font-size:.875rem;line-height:22px;margin-top:8px}
 @media(hover:hover){
+  .likelihood:hover{background:var(--pool)}
+  #connections button:hover{color:var(--brand)}
+  #reasonSheet [data-reason]:hover{background:var(--tint)}
+  #settle:hover,#settleStrip:hover{color:var(--brand);background:var(--tint)}
   #payments:hover{color:var(--brand)}
   .primary:enabled:hover{background:var(--pressed)}
   .secondary:enabled:hover,#moreSheet button:hover,.zoom button:enabled:hover{background:var(--sky)}
@@ -869,7 +874,6 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
 #memoText{overflow-wrap:anywhere;white-space:pre-wrap;margin-top:8px}
 #reasonSheet p{margin-bottom:14px}
 #reasonSheet [data-reason]{width:100%;background:var(--sky);border-radius:14px;margin-top:8px;min-height:50px}
-#reasonSheet [data-reason]:hover{background:var(--tint)}
 .incoming,.money,.orderDesk{min-width:0}
 #owner .totals{grid-template-columns:repeat(4,minmax(0,1fr))}
 #owner .totals:has(.likelihood[hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -915,7 +919,6 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
 #pastOrders span,#historyList span{display:block;font-size:.875rem}
 #pastOrders strong,#historyList strong{color:var(--ink);font-size:1rem}
 #previous{min-height:32px;justify-content:end;width:100%;text-decoration:underline;text-underline-offset:3px}
-#settle:hover,#settleStrip:hover{color:var(--brand);background:var(--tint)}
 #settleStrip{width:100%;padding-inline:16px;border-radius:14px;background:var(--tint);font-size:.9375rem;gap:6px;margin-bottom:12px}
 #settleStrip strong{margin-left:auto}
 #settleSheet .entry{min-height:52px;border-top:1px solid var(--line)}
@@ -969,7 +972,7 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
 }
 
 #chime{width:44px;color:var(--copy)}
-#chime[aria-pressed=true] .muted{display:none}
+#chime[aria-pressed=true] .muted{opacity:0}
 #chime[aria-pressed=false]{color:var(--quiet)}
 #waitTime{color:var(--brand);font-size:.8125rem;font-weight:670}
 [data-order=sent] [data-queue=requested][aria-pressed=false]::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--lamp)}
