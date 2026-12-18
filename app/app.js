@@ -14,7 +14,7 @@ const more = byId('moreSheet');
 const menu = byId('menuSheet');
 const invite = byId('invite');
 const source = byId('sourceSheet');
-let state, current, sending, timer, read;
+let state, current, sending, timer, read, viewingResult;
 
 // 가입한 유형은 그대로 두고, 한 휴대폰에서만 다른 쪽 화면을 둘러볼 수 있다.
 function workspace() {
@@ -30,16 +30,22 @@ function workspace() {
   byId('other').querySelector('span').textContent = owner ? '손님 화면 보기' : '사장님 화면 보기';
   byId('other').querySelector('use').setAttribute('href',owner ? '#person' : '#shop');
   byId('restart').hidden = !!guest;
-  byId('toOwner').hidden = !preview || state.order?.status !== 'sent' || !!body.dataset.connection;
+  const solo = preview && !state.paired && !body.dataset.connection;
+  const status = state.order?.status;
+  const result = solo && state.phase !== 'regular' && (status === 'confirmed' || status === 'cancelled');
+  byId('toOwner').hidden = !solo || status !== 'sent';
+  byId('toGuest').hidden = !result;
+  byId('replay').hidden = !result || !viewingResult;
 }
-function preview() {
+function preview(event) {
   more.close();
+  viewingResult = event.currentTarget.id === 'toGuest';
   current = current === 'guest' ? 'owner' : 'guest';
   workspace();
   byId('more').focus({preventScroll:true});
 }
 wide.addEventListener('change',workspace);
-byId('toOwner').onclick = byId('other').onclick = preview;
+byId('toGuest').onclick = byId('toOwner').onclick = byId('other').onclick = preview;
 byId('more').onclick = () => more.showModal();
 byId('payments').onclick = byId('source').onclick = () => {
   more.close();
@@ -388,7 +394,7 @@ function renderOwner(s) {
   byId('amount').textContent = order ? won(order.total) : '0원';
   byId('items').textContent = order ? describe(order) : '아직 들어온 선주문이 없어요';
   calculate();
-  document.querySelector('.controls').hidden = !!end;
+  document.querySelector('.choices').hidden = !!end;
   for (const button of document.querySelectorAll('.controls [data-action]')) {
     const {action} = button.dataset;
     button.hidden = action === 'extend' || action === 'decline' ? !regular : !extended;
@@ -407,6 +413,7 @@ function render(s) {
   byId('app').hidden = !s.role;
   if (fresh) {
     current = s.role;
+    viewingResult = false;
     cost.value = cost.defaultValue;
     for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   }
@@ -439,7 +446,7 @@ function updateButtons() {
     if (b === sending) b.setAttribute('aria-busy','true');
     else b.removeAttribute('aria-busy');
   }
-  for (const key of ['pair','preorder','board','more','toOwner']) setDisabled(byId(key),blocked || !!sending);
+  for (const key of ['pair','preorder','board','more','toOwner','toGuest']) setDisabled(byId(key),blocked || !!sending);
   const guideDisabled = blocked || !state.listed || !!sending;
   setDisabled(byId('guide'),guideDisabled);
   setDisabled(byId('next'),guideDisabled);
@@ -484,7 +491,7 @@ async function sync(button) {
     if (!res.ok) throw Error(String(res.status));
     const next = await res.json();
     if (ctrl.signal.aborted) return;
-    changed = !!body.dataset.connection || state?.revision !== next.revision || state?.invite !== next.invite;
+    changed = !!body.dataset.connection || state?.revision !== next.revision || state?.invite !== next.invite || state?.paired !== next.paired;
     if (changed) render(next);
   } catch (error) {
     if (ctrl.signal.aborted && ctrl.signal.reason !== 'timeout') return;

@@ -154,6 +154,8 @@ body:not(.guiding) #leg{display:none}
   box-shadow:0 -4px 20px var(--lift);
 }
 .summary{display:grid;gap:4px;min-width:0}
+.storeHeading{display:flex;justify-content:space-between;align-items:center}
+#replay{margin-block:-10px;text-decoration:underline;text-underline-offset:4px}
 .shop{font-weight:690;line-height:24px}
 #walking{font-weight:540;color:var(--copy)}
 #verdict{font-size:1.6875rem;font-weight:780;letter-spacing:-.04em;line-height:36px}
@@ -214,10 +216,23 @@ progress::-moz-progress-bar{background:var(--lamp);border-radius:10px}
 .controls{margin-top:8px;display:grid;grid-template-rows:minmax(var(--action-height),auto) auto}
 #notified{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:660;color:var(--brand)}
 #notified svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-.choices{grid-row:2;display:flex;justify-content:center;gap:0;margin-top:8px;align-items:center}
+.controls:not(:has(> :not([hidden]))){display:none}
+#toGuest{justify-self:center}
+#toGuest:not([hidden]) + .choices{margin-top:0}
+@container (max-height:836px){
+  #notified:has(+ #toGuest:not([hidden])){align-items:flex-start;line-height:20px}
+  #notified:not([hidden]) + #toGuest{margin-top:calc(20px - var(--action-height))}
+}
+.choices{display:flex;justify-content:center;gap:0;margin-top:8px;align-items:center}
 .choices button{padding-inline:20px}
 [data-action=soldout]{position:relative}
 [data-action=soldout]::before{content:"";position:absolute;left:0;top:16px;height:12px;width:1px;background:var(--heavy)}
+/* 확인 문구와 기존 선택지 사이에 링크를 두고, 각 버튼의 터치 영역은 44px씩 나눈다. */
+@container (min-height:837px){
+  #notified:not([hidden]) + #toGuest{margin-top:-24px;padding-top:4px}
+  #toGuest:not([hidden]) + .choices button{align-items:flex-start}
+  #toGuest:not([hidden]) + .choices [data-action=soldout]::before{top:4px}
+}
 footer{margin-top:auto;display:grid;justify-items:center}
 #payments{display:block;font-size:.8125rem;font-weight:500;color:var(--quiet)}
 #payments span{font-weight:650;text-decoration:underline;text-underline-offset:4px}

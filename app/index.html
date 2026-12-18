@@ -148,7 +148,10 @@
 
       <section class="store" aria-label="달틈면옥">
         <div class="summary">
-          <p class="shop">달틈면옥<span id="walking" hidden> · 걸어서 <span id="walk"></span></span></p>
+          <div class="storeHeading">
+            <p class="shop">달틈면옥<span id="walking" hidden> · 걸어서 <span id="walk"></span></span></p>
+            <button type="button" class="quiet" id="replay" data-action="reset" hidden>처음부터 다시 보기</button>
+          </div>
           <h2 id="verdict" role="status">주문 마감을 알아보고 있어요</h2>
           <p id="hours" hidden><time id="arrival"></time> 도착 · 주문 마감 <time id="cutoff"></time> (문 닫음 <time id="closing"></time>)</p>
           <div class="directions" hidden>
@@ -214,9 +217,13 @@
         <button type="button" class="action primary" data-action="extend" hidden>
           <svg class="sign" viewBox="0 0 128 128" aria-hidden="true"><use href="#sign"/></svg>1시간 더 열기
         </button>
-        <p id="notified" role="status" hidden>
+        <p id="notified" role="status" tabindex="-1" hidden>
           <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#check"/></svg><span></span>
         </p>
+        <button type="button" class="cue" id="toGuest" hidden>
+          손님 화면에서 보기
+          <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg>
+        </button>
         <div class="choices">
           <button type="button" class="quiet" data-action="decline" hidden>오늘은 그대로 닫기</button>
           <button type="button" class="quiet" data-action="withdraw" hidden>연장 취소</button>

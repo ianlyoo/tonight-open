@@ -124,7 +124,9 @@ test('only the paired guest shares menu and order, without the shop key',()=>{
   const {visit}=rooms();
   const signup = key => visit(key,false,action(visit(key,false),'signup',{role:'owner'}));
   const a=signup('a'), b=signup('b');
+  assert.equal(a.paired,false);
   const guest=visit(a.invite,true);
+  assert.equal(visit('a',false).paired,true);
   assert.equal(guest.invite,undefined);
   assert.equal(visit('a',true),null);
   visit('a',false,action(a,'stock',{id:'dumplings',soldOut:true}));
@@ -144,7 +146,7 @@ test('idle expiry and capacity both invalidate old invites, active pairs survive
   visit('c',false);
   assert.equal(visit(b.invite,true),null);
   time=110;
-  assert.deepEqual(visit('a',false),a);
+  assert.deepEqual(visit('a',false),{...a,paired:true});
   time=210;
   expire();
   assert.equal(visit(a.invite,true),null);
