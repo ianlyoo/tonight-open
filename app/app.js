@@ -417,6 +417,23 @@ const groupFor = order => order?.refunded ? 'closed' : order?.status || 'request
 const queueTabs = [...byId('queueTabs').querySelectorAll('button')];
 let selectedQueue, latestDecision;
 const party = size=>size+'명'+(size===6?'+':'');
+const protection=byId('protection');
+byId('noShow').onclick = () => {
+  byId('protectionRows').replaceChildren(...state.refundPolicy.map(({label,text})=>{
+    const row = document.createElement('div'), value = document.createElement('strong');
+    row.className = 'entry';
+    value.textContent = text;
+    row.append(label,value);
+    return row;
+  }));
+  byId('refundFoot').textContent = state.refundFooter;
+  protection.showModal();
+};
+byId('closeProtection').onclick = () => protection.close();
+function refundDetail(order) {
+  if (order.refundPct === 100) return order.declineReason+' · 전액 환불';
+  return '손님 취소 · '+won(order.keptAmount)+' 정산 ('+(order.refundPct ? order.refundPct+'% 환불' : '환불 없음')+')';
+}
 function listOrders(container,group) {
   const orders = state.orders.filter(o=>o.shopId===state.shopId && groupFor(o)===group);
   container.replaceChildren();
@@ -426,7 +443,7 @@ function listOrders(container,group) {
     const title = document.createElement('strong');
     title.textContent = '#'+order.id+' · '+won(order.total);
     const detail = document.createElement('span');
-    detail.textContent = order.refunded ? (order.declineReason || '취소')+' · 전액 환불' :
+    detail.textContent = order.refunded ? refundDetail(order) :
       party(order.partySize)+' · '+order.eta+' 도착 · '+(order.mode==='dinein'?'매장 식사':'포장');
     const dishes = document.createElement('p');
     dishes.textContent = [describe(order),...order.requests,order.memo].filter(Boolean).join(' · ');
@@ -472,8 +489,10 @@ function renderOwner(s) {
   byId('shopClock').textContent = '시연 '+s.now;
   const fee = Math.round(s.confirmedTotal*.05);
   byId('revenue').textContent = byId('gross').textContent = won(s.confirmedTotal);
+  byId('keptRow').hidden = !s.keptTotal;
+  byId('kept').textContent = '+'+won(s.keptTotal);
   byId('fee').textContent = '−'+won(fee);
-  byId('net').textContent = byId('settlement').textContent = won(s.confirmedTotal-fee);
+  byId('net').textContent = byId('settlement').textContent = won(s.confirmedTotal-fee+s.keptTotal);
   byId('paidCount').textContent = '확정 '+s.confirmed+'건';
   byId('orderCount').textContent = (s.confirmed+Number(pending))+'건';
   byId('orderTotal').textContent = won(s.confirmedTotal+(pending ? order.total : 0));
@@ -487,6 +506,8 @@ function renderOwner(s) {
   byId('orderHeading').textContent = order?.status === 'confirmed' ? '주문 확정' :
     order?.status === 'cancelled' ? '주문 취소' : '선결제 완료';
   byId('amount').textContent = order ? won(order.total) : '';
+  byId('noShow').hidden = order?.status!=='confirmed';
+  byId('orderSize').hidden = byId('amount').hidden = !!receipt?.refunded;
   byId('orderLead').hidden = byId('orderInfo').hidden = !receipt;
   const memo = receipt ? [...receipt.requests,receipt.memo].filter(Boolean).join(' · ') : '';
   byId('orderMemo').hidden = !memo;
@@ -495,7 +516,7 @@ function renderOwner(s) {
     byId('orderSize').textContent = party(receipt.partySize);
     byId('ownerOrderNumber').textContent = '#'+receipt.id;
     byId('orderMode').textContent = receipt.mode === 'dinein' ? '매장 식사' : '포장';
-    byId('orderEta').textContent = receipt.refunded ? (receipt.declineReason || '취소')+' · 전액 환불' :
+    byId('orderEta').textContent = receipt.refunded ? refundDetail(receipt) :
       receipt.eta+' 도착';
   }
   if (!pending || byId('reasonSheet').dataset.order !== receipt.id) byId('reasonSheet').close();

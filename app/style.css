@@ -763,6 +763,11 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 #orderLead{display:flex;gap:8px;align-items:center;font-weight:730;font-size:1.25rem;letter-spacing:-.035em}
 #orderLead #amount{margin-left:auto}
 #orderSize::after{content:"·";margin-left:8px;color:var(--heavy)}
+#noShow{min-height:44px;margin-block:-10px;font-size:.75rem;color:var(--copy)}
+#noShow span{padding:4px 8px;border-radius:8px;background:var(--sky)}
+#protectionRows{margin:10px 0}
+#protectionRows .entry{min-height:48px;border-top:1px solid var(--line);font-size:.9375rem}
+#refundFoot{margin-top:8px}
 #orderHeading{margin-right:auto;font-size:.875rem;font-weight:720;line-height:22px;color:var(--brand)}
 [data-order=cancelled] #orderLead{font-size:.9375rem}
 #estimateLine,.rangeLine{display:flex;align-items:center;gap:6px}

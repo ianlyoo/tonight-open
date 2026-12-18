@@ -215,6 +215,7 @@
             </div>
             <div id="orderInfo" hidden>
               <h2 id="orderHeading"></h2>
+              <button id="noShow" type="button" aria-controls="protection" aria-haspopup="dialog" hidden><span>노쇼 보호</span></button>
               <span id="ownerOrderNumber"></span>
               <span id="orderMode"></span>
               <time id="waitTime" aria-label="요청 대기 시간" hidden></time>
@@ -423,9 +424,15 @@
   </div>
   <button type="button" class="action primary" id="saveStock" data-action="inventory">수량 적용</button>
 </dialog>
+<dialog id="protection" aria-labelledby="protectionTitle">
+  <header><h2 id="protectionTitle">노쇼 보호</h2><button type="button" class="quiet" id="closeProtection">닫기</button></header>
+  <div id="protectionRows"></div>
+  <p id="refundFoot" class="finePrint"></p>
+</dialog>
 <dialog id="settleSheet" aria-labelledby="settleTitle">
   <header><h2 id="settleTitle">정산 미리보기 <small>(예시)</small></h2><button type="button" class="quiet" id="closeSettle">닫기</button></header>
   <div class="entry">오늘 연장 매출<strong id="gross"></strong></div>
+  <div id="keptRow" class="entry" hidden>손님 취소 정산<strong id="kept"></strong></div>
   <div class="entry"><span>수수료 5% <small class="finePrint">예시</small></span><strong id="fee"></strong></div>
   <div class="entry"><span>예상 정산액 <small class="finePrint">추정</small></span><strong id="settlement"></strong></div>
   <p class="finePrint">시연용 · 실제 결제 없음</p>
