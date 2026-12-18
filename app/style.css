@@ -710,3 +710,70 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
   .business h2{font-size:1rem}
   .business #shopClock{display:none}
 }
+
+/* 주문 분류와 정산 */
+#queueTabs{display:flex;gap:8px;justify-content:space-between}
+#queueTabs button{color:var(--quiet);font-size:.875rem;line-height:20px;flex:auto;min-height:40px;border-radius:12px}
+#queueTabs [aria-pressed=true]{color:var(--ink);background:var(--tint);font-weight:740}
+#pastOrders,#historyList{color:var(--quiet);font-size:.9375rem;text-align:center;overflow-wrap:anywhere}
+#pastOrders{overflow:auto;max-height:44dvh}
+#pastOrders>div,#historyList>div{text-align:left;padding-block:12px;border-top:1px solid var(--line)}
+#pastOrders span,#historyList span{display:block;font-size:.875rem}
+#pastOrders strong,#historyList strong{color:var(--ink);font-size:1rem}
+#previous{min-height:32px;justify-content:end;width:100%;text-decoration:underline;text-underline-offset:3px}
+#settle:hover,#settleStrip:hover{color:var(--brand);background:var(--tint)}
+#settleStrip{width:100%;padding-inline:16px;border-radius:14px;background:var(--tint);font-size:.9375rem;gap:6px;margin-bottom:12px}
+#settleStrip strong{margin-left:auto}
+#settleStrip small,#settleTitle small{color:var(--brand)}
+#settleSheet .entry{min-height:52px;border-top:1px solid var(--line)}
+#settleSheet .entry:last-of-type{font-weight:720;color:var(--brand)}
+#stockSheet header,#historySheet header,#settleSheet header{margin-bottom:12px}
+#stockSheet .stockEdit{display:flex;align-items:center;justify-content:space-around;padding:0 0 20px;font-size:1.5rem;font-weight:770}
+.stockEdit button{width:52px;background:var(--sky);border-radius:14px}
+.stockCount{display:block;min-height:24px;font-weight:600;color:var(--brand);font-size:.8125rem;text-decoration:underline;text-underline-offset:3px}
+.dishInfo h3{line-height:20px}
+.dishInfo p{margin-top:2px}
+#menuManager #stockNotice{display:none}
+#menuManager .dish{min-height:72px}
+#menuManager .dishInfo p{margin-top:0}
+#connections .serviceMark,#connections .payMarks{width:54px;height:24px;display:flex;align-items:center;gap:3px;stroke:none;flex:none}
+#connections .payMarks svg.payMark{height:24px;width:24px;stroke:none;margin:0}
+#connections [data-service]>svg:last-child{width:16px}
+#connections [data-service]{gap:7px;font-size:.875rem}
+#invite #qr.compactQR{width:min(156px,24dvh)}
+#linkOptions .entry{font-size:.9375rem;border-top:1px solid var(--line)}
+#linkOptions{margin-block:12px}
+#invite:has(#linkOptions:not([hidden])) #qrStatus:empty{margin:0}
+@media(min-width:1024px){
+  #ordersPanel .orderDesk{min-width:0;gap:4px;padding-top:10px}
+  #ordersPanel #queueTabs{margin-bottom:4px}
+  #ordersPanel #items{margin-top:6px;padding-top:4px}
+  #ordersPanel .lineItem{min-height:36px}
+  #ordersPanel #orderMemo{min-height:32px}
+  #ordersPanel #previous{min-height:26px}
+  #ordersPanel #connections{padding-block:10px 4px}
+  #ordersPanel #connections h2{margin:0}
+  #ordersPanel #connections button{min-height:43px}
+  #ordersPanel #menuManager{padding-block:12px 6px}
+  #ordersPanel #menuManager .dish{min-height:clamp(66px,8cqh,92px)}
+  #ordersPanel .dishInfo p{line-height:18px}
+}
+@media(max-width:1023px){
+  #menuManager,#connections{padding-block:12px}
+  #menuManager #menuHint{margin-top:6px}
+  #menuManager #stockNotice{display:none}
+  #menuManager .food{width:36px;height:36px}
+  #menuManager .menuLabels,#menuManager .dish{gap:8px}
+  #menuManager .dishInfo h3{font-size:1rem}
+  #ordersPanel .controls{gap:0}
+  #ordersPanel #items{margin-top:6px;padding-top:4px}
+  #ordersPanel .lineItem{min-height:36px}
+  #ordersPanel #orderMemo{min-height:32px}
+  #ordersPanel #previous{min-height:26px}
+  .orderDesk{gap:8px}
+}
+@media(max-width:389px){
+  #connections [data-service] svg.serviceMark{display:block}
+  #connections [data-service]{font-size:.8125rem}
+  #connections [data-service]>svg:last-child{display:none}
+}

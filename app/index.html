@@ -242,11 +242,11 @@
           </button>
         </header>
         <div class="totals">
-          <div class="metric income">
+          <button type="button" class="metric income" id="settle" aria-controls="settleSheet" aria-haspopup="dialog">
             <span>오늘 연장 매출</span>
             <strong id="revenue"></strong>
             <span id="paidCount"></span>
-          </div>
+          </button>
           <div class="metric volume">
             <span>오늘 선주문</span>
             <strong id="orderCount"></strong>
@@ -271,6 +271,12 @@
           </button>
         </div>
         <div class="orderDesk">
+        <div id="queueTabs" role="group" aria-label="주문 내역">
+          <button type="button" data-queue="requested">신규 요청</button>
+          <button type="button" data-queue="confirmed">확정·준비 중</button>
+          <button type="button" data-queue="closed">마감·거절</button>
+        </div>
+        <div id="pastOrders" hidden></div>
         <section class="money" aria-labelledby="orderHeading">
           <div class="incoming" aria-live="polite">
             <div class="entry">
@@ -284,7 +290,7 @@
             </div>
             <button type="button" id="orderMemo" aria-haspopup="dialog" aria-controls="noteSheet" hidden><span></span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron"/></svg></button>
             <div id="items"></div>
-            <p id="previous" hidden></p>
+            <button type="button" id="previous" aria-haspopup="dialog" aria-controls="historySheet" hidden></button>
           </div>
         </section>
         <div class="controls">
@@ -322,6 +328,10 @@
         <aside id="insights"></aside>
       </div>
       <div id="menuPanel" role="tabpanel" aria-labelledby="menuTab" hidden>
+        <button type="button" id="settleStrip" aria-haspopup="dialog" aria-controls="settleSheet">
+          <span>정산 미리보기 <small>예시</small></span><strong id="net"></strong>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron"/></svg>
+        </button>
         <div id="management">
           <section id="menuManager" data-view="owner" aria-label="예시 메뉴 관리">
             <h2>메뉴판 <small>예시 메뉴</small></h2>
@@ -329,14 +339,25 @@
           <section id="connections" aria-labelledby="connectionTitle">
             <h2 id="connectionTitle">시연용 모의 연동</h2>
             <button type="button" data-service="pos" aria-haspopup="dialog" aria-controls="invite">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3zM8 21h8m-4-5v5"/></svg>
-              <span>토스 포스·키오스크 메뉴 자동 동기화</span><small>시연</small>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#qrIcon"/></svg>
+              <svg class="serviceMark" viewBox="0 0 64 24" aria-hidden="true"><ellipse cx="11" cy="12" rx="10" ry="7" transform="rotate(-35 11 12)" fill="#0064ff"/><circle cx="12" cy="11" r="7" fill="#3182f6"/><text x="23" y="19" font-weight="900" font-size="20" fill="#0064ff">toss</text></svg>
+              <span>토스 포스 · 키오스크</span><small>시연</small>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#chevron"/></svg>
+            </button>
+            <button type="button" data-service="place" aria-haspopup="dialog" aria-controls="invite">
+              <svg class="serviceMark" viewBox="0 0 2315 444" aria-hidden="true"><g fill="#03c75a" fill-rule="evenodd"><g><path d="M665.53,0l-174,443.69h147.12l21.17-59.16h168.01l21.16,59.16h147.12L822.13,0h-156.6ZM743.84,142.41l49.59,138.59h-99.19l49.6-138.59Z"/><polygon points="1471.56 0 1471.56 443.69 1819.11 443.69 1819.11 332.76 1612.06 332.76 1612.06 273.61 1811.72 273.61 1811.72 170.08 1612.06 170.08 1612.06 110.92 1819.11 110.92 1819.11 0 1471.56 0"/><polygon points="1276.69 0 1172.3 291.74 1067.89 0 919.99 0 1093.99 443.69 1250.59 443.69 1424.59 0 1276.69 0"/><polygon points="303.19 0 303.19 237.47 141.4 0 0 0 0 443.69 140.5 443.69 140.5 206.22 302.29 443.69 443.69 443.69 443.69 359.23 443.69 0 303.19 0"/><path d="M2104.41,207.05h-78.25v-96.13h77.83c20.75,0,39.93,12.89,46.09,32.7,10.29,33.08-14.15,63.43-45.68,63.43h0ZM2202.82,291.48l13.47-5.63c51.56-21.59,77.79-68.28,77.79-127.55,0-56.04-20.44-97.51-60.76-123.23-37.48-23.92-86.08-35.06-152.95-35.06h-187.29v443.69h140.5v-125.71h50.49l85.61,125.71h145.33l-112.18-152.21Z"/></g></g></svg>
+              <span>네이버 스마트플레이스</span><small>시연</small>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#chevron"/></svg>
             </button>
             <button type="button" data-service="pay" aria-haspopup="dialog" aria-controls="invite">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14-4l2 3m0-6v6h-6m6 3a8 8 0 0 1-14 4l-2-3m0 6v-6h6"/></svg>
-              <span>네이버페이·토스페이 선결제 정산</span><small>시연</small>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#qrIcon"/></svg>
+              <b class="payMarks"><svg class="payMark" aria-hidden="true" viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M70 140C31.3367 140 0 108.663 0 70C0 31.3367 31.3367 0 70 0C108.663 0 140 31.3367 140 70C140 108.663 108.663 140 70 140Z" fill="#00DE5A"/>
+<path d="M118.892 61.3119L113.789 72.9398L108.018 61.3119H103.577L111.759 77.443L108.384 84.972H112.693L123.201 61.3041H118.892V61.3119ZM101.112 79.2864H96.8961V77.6065C95.3717 78.921 93.5517 79.652 91.3428 79.652C86.295 79.652 82.3439 75.5453 82.3439 70.2953C82.3439 65.0453 86.295 60.9386 91.3428 60.9386C93.5439 60.9386 95.3717 61.6698 96.8961 62.9843V61.3041H101.112V79.2864ZM97.3862 70.2953C97.3862 66.9042 95.0217 64.3298 91.8795 64.3298C88.745 64.3298 86.3728 66.9042 86.3728 70.2953C86.3728 73.6864 88.7372 76.2608 91.8795 76.2608C95.0217 76.2608 97.3862 73.6864 97.3862 70.2953ZM61.375 84.972H65.7772V77.762C67.2628 78.9831 69.0283 79.652 71.1439 79.652C76.1917 79.652 80.1428 75.5453 80.1428 70.2953C80.1428 65.0453 76.1917 60.9386 71.1439 60.9386C68.9428 60.9386 67.115 61.6698 65.5906 62.9843V61.3041H61.375V84.972ZM70.6073 64.3376C73.7417 64.3376 76.1139 66.912 76.1139 70.3031C76.1139 73.6942 73.7495 76.2686 70.6073 76.2686C67.4728 76.2686 65.1006 73.6942 65.1006 70.3031C65.1006 66.912 67.465 64.3376 70.6073 64.3376Z" fill="black"/>
+<path d="M53.4885 70.8477C53.4885 80.9821 45.2752 89.1955 35.1407 89.1955C25.0063 89.1955 16.793 80.9821 16.793 70.8477C16.793 60.7132 25.0063 52.5 35.1407 52.5C45.2752 52.5 53.4885 60.7132 53.4885 70.8477ZM38.2129 62.23V71.4543L31.8041 62.23H26.5152V79.4733H32.0685V70.2488L38.4774 79.4733H43.7663V62.23H38.2129Z" fill="black"/>
+</svg>
+
+              <svg class="payMark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="16" fill="#fee500"/><text x="16" y="20" text-anchor="middle" font-weight="880" font-size="14" fill="#191919">pay</text></svg></b>
+              <span>N pay · 카카오페이 정산</span><small>시연</small>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#chevron"/></svg>
             </button>
           </section>
         </div>
@@ -432,6 +453,7 @@
       <h3></h3>
       <span class="discount" hidden>타임세일 -20%</span>
       <p><s hidden></s><span></span></p>
+      <button type="button" class="stockCount" aria-haspopup="dialog" aria-controls="stockSheet" hidden></button>
     </div>
     <div class="quantity">
       <button type="button" data-step="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
@@ -443,6 +465,26 @@
     <button type="button" class="switch stock" data-action="stock" role="switch" hidden></button>
   </div>
 </template>
+<dialog id="historySheet" aria-labelledby="historyTitle">
+  <header><h2 id="historyTitle">확정·준비 중</h2><button type="button" class="quiet" id="closeHistory">닫기</button></header>
+  <div id="historyList"></div>
+</dialog>
+<dialog id="stockSheet" aria-labelledby="stockTitle">
+  <header><h2 id="stockTitle"></h2><button type="button" class="quiet" id="closeStock">닫기</button></header>
+  <div class="stockEdit">
+    <button type="button" id="stockMinus" aria-label="재고 줄이기">−</button>
+    <output id="stockQuantity"></output>
+    <button type="button" id="stockPlus" aria-label="재고 늘리기">+</button>
+  </div>
+  <button type="button" class="action primary" id="saveStock" data-action="inventory">수량 적용</button>
+</dialog>
+<dialog id="settleSheet" aria-labelledby="settleTitle">
+  <header><h2 id="settleTitle">정산 미리보기 <small>예시</small></h2><button type="button" class="quiet" id="closeSettle">닫기</button></header>
+  <div class="entry">오늘 연장 매출<strong id="gross"></strong></div>
+  <div class="entry">수수료 5% · 예시<strong id="fee"></strong></div>
+  <div class="entry">예상 정산액 · 추정<strong id="settlement"></strong></div>
+  <p>시연용 · 실제 결제 없음</p>
+</dialog>
 <dialog id="noteSheet" aria-labelledby="noteTitle">
   <header><h2 id="noteTitle">요청 사항</h2><button type="button" class="quiet" id="closeNote">닫기</button></header>
   <p id="memoText"></p>
@@ -469,6 +511,11 @@
   <p id="qrHint">손님 폰으로 QR을 찍어 주세요.</p>
   <canvas id="qr" aria-label="손님 화면을 여는 QR"></canvas>
   <p id="qrStatus" role="status">QR을 준비하고 있어요.</p>
+  <div id="linkOptions" hidden>
+    <div class="entry" id="kioskOption">키오스크 자동 연동 · 시연<button class="switch" type="button" role="switch" aria-label="키오스크 자동 연동" aria-checked="false"></button></div>
+    <div class="entry" id="alertOption">자동 연장 알림 규칙 · 시연<button class="switch" type="button" role="switch" aria-label="자동 연장 알림 규칙" aria-checked="false"></button></div>
+    <p id="settleAccount">간편결제 정산 계좌 · 예시<br>예시은행 **** 1204</p>
+  </div>
   <button type="button" class="action primary" id="tryLink" hidden>연결 체험하기</button>
   <button type="button" class="action primary" id="close">닫기</button>
 </dialog>

@@ -273,7 +273,9 @@ function showQR(value,title,hint,demo) {
   byId('qrTitle').textContent = title;
   byId('qrHint').textContent = hint;
   qr.setAttribute('aria-label',title+' QR');
-  tryLink.hidden = !demo;
+  byId('linkOptions').hidden = tryLink.hidden = !demo;
+  tryLink.disabled = false;
+  qr.classList.toggle('compactQR',demo);
   byId('close').className = demo ? 'quiet' : 'action primary';
   invite.showModal();
   if (window.qrcode) return drawQR(value);
@@ -290,19 +292,53 @@ byId('pair').onclick = () => {
   url.hash = 'guest='+state.invite;
   showQR(url.href,'손님 폰 연결','손님 폰으로 QR을 찍어 주세요.',false);
 };
+const services = {
+  pos:['POS 단말기 연동','지금 동기화','방금 동기화됨'],
+  place:['네이버 스마트플레이스','매장 QR 크게 보기','매장 QR 줄이기'],
+  pay:['간편결제 정산 계좌','정산 미리보기','정산 미리보기']
+};
+for (const control of byId('linkOptions').querySelectorAll('button')) {
+  control.onclick = () => control.setAttribute('aria-checked',control.getAttribute('aria-checked')!=='true');
+}
+let syncProgress;
+invite.onclose = () => clearTimeout(syncProgress);
 for (const button of connections.querySelectorAll('[data-service]')) {
   button.onclick = () => {
-    const name = button.querySelector('span').textContent;
-    const active = button.dataset.active === 'true';
-    tryLink.textContent = active ? '체험 종료' : '연결 체험하기';
+    const key = button.dataset.service;
+    const [name,label,result] = services[key];
+    byId('kioskOption').hidden = key!=='pos';
+    byId('alertOption').hidden = key!=='place';
+    byId('settleAccount').hidden = key!=='pay';
+    tryLink.textContent = label;
     tryLink.onclick = () => {
-      button.dataset.active = !active;
-      button.querySelector('small').textContent = active ? '시연' : '시연 중';
-      invite.close();
+      if (key==='pay') return byId('settleSheet').showModal();
+      if (key==='place') {
+        tryLink.textContent = qr.classList.toggle('compactQR') ? label : result;
+        return;
+      }
+      tryLink.disabled = true;
+      tryLink.textContent = '동기화 중';
+      syncProgress = setTimeout(()=>{
+        button.dataset.active = 'true';
+        button.querySelector('small').textContent = '시연 완료';
+        tryLink.textContent = result;
+      },400);
     };
-    showQR('DEMO ONLY / '+button.dataset.service.toUpperCase(),name+' · 시연','시연용 QR · 실제 플랫폼 연결 없음',true);
+    showQR('DEMO ONLY / '+key.toUpperCase(),name+' · 시연','시연용 QR · 실제 플랫폼 연결 없음',true);
   };
 }
+
+const stockSheet = byId('stockSheet');
+function stockQuantity(value) {
+  byId('stockQuantity').value = value;
+  byId('stockMinus').disabled = value<=0;
+  byId('stockPlus').disabled = value>=99;
+}
+byId('stockMinus').onclick = () => stockQuantity(Number(byId('stockQuantity').value)-1);
+byId('stockPlus').onclick = () => stockQuantity(Number(byId('stockQuantity').value)+1);
+byId('closeStock').onclick = () => stockSheet.close();
+byId('closeSettle').onclick = () => byId('settleSheet').close();
+byId('settleStrip').onclick = byId('settle').onclick = () => byId('settleSheet').showModal();
 
 // 메뉴 가격과 판매 여부는 두 화면이 함께 쓰고, 보내기 전 수량은 이 화면에만 둔다.
 const cart = new Map();
@@ -312,6 +348,13 @@ function addDish(dish) {
   row.dataset.dish = dish.id;
   row.querySelector('use').setAttribute('href','#'+dish.id);
   row.querySelector('h3').textContent = dish.name;
+  row.querySelector('.stockCount').onclick = () => {
+    const currentDish = state.menu.find(d=>d.id===dish.id);
+    byId('stockTitle').textContent = currentDish.name+' 재고';
+    byId('saveStock').dataset.id = dish.id;
+    stockQuantity(currentDish.stock);
+    stockSheet.showModal();
+  };
   for (const toggle of row.querySelectorAll('.switch')) {
     toggle.dataset.id = dish.id;
     toggle.setAttribute('aria-label',dish.name+' '+(toggle.dataset.action === 'sale' ? '타임세일' : '품절'));
@@ -354,12 +397,17 @@ function showMenu() {
     const row = rows.get(dish.id) || addDish(dish);
     const qty = cart.get(dish.id) || 0;
     total += dish.price * qty;
+    const remaining = row.querySelector('.stockCount');
+    remaining.hidden = !editing;
+    remaining.disabled = !active || !!sending;
+    remaining.textContent = '남은 '+dish.stock+'접시';
+    remaining.setAttribute('aria-label',dish.name+' 재고 조절 · '+dish.stock+'접시');
     row.dataset.soldOut = dish.soldOut;
     row.querySelector('.quantity').hidden = editing || dish.soldOut;
     row.querySelector('.out').hidden = editing || !dish.soldOut;
     row.querySelector('output').textContent = qty;
     row.querySelector('[data-step="-1"]').disabled = !!sending || qty === 0;
-    row.querySelector('[data-step="1"]').disabled = !!sending || qty === 99;
+    row.querySelector('[data-step="1"]').disabled = !!sending || qty >= dish.stock;
     const discounted = dish.sale && (editing || !dish.soldOut);
     row.dataset.sale = dish.sale;
     row.querySelector('.discount').hidden = !discounted || editing;
@@ -491,6 +539,50 @@ function choose(s,until) {
   }
   demand.update(s,deciding && !keep ? chosen : null);
 }
+const groupFor = order => order?.refunded ? 'closed' : order?.status || 'requested';
+const queueTabs = [...byId('queueTabs').querySelectorAll('button')];
+let selectedQueue, latestDecision;
+function listOrders(container,group) {
+  const orders = state.orders.filter(o=>o.shopId===state.shopId && groupFor(o)===group);
+  container.replaceChildren();
+  if (!orders.length) container.textContent = '주문이 없어요';
+  for (const order of orders) {
+    const line = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = '#'+order.id+' · '+won(order.total);
+    const detail = document.createElement('span');
+    detail.textContent = order.refunded ? (order.declineReason || '취소')+' · 전액 환불' :
+      order.eta+' 도착 · '+(order.mode==='dinein'?'매장 식사':'포장');
+    const dishes = document.createElement('p');
+    dishes.textContent = [describe(order),...order.requests,order.memo].filter(Boolean).join(' · ');
+    line.append(title,detail,dishes);
+    container.append(line);
+  }
+}
+function paintQueue() {
+  const latest = state.orders[0];
+  const group = groupFor(latest);
+  if (latestDecision!==latest?.id+group) {
+    latestDecision=latest?.id+group;
+    selectedQueue=group;
+  }
+  for (const tab of queueTabs) tab.setAttribute('aria-pressed',selectedQueue===tab.dataset.queue);
+  const current = selectedQueue===group;
+  document.querySelector('.money').hidden = !current || (!!endings[state.phase] && !latest);
+  document.querySelector('.controls').hidden = !current;
+  byId('pastOrders').hidden = current;
+  if (!current) listOrders(byId('pastOrders'),selectedQueue);
+}
+for (const tab of queueTabs) tab.onclick = () => {
+  selectedQueue = tab.dataset.queue;
+  paintQueue();
+};
+byId('previous').onclick = () => {
+  listOrders(byId('historyList'),'confirmed');
+  byId('historySheet').showModal();
+};
+byId('closeHistory').onclick = () => byId('historySheet').close();
+
 function renderOwner(s) {
   const end = endings[s.phase];
   const regular = s.phase === 'regular', extended = s.phase === 'extended';
@@ -501,14 +593,17 @@ function renderOwner(s) {
   byId('shopState').textContent = end ? '영업 종료' : extended ? '연장 영업 중' :
     s.listed ? '영업 중' : '마감 대기';
   byId('shopClock').textContent = s.now;
-  byId('revenue').textContent = won(s.confirmedTotal);
+  const fee = Math.round(s.confirmedTotal*.05);
+  byId('revenue').textContent = byId('gross').textContent = won(s.confirmedTotal);
+  byId('fee').textContent = '−'+won(fee);
+  byId('net').textContent = byId('settlement').textContent = won(s.confirmedTotal-fee);
   byId('paidCount').textContent = '확정 '+s.confirmed+'건';
   byId('orderCount').textContent = (s.confirmed+Number(pending))+'건';
   byId('orderTotal').textContent = won(s.confirmedTotal+(pending ? order.total : 0));
   byId('statusLabel').textContent = end ? '영업 상태' : '주문 마감';
   byId('ownerStatus').textContent = end ? end[2] : s.cutoff;
   byId('closeTime').textContent = end ? '오늘 주문 종료' : '문 닫음 '+s.closing;
-  document.querySelector('.money').hidden = !!end && !order;
+  paintQueue();
   byId('orderHeading').textContent = order?.status === 'confirmed' ? '확정된 주문' :
     order?.status === 'cancelled' ? '자동 취소된 주문' : '들어온 연장 주문';
   byId('amount').textContent = order ? won(order.total) : '0원';
@@ -563,6 +658,7 @@ function renderOwner(s) {
 function render(s) {
   if (state?.shopId !== s.shopId) {
     chosen = null;
+    stockSheet.close();
     cart.clear();
     rows.clear();
     byId('dishes').replaceChildren();
@@ -585,6 +681,8 @@ function render(s) {
       delete button.dataset.active;
       button.querySelector('small').textContent = '시연';
     }
+    for (const toggle of byId('linkOptions').querySelectorAll('button')) toggle.setAttribute('aria-checked','false');
+    latestDecision = null;
     demand.reset();
     for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   }
@@ -643,6 +741,11 @@ function command(button) {
   }
   if (action === 'hours') input.until = Number(button.dataset.until);
   if (action === 'signup') input.role = role;
+  if (action === 'inventory') {
+    input.id = id;
+    input.stock = Number(byId('stockQuantity').value);
+  }
+  if (['inventory','stock','sale'].includes(action)) input.shopId = state.shopId;
   if (action === 'depart') input.at = at;
   if (action === 'stock' || action === 'sale') {
     input.id = id;
@@ -680,6 +783,7 @@ async function sync(button) {
     if (ctrl.signal.aborted) return;
     changed = !!body.dataset.connection || state?.revision !== next.revision || state?.invite !== next.invite || state?.paired !== next.paired;
     if (changed) render(next);
+    if (button === byId('saveStock')) stockSheet.close();
     if (button === byId('sendOrder') && menu.open && cart.size && next.order?.status !== 'sent') {
       byId('stockNotice').hidden = false;
       byId('stockNotice').textContent = '가격이 바뀌었어요. 금액을 확인해 주세요.';
