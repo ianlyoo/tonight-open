@@ -114,7 +114,18 @@
         <button id="myOrder" hidden>내 주문</button>
         <div id="mapMore"></div>
       </div>
-      <div id="filters" role="group" aria-label="가게 필터"></div>
+      <div id="filters" role="group" aria-label="가게 필터">
+        <label id="timeChip" class="filter">
+          <span id="timeLabel">몇 시까지</span>
+          <svg class="icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+          <select id="timeFilter" aria-label="몇 시까지 주문할 수 있나요">
+            <option value="">전체</option>
+            <option value="23:30">23:30 이후</option>
+            <option value="00:00">00:00 이후</option>
+            <option value="00:30">00:30 이후</option>
+          </select>
+        </label>
+      </div>
     </div>
     <section id="tray" aria-label="주변 가게">
       <button id="grip" aria-label="목록 펼치기"><span></span></button>

@@ -79,6 +79,44 @@ function createGuestMap(send) {
     svg.append(use);
     return svg;
   }
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const easing='cubic-bezier(.22,1,.36,1)';
+  function move(node,frames,duration=210) {
+    if (reduced.matches || !node.offsetWidth) return;
+    node.animate(frames,{duration,easing});
+  }
+  function slideChoice(group,choice) {
+    const previous=group.querySelector('button[aria-pressed=true]');
+    if (!choice || previous===choice) return;
+    const marker=previous?.querySelector('.selection') || element('span','selection');
+    marker.setAttribute('aria-hidden','true');
+    previous?.setAttribute('aria-pressed','false');
+    choice.setAttribute('aria-pressed','true');
+    choice.append(marker);
+    if (!previous || !choice.offsetWidth) return;
+    const dx=previous.offsetLeft-choice.offsetLeft+(previous.offsetWidth-choice.offsetWidth)/2;
+    const dy=previous.offsetTop-choice.offsetTop;
+    move(marker,[
+      {transform:'translate('+dx+'px,'+dy+'px) scaleX('+previous.offsetWidth/choice.offsetWidth+')'},
+      {transform:'none'}
+    ]);
+  }
+  function enterPane(previous) {
+    if (!previous || reduced.matches) return;
+    const order=['map','list','card','pay'];
+    const back=order.indexOf(previous)>order.indexOf(pane);
+    const shift=back ? -1 : 1;
+    const pose=n=>desktop.matches ? 'translateX('+n+'px)' : 'translateY('+n+'px)';
+    move(tray,[
+      {transform:pose(shift*20),opacity:.4},
+      {transform:pose(-shift*2),opacity:1,offset:.82},
+      {transform:'none',opacity:1}
+    ],230);
+  }
+  const filters=byId('filters'), timeFilter=byId('timeFilter');
+  const pinTime=element('span','pinTime');
+  pinTime.id='pinTime';
+  pinTime.setAttribute('aria-live','polite');
   function toast(text,action) {
     const node = byId('mapToast');
     clearTimeout(toastTimer);
@@ -91,6 +129,7 @@ function createGuestMap(send) {
   function results() {
     const query = simplify(search.value);
     return model.shops.filter(s=>{
+      if (timeFilter.value && (s.state==='closed' || minutes(s.lastOrder)<minutes(timeFilter.value))) return false;
       if (filter === '타임세일' && !s.sale) return false;
       if (filter === '연장 오픈' && s.state !== 'extended') return false;
       if (filter==='찜' && !saved.has(s.id)) return false;
@@ -101,7 +140,8 @@ function createGuestMap(send) {
   function resetFilter() {
     search.value = '';
     filter = '전체';
-    byId('filters').scrollLeft = 0;
+    timeFilter.value='';
+    filters.scrollLeft=0;
   }
   function applyFilter(list=false) {
     if (showingShop()) camera=browseCamera;
@@ -113,14 +153,20 @@ function createGuestMap(send) {
     const chip = button('filter',category,()=>{
       filter = category;
       center();
-      chip.scrollIntoView({block:'nearest',inline:'nearest'});
+      chip.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduced.matches?'instant':'smooth'});
       applyFilter(pane === 'list');
     });
     if (category === '연장 오픈') chip.prepend(icon('sign','sign',128));
     if (category==='찜') chip.prepend(icon('heart','heartIcon'));
     chip.dataset.category = category;
-    byId('filters').append(chip);
+    chip.setAttribute('aria-pressed','false');
+    filters.append(chip);
+    if (category==='연장 오픈') filters.append(byId('timeChip'));
   });
+  timeFilter.onchange=()=>{
+    center();
+    applyFilter(pane==='list');
+  };
   sort.onchange = () => {
     sort.dataset.size = sort.value === 'late' ? 'long' : 'short';
     applyFilter(true);
@@ -195,7 +241,7 @@ function createGuestMap(send) {
     const meta = element('span','cardStats');
     meta.append(stars(s),element('span','',s.meters+'m'),tags(s));
     const thumbnails = element('span','thumbnails');
-    thumbnails.append(...s.menu.map(food));
+    thumbnails.append(...s.menu.map(m=>food(m,s.id)));
     row.append(name,status,meta,thumbnails,element('span','intro',s.menu.map(m=>m.name).join(' · ')));
     const wrapper = element('article','placeRow');
     const bookmark = button('heart','',()=>toggleHeart(s));
@@ -219,11 +265,15 @@ function createGuestMap(send) {
     byId('clearQuery').hidden = !search.value;
     byId('myOrder').hidden = !latestOrder() || !!search.value;
     byId('find').hidden = !!search.value || !byId('myOrder').hidden;
-    for (const chip of byId('filters').children) chip.setAttribute('aria-pressed',chip.dataset.category === filter);
+    slideChoice(filters,filters.querySelector('[data-category="'+filter+'"]'));
+    byId('timeLabel').textContent=timeFilter.value ? timeFilter.value+' 이후' : '몇 시까지';
+    byId('timeChip').classList.toggle('selected',!!timeFilter.value);
     rowKey=null;
     byId('showList').hidden = pane!=='map' && !(pane==='card' && !receipt());
     const ids = new Set(matches.map(s=>s.id));
     if (showingShop() && !ids.has(selected)) matches=[shop(),...matches];
+    const previousLabel=pinTime.hidden ? '' : pinTime.textContent;
+    pinTime.hidden=pane!=='card' && !(pane==='pay' && desktop.matches);
     for (const s of model.shops) {
       let pin = pins.get(s.id);
       if (!pin) {
@@ -240,6 +290,17 @@ function createGuestMap(send) {
       pin.setAttribute('aria-label',s.name+' · '+states[s.state]+' · '+s.lastOrder+' 마감');
       pin.setAttribute('aria-pressed',active);
       pin.hidden = !ids.has(s.id) && !active;
+      if (active && !pinTime.hidden) {
+        const finished=model.ownerShopId===s.id && endings[model.phase];
+        const label=finished ? finished[2] : s.state==='closed' ?
+          s.lastOrder+' 주문 마감 · 연장 요청' : s.lastOrder+'까지 '+states[s.state];
+        if (pinTime.parentNode!==pin || previousLabel!==label) {
+          pinTime.textContent=label;
+          pin.append(pinTime);
+          move(pinTime,[{transform:'scale(.84) translateY(6px)',opacity:0},
+            {transform:'scale(1.035)',opacity:1,offset:.76},{transform:'scale(1)'}],220);
+        }
+      }
     }
   }
 
@@ -278,19 +339,22 @@ function createGuestMap(send) {
     const bottom=wide || preview ? h : pane==='list' ? h-openHeight : tray.offsetTop;
     const height=bottom-top;
     canvas.style.setProperty('--covered',h-bottom+'px');
-    const short=height<245 && !browsing && !wide;
+    const short=height<248 && !browsing && !wide;
+    const smallMap=height<205 && !wide;
+    root.classList.toggle('smallMap',smallMap);
+    const headspace=pinTime.hidden || browsing ? 84 : smallMap ? 86 : 126;
     const bearing=short ? 17 : wide || browsing ? -14 : -24;
     const radians=bearing*Math.PI/180, cos=Math.cos(radians), sin=Math.sin(radians);
     const project = p=>[p.x*cos-p.y*sin,p.x*sin+p.y*cos];
     const start=project(origin);
     const target=project(browsing ? hero : shop());
-    const filtered=browsing && (filter!=='전체' || simplify(search.value)) && matches.length;
+    const filtered=browsing && (filter!=='전체' || timeFilter.value || simplify(search.value)) && matches.length;
     const points=filtered ? matches.map(project) : [start,target];
     const xs=points.map(p=>p[0]), ys=points.map(p=>p[1]);
     const left=Math.min(...xs), right=Math.max(...xs), high=Math.min(...ys), low=Math.max(...ys);
     const midX=w/2, midY=(top+bottom)/2+(browsing ? -6 : Math.min(22,height*.09));
     const inset=wide ? 170 : !browsing && target[0]<start[0] && !short ? 156 : 104;
-    const fit=Math.min((w-inset)/(right-left || 1),(height-(short ? 112 : browsing ? 132 : 152))/(low-high || 1));
+    const fit=Math.min((w-inset)/(right-left || 1),(height-(browsing ? 132 : headspace+34))/(low-high || 1));
     const home=wide || preview ? Math.min(w/865,height/705) : Math.min(w/480,height/625);
     const initialScale=browsing ? filtered ? Math.min(fit,Math.max(home,1.08)) : home : Math.min(fit,wide ? 1.16 : .84);
     // 확대해도 외곽의 빈 여백만 화면에 남지 않도록 도로가 있는 구간 안에서 움직인다.
@@ -303,7 +367,7 @@ function createGuestMap(send) {
     const y=clamp(desiredV*cos-desiredU*sin,-750+dy,1350-dy);
     const [u,v]=camera ? project({x,y}) : [desiredU,desiredV];
     const cx=midX-u*k;
-    const shift=!browsing && !camera ? Math.max(0,top+84-(midY+(target[1]-v)*k)) : 0;
+    const shift=!browsing && !camera ? Math.max(0,top+headspace-(midY+(target[1]-v)*k)) : 0;
     const cy=midY+shift-v*k;
     projection={u,v,scale:k,minScale,midX:midX+rect.left,midY:midY+shift+rect.top};
     const point = p=>{
@@ -364,6 +428,7 @@ function createGuestMap(send) {
     if (stationsFirst) streets.filter(s=>s.l.station).forEach(showLabel);
     const visible=new Set();
     const priority=s=>s.id===selected && !browsing ? 4 : s.id==='daltteum' ? 3 : s.state==='extended' ? 2 : 1;
+    const bubbleWidth=pinTime.offsetWidth;
     for (const s of [...matches].sort((a,b)=>priority(b)-priority(a))) {
       const pin=pins.get(s.id);
       const [x,y]=point(s);
@@ -381,6 +446,11 @@ function createGuestMap(send) {
       pin.style.left=x+'px';
       pin.style.top=y+'px';
       occupied.push(bounds);
+      if (active && bubbleWidth) {
+        const center=clamp(x,bubbleWidth/2+8,w-bubbleWidth/2-8);
+        pinTime.style.setProperty('--pointer',x-center+'px');
+        occupied.push(box(center-bubbleWidth/2,y-headspace,center+bubbleWidth/2,y-(smallMap ? 47 : 76)));
+      }
     }
     streets.filter(s=>!stationsFirst || !s.l.station).forEach(showLabel);
     byId('minus').disabled=k<=minScale;
@@ -482,21 +552,28 @@ function createGuestMap(send) {
     return {items,count,total,subtotal};
   }
   const largePhotos=new Set(root.dataset.large.split(' ').filter(Boolean));
-  function food(meal) {
-    const tile = element('span','dishTile');
-    const type = meal.id;
-    tile.dataset.food = type;
-    const fallback = () => tile.replaceChildren(icon(type,'illustration',48));
-    if (photos.has(type)) {
-      const image = foodThumbnail(type);
-      image.onerror=fallback;
-      image.loading='lazy';
-      if (largePhotos.has(type)) {
-        image.sizes='(min-width: 1024px) 150px, 34vw';
-        image.srcset='food/'+type+'.webp 400w, food/800/'+type+'.webp 800w';
+  function food(meal,shopId) {
+    const tile=element('span','dishTile');
+    tile.dataset.food=meal.id;
+    function renderPhoto(source) {
+      const image=foodThumbnail(meal.id,source);
+      if (!(image instanceof HTMLImageElement)) {
+        tile.replaceChildren(icon(meal.id,'illustration',48));
+        return;
       }
-      tile.append(image);
-    } else fallback();
+      const key=image.dataset.photo;
+      image.loading='lazy';
+      if (largePhotos.has(key)) {
+        image.sizes='(min-width: 1024px) 150px, 34vw';
+        image.srcset='food/'+key+'.webp 400w, food/800/'+key+'.webp 800w';
+      }
+      image.onerror=()=>{
+        if (key!==meal.id && source) renderPhoto(null);
+        else tile.replaceChildren(icon(meal.id,'illustration',48));
+      };
+      tile.replaceChildren(image);
+    }
+    renderPhoto(shopId);
     return tile;
   }
   function mealRow(item) {
@@ -512,7 +589,7 @@ function createGuestMap(send) {
     const stock=available(item);
     if (stock) amount.append(element('small','stockLeft','남은 '+stock+'개'));
     info.append(title,amount);
-    row.append(info,food(item));
+    row.append(info,food(item,selected));
     if (!stock) {
       info.append(element('span','out','품절'));
       return row;
@@ -562,7 +639,7 @@ function createGuestMap(send) {
   for (const group of [dining,partyOptions]) {
     const choices=group.querySelectorAll('button');
     for (const choice of choices) choice.onclick=()=>{
-      for (const item of choices) item.setAttribute('aria-pressed',item===choice);
+      slideChoice(group,choice);
     };
   }
   for (const chip of requests.children) chip.onclick = () => {
@@ -756,10 +833,6 @@ function createGuestMap(send) {
     if (previous !== pane) {
       byId('mapToast').hidden=true;
       tray.scrollTop=0;
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        const enter = desktop.matches ? 'translateX(-14px)' : 'translateY(28px)';
-        tray.animate([{transform:enter,opacity:.65},{transform:'none',opacity:1}],{duration:180,easing:'ease-out'});
-      }
     }
     if (pane === 'list' && !desktop.matches) byId('inArea').hidden=true;
     byId('start').textContent = model.start;
@@ -780,6 +853,7 @@ function createGuestMap(send) {
       drawBill();
     }
     placeMap();
+    if (previous!==pane) enterPane(previous);
   }
   function render(next,fresh) {
     const before = model, previous = model && shop();

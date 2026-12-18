@@ -33,8 +33,9 @@
   padding:0 14px;flex:none;gap:4px;border-radius:22px;box-shadow:var(--lift-map)
 }
 .filter .sign{width:22px;height:22px;margin-left:-3px;--light:var(--gold)}
-.filter[aria-pressed=true],#showList{background:var(--ink);color:white}
-.filter[data-category="연장 오픈"][aria-pressed=true]{background:var(--gold);color:var(--ink)}
+#showList{background:var(--ink);color:white}
+.filter[aria-pressed=true]{color:white}
+.filter[data-category="연장 오픈"][aria-pressed=true]{color:var(--ink)}
 #canvas{position:absolute;inset:0;margin:0;background:var(--map);user-select:none;-webkit-user-select:none}
 #city{position:absolute;inset:0}
 #terrain .park{fill:#d9e5ce;stroke:none}
@@ -491,4 +492,39 @@ body[data-connection=loading]::before{
 @media(max-height:650px) and (max-width:1023px){
   #guest.hasMenu #mapHead{display:none}
   #guest.hasMenu #mapPanel{justify-content:flex-end}
+}
+
+/* 마지막 주문 시각은 음식 종류와 함께 고른다. */
+#timeChip{display:flex;align-items:center;position:relative;white-space:nowrap;font-weight:630;cursor:pointer}
+#timeChip svg{width:15px;height:15px}
+#timeFilter{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#timeChip:focus-within{outline:2px solid var(--outline);outline-offset:2px}
+#timeChip.selected{background:var(--tint);color:var(--brand);box-shadow:inset 0 0 0 1px var(--lamp)}
+.filter,#partySize button{position:relative;isolation:isolate}
+.selection{position:absolute;inset:0;pointer-events:none;z-index:-1;border-radius:inherit}
+.filter[aria-pressed=true] .selection{background:var(--ink)}
+.filter[data-category="연장 오픈"] .selection{background:var(--gold)}
+#partySize [aria-pressed=true]:has(.selection){border-color:transparent;background:transparent}
+#partySize .selection{background:var(--tint);inset:-1px;border:1px solid var(--lamp)}
+#dining [aria-pressed=true]:has(.selection)::before{content:none}
+#dining .selection{inset:4px 0;background:var(--paper);box-shadow:0 1px 4px var(--shadow)}
+#pinTime{
+  --pointer:0px;--bubble:#fff;position:absolute;bottom:calc(100% + 8px);
+  left:calc(50% - var(--pointer));translate:-50% 0;transform-origin:calc(50% + var(--pointer)) bottom;
+  color:#251e19;background:var(--bubble);border-radius:12px;box-shadow:var(--lift-map);
+  padding:8px 12px;font-size:.875rem;line-height:18px;font-weight:730;pointer-events:none;white-space:nowrap
+}
+#pinTime::after{
+  content:"";position:absolute;background:var(--bubble);width:10px;height:10px;
+  left:calc(50% + var(--pointer));translate:-50% 0;bottom:-4px;rotate:45deg;border-radius:2px
+}
+#pins [data-lit=true] #pinTime{--bubble:var(--gold)}
+#guest.smallMap .dest .sign{width:30px;height:30px}
+#guest.smallMap .dest .pinLabel{padding:2px 6px;line-height:16px;font-size:.8125rem;border-radius:7px}
+#guest.smallMap #pinTime{padding:5px 9px;line-height:16px;font-size:.8125rem;bottom:calc(100% + 7px)}
+@media(prefers-reduced-motion:no-preference){
+  [data-mode=guest] #guest button{transition:scale 180ms cubic-bezier(.22,1,.36,1)}
+  [data-mode=guest] #guest button:active:enabled{scale:.965}
+  #guest #cartBar:not([hidden]){animation:cartRise .22s cubic-bezier(.22,1,.36,1)}
+  @keyframes cartRise{from{translate:0 9px;opacity:.4}to{translate:0;opacity:1}}
 }
