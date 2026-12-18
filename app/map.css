@@ -273,7 +273,7 @@
   #guest[data-pane=map] #shopRows{display:block}
   #guest[data-pane=map] #sortLabel{margin:0}
   @media(hover:hover) and (pointer:fine){
-    .placeRow:is(:hover,:focus-within){background:var(--ground);box-shadow:0 0 0 100vmax var(--ground);clip-path:inset(0 -20px)}
+    .placeRow:not(.expanded):is(:hover,:focus-within){background:var(--ground);box-shadow:0 0 0 100vmax var(--ground);clip-path:inset(0 -20px)}
   }
   .shopRow .thumbnails{margin-top:8px}
   .shopRow .intro{font-size:.875rem}
@@ -292,7 +292,7 @@
 
 /* 찜과 공유 */
 .placeRow{position:relative}
-.placeRow .heart{position:absolute;right:-10px;top:13px}
+.placeRow>.heart{position:absolute;right:-10px;top:13px}
 .rowTitle{padding-right:40px}
 #savedActions{display:flex;align-items:center;gap:8px;margin:-6px 0 -6px auto}
 #savedActions:not([hidden])+#hideShop{margin-left:0}
@@ -317,6 +317,7 @@
 }
 @media(max-width:359px){
   #shopName{font-size:1.25rem}
+  #guest.hasMenu #category{display:none}
   #shopCard .storeHeading{gap:5px}
   #finder #myOrder{font-size:.8125rem;padding-inline:2px}
   #finder>.sign{margin-right:2px;width:28px}
@@ -365,7 +366,7 @@ body[data-connection=loading]::before{
 #guest .thumbnails .dishTile{min-width:0;aspect-ratio:4/3}
 #guest .shopPin.minimal .sign{width:27px;height:27px}
 #guest #pins .shopPin.minimal{justify-content:center}
-#guest[data-pane=map] #tray{min-height:120px}
+
 #guest[data-pane=map] #noMatches{padding:0;gap:0}
 
 /* 가게를 고르면 세 메뉴와 주문 방법을 바로 보여 준다. */
@@ -686,4 +687,82 @@ html:has([data-mode=guest]),[data-mode=guest]{overscroll-behavior:none}
   #guest.hasMenu #shopName{line-height:28px}
   #guest.hasMenu .mealActions{margin-top:2px}
   #guest #tray{padding-bottom:8px}
+}
+
+/* 검색 결과는 지도 위에 띄우고 선택한 행 안에서만 메뉴를 연다. */
+#suggestions{
+  position:absolute;inset:84px var(--side) auto;max-height:min(320px,calc(50cqh - 164px));padding:4px 8px;
+  pointer-events:auto;overflow-y:auto;overscroll-behavior:contain;background:white;border-radius:20px;
+  box-shadow:0 6px 24px #382d1a24,0 1px 4px #382d1a14;scrollbar-width:thin;z-index:5;touch-action:pan-y
+}
+#suggestions .suggestion{
+  display:grid;grid-template-columns:12px max-content minmax(0,1fr) max-content;gap:8px;align-items:center;
+  width:100%;min-height:44px;padding:0 8px;font-size:.875rem;text-align:left;border-radius:12px
+}
+.suggestion+.suggestion{margin-top:8px}
+.suggestion::before{content:"";width:11px;height:11px;border-radius:4px;background:#dad9d6;border:1px solid #a09e99}
+.suggestion[data-state=open]::before{background:white;border:1.5px solid var(--ink)}
+.suggestion[data-state=extended]::before{background:var(--gold);border:1px solid #dc970c}
+.suggestion b{font-size:1rem;font-weight:720}
+.suggestion span,.suggestion time,#suggestions p{color:var(--quiet);font-weight:540}
+.suggestion span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.suggestion[data-state=extended] time{color:var(--brand)}
+#suggestions p{padding:16px}
+#suggestions:not([hidden])+#filters{visibility:hidden}
+#guest .suggestion[aria-selected=true],#guest .shopRow[aria-current=true]{background:var(--tint)}
+@media(hover:hover) and (pointer:fine){
+  #guest .suggestion:hover{background:var(--tint)}
+}
+@media(prefers-reduced-motion:no-preference){
+  #suggestions{opacity:1;translate:none;transition:opacity 400ms var(--ease),translate 400ms var(--ease),display 400ms allow-discrete}
+  #suggestions[hidden]{opacity:0;translate:0 -8px;pointer-events:none}
+  @starting-style{#suggestions:not([hidden]){opacity:0;translate:0 -8px}}
+}
+#guest.fromSearch #browse>:not(#shopRows),.placeRow.expanded>:not(#shopCard),#guest:not(.hasMenu) #cartBar{display:none}
+#guest.fromSearch #shopRows{margin:0;position:relative}
+#guest.hasMenu #hideShop{margin-block:0;margin-right:0}
+#guest.hasMenu #savedActions{margin-block:0}
+.placeRow.expanded .storeHeading{background:var(--tint);border-radius:12px;padding-left:10px}
+#guest .placeRow.expanded .storeHeading button{background:transparent}
+@media(min-width:1024px){
+  #suggestions{top:80px;left:20px;right:20px;max-height:min(320px,calc(100cqh - 100px))}
+  #guest.fromSearch #browse{flex:none}
+}
+@media(max-width:1023px){
+  [data-mode=guest] #app{
+    position:relative;top:var(--search-top,0px);
+    height:calc(min(100dvh,var(--search-height,100dvh)) - var(--top) - var(--bottom))
+  }
+  #guest[data-pane=map] .listHead{display:none}
+  #guest[data-pane=map] #tray{padding-bottom:12px;min-height:76px}
+  #guest[data-pane=map] .phoneLegend{margin-top:0}
+  #guest[data-pane=map] #noMatches{display:flex;justify-content:space-between;align-items:center;font-size:.875rem}
+  #guest.hasMenu #tray{
+    overflow:hidden;max-height:min(47%,calc(50% - 80px));padding-bottom:12px
+  }
+  #guest.hasMenu:not(.fromSearch) #shopCard,#guest.fromSearch #browse{
+    overflow-y:auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin
+  }
+  #guest.hasMenu #shopCard>*{flex:none}
+  #guest.hasMenu #category{white-space:nowrap}
+  #guest.hasMenu .storeHeading{white-space:nowrap}
+  #guest.hasMenu #shopName{overflow:hidden;text-overflow:ellipsis}
+  #guest.hasMenu #savedActions{flex:none}
+  #guest.hasMenu #hideShop{flex:none}
+  #guest.hasMenu #grip{flex:none}
+  #guest.hasMenu #cartBar{flex:none}
+  @container (height <= 740px){
+    #guest.hasMenu #mapHead{display:none}
+    #guest.hasMenu #tray{max-height:47%}
+  }
+  @container (height <= 540px){
+    #guest[data-pane=map] #filters,#guest[data-pane=map] #tray:not(:has(#noMatches:not([hidden]))){display:none}
+    #guest[data-pane=map] #finder{margin-bottom:0}
+    #guest[data-pane=map] #suggestions{max-height:max(52px,calc(50cqh - 92px))}
+    #guest[data-pane=map] .zoom{display:none}
+  }
+}
+@media(max-width:370px){
+  #suggestions .suggestion{gap:6px;padding:0 4px;font-size:.8125rem}
+  .suggestion b{font-size:.9375rem}
 }

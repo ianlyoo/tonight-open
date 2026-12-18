@@ -106,19 +106,20 @@
       <button id="locate" aria-label="내 위치"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></svg></button>
     </div>
     <span class="attr">© OpenStreetMap contributors</span>
-    <button id="showList" class="floating"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M3 6h.5M3 12h.5M3 18h.5"/></svg>목록보기</button>
+    <button id="showList" class="floating"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M3 6h.5M3 12h.5M3 18h.5"/></svg>목록보기 <span id="listCount"></span></button>
   </div>
   <span id="sceneClock">시연 <time id="sceneTime">22:55</time></span>
   <div id="mapPanel">
     <div id="mapHead">
       <div id="finder" role="search">
         <svg class="sign" aria-hidden="true" viewBox="0 0 128 128"><use href="#sign"/></svg>
-        <input type="search" id="search" placeholder="가게·메뉴 검색" aria-label="가게·메뉴 검색" autocomplete="off" maxlength="40" enterkeyhint="search">
+        <input type="search" id="search" role="combobox" aria-autocomplete="list" aria-controls="suggestions" aria-expanded="false" placeholder="가게·메뉴 검색" aria-label="가게·메뉴 검색" autocomplete="off" maxlength="40" enterkeyhint="search">
         <button id="clearQuery" aria-label="검색어 지우기" hidden><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button>
         <button id="find" aria-label="검색 결과 보기"><svg viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5 5"/></svg></button>
         <button id="myOrder" hidden>내 주문</button>
         <div id="mapMore"></div>
       </div>
+      <div id="suggestions" role="listbox" aria-label="검색 결과" hidden></div>
       <div id="filters" role="group" aria-label="가게 필터">
         <label id="timeChip" class="filter">
           <span id="timeLabel">몇 시까지</span>
@@ -195,7 +196,6 @@
           <div id="meals"></div>
           <p class="example">가게·메뉴·평점은 예시</p>
           <p id="cartNotice" role="status" hidden></p>
-          <button id="cartBar" class="action primary" hidden><span id="cartTotal"></span><span id="sendOrder">주문하기</span></button>
         </div>
         <button class="cue" id="toOwner" hidden>사장님 화면에서 받아 보기<svg aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg></button>
         <div id="routeActions" hidden>
@@ -208,6 +208,7 @@
         </div>
         <button class="quiet" id="replay" data-action="reset" hidden>처음부터 다시 보기</button>
       </section>
+      <button id="cartBar" class="action primary" hidden><span id="cartTotal"></span><span id="sendOrder">주문하기</span></button>
     </section>
   </div>
   <dialog id="buy" aria-labelledby="buyTitle">
