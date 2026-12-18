@@ -31,7 +31,7 @@ function shopHours(shop,departure,available=true) {
   return {store:shop.name,walk:shop.walkMin,closing:shop.closes,...times,listed:available && times.inTime};
 }
 
-const guestCan = action => ['preorder','depart','cancel'].includes(action);
+const guestCan = action => ['preorder','depart','cancel','arrive'].includes(action);
 const dishId = item => item.menuId ?? item.id;
 const orderId = id => typeof id==='string' && /^ON-\d+$/.test(id);
 const validUntil = value => slots.some(t=>value===t || value===clock(base+t));
@@ -53,10 +53,11 @@ function validInput(input) {
         items.every(i=>i && dishIds.has(dishId(i)) && Number.isInteger(i.qty) && i.qty>=1 && i.qty<=99 &&
           (i.unit===undefined || Number.isSafeInteger(i.unit))) &&
         new Set(items.map(dishId)).size===items.length;
+    case 'arrive':
     case 'cancel': return orderId(input.orderId);
     case 'depart': return departures.has(input.at);
     case 'hours': return slots.includes(input.until);
-    case 'accept': return orderId(input.orderId) && validUntil(input.until);
+    case 'accept': return orderId(input.orderId) && (input.until===undefined || validUntil(input.until));
     case 'extend': return input.until===undefined || validUntil(input.until);
     case 'decline': return input.reason===undefined || reasons.includes(input.reason);
     default: return ['withdraw','soldout','reset'].includes(action);
@@ -66,9 +67,11 @@ const priceOf = dish => Math.round(dish.price*(100-dish.salePct)/100);
 const unavailable = dish => dish.soldOut || dish.stock===0;
 const makeShops = () => catalog.map(s=>({...s,menu:s.menu.map(d=>({...d,soldOut:false})),
   closes:clock(minutes(s.lastOrder)+30),phase:s.state==='extended'?'extended':'regular'}));
-function publicShop({phase,...shop}) {
+function publicShop({phase,...shop},departure) {
+  const {listed,arrival}=shopHours(shop,departure,['regular','extended'].includes(phase));
+  const state=listed ? (phase==='extended'?'extended':'open') : 'closed';
   const menu = shop.menu.map(d=>({...d,soldOut:unavailable(d)}));
-  return {...shop,menu,sale:menu.some(d=>d.salePct && !d.soldOut) && ['regular','extended'].includes(phase)};
+  return {...shop,state,listed,arrival,menu,sale:menu.some(d=>d.salePct && !d.soldOut) && ['regular','extended'].includes(phase)};
 }
 
 // 이전 화면의 주문과 메뉴도 같은 주문 내역과 단가에서 만든다.
@@ -120,7 +123,7 @@ function createNight() {
   function place(input) {
     if (pending() || orders.length>=100) return false;
     const target=input.shopId ? shops.find(s=>s.id===input.shopId) : shop;
-    if (!target || target.phase==='soldout') return false;
+    if (!target || target.phase==='soldout' || departure+target.walkMin>base+slots.at(-1)) return false;
     if (!input.shopId && (!canOrder() || (shop.phase==='extended' && input.ticket!==ticket))) return false;
     const items=[];
     let subtotal=0,total=0;
@@ -133,7 +136,6 @@ function createNight() {
       total+=price*item.qty;
       items.push({menuId:dish.id,name:dish.name,price,qty:item.qty});
     }
-    if (shop!==target) departure=start;
     shop=target;
     if (shop.phase==='declined' || shop.phase==='withdrawn') shop.phase='regular';
     const {mode='dinein',partySize=2,requests=[],memo='',pay='card'}=input;
@@ -148,7 +150,7 @@ function createNight() {
     if (input.ticket!==undefined && input.ticket!==ticket) return;
     if (input.shopId && action!=='preorder' && input.shopId!==shop.id) return;
     const latest=orders[0];
-    if (input.orderId && action!=='cancel' && latest?.id!==input.orderId) return;
+    if (input.orderId && !['cancel','arrive'].includes(action) && latest?.id!==input.orderId) return;
     if (action==='signup' && !role) {
       role=input.role;
     } else if (!role) {
@@ -162,10 +164,13 @@ function createNight() {
       round++;
     } else if (action==='preorder') {
       if (!place(input)) return;
-    } else if (action==='cancel') {
+    } else if (action==='cancel' || action==='arrive') {
       const order=orders.find(o=>o.id===input.orderId);
-      if (!order || order.refunded) return;
-      finish(order,'cancelled','손님 취소',shops.find(s=>s.id===order.shopId));
+      if (!order || order.refunded || order.arrived) return;
+      if (action==='arrive') {
+        if (order.status!=='confirmed') return;
+        order.arrived=true;
+      } else finish(order,'cancelled','손님 취소',shops.find(s=>s.id===order.shopId));
     } else if (!active()) {
       return;
     } else if (['stock','sale','inventory'].includes(action)) {
@@ -177,15 +182,20 @@ function createNight() {
       if (pending() && latest.items.some(i=>i.menuId===dish.id && (unavailable(dish) || i.qty>dish.stock))) {
         finish(latest,'cancelled','재료 소진');
       }
-    } else if (action==='depart' && shop.phase==='extended') {
+    } else if (action==='depart' && shop.phase==='extended' && !pending()) {
       departure=minutes(input.at);
     } else if (action==='hours' && shop.phase==='extended' && !pending()) {
       if (base+input.until<departure || offset()===input.until) return;
       setHours(input.until);
     } else if (action==='extend' || action==='accept') {
       if ((action==='accept' || input.orderId || shop.phase==='extended') && !pending()) return;
-      const until=typeof input.until==='string' ? minutes(input.until)-base : input.until ?? midnight-base;
+      const until=typeof input.until==='string' ? minutes(input.until)-base :
+        input.until ?? (action==='accept' ? offset() : midnight-base);
       if (until<offset() || (until===offset() && action==='extend') || base+until<departure) return;
+      if (pending()) {
+        if (base+until<minutes(latest.eta)) return;
+        latest.extended=until>offset();
+      }
       if (until>offset()) setHours(until);
       if (pending()) finish(latest,'confirmed');
     } else if (action==='decline') {
@@ -203,7 +213,7 @@ function createNight() {
         shop.lastOrder=shopById.get(shop.id).lastOrder;
         shop.closes=clock(minutes(shop.lastOrder)+30);
       }
-      for (const order of orders) if (order.shopId===shop.id && !order.refunded) {
+      for (const order of orders) if (order.shopId===shop.id && !order.refunded && !order.arrived) {
         finish(order,'cancelled',sold?'재료 소진':'오늘 마감');
       }
     } else return;
@@ -213,25 +223,28 @@ function createNight() {
     if (input && (!isGuest || guestCan(input.action))) change(input);
     const {phase}=shop;
     const extended=phase==='extended' || phase==='soldout';
-    const main=shopHours(shop,departure,shop.state!=='closed');
+    const main=shopHours(shop,departure,active());
     const nearby=Object.fromEntries(shops.slice(1,3).map(s=>[s.id,shopHours(s,departure,s.state!=='closed')]));
     const member=isGuest?'guest':role;
     const menu=shop.menu.map(d=>({id:d.id,name:d.name,price:priceOf(d),regularPrice:d.price,
       salePct:d.salePct,soldOut:unavailable(d),stock:d.stock}));
     const until=offset();
-    const times=slots.map(t=>({until:t,at:clock(base+t),past:base+t<departure}));
+    const times=slots.map(t=>({until:t,at:clock(base+t),past:base+t<(pending() ? minutes(orders[0].eta) : departure)}));
     const last=minutes(shop.lastOrder)-shop.walkMin;
     const starts=[...new Set([start,departure,last,last+1])].sort((a,b)=>a-b).map(clock);
     const confirmed=orders.filter(o=>o.shopId===shop.id && o.status==='confirmed');
+    const extensions=confirmed.filter(o=>o.extended);
     const receipts=structuredClone(orders);
     let keptTotal=0;
     for (const order of receipts) {
+      if (order.arrived) continue;
       if (!order.refunded) Object.assign(order,refund(order,shops.find(s=>s.id===order.shopId)));
       else if (order.shopId===shop.id) keptTotal+=order.keptAmount;
     }
     return {round,phase,revision,role:member,name:names[member] || '',menu,order:currentOrder(orders[0]),
-      now:clock(departure),shops:shops.map(publicShop),shopId:shop.id,ownerShopId:shop.id,orders:receipts,
-      refundPolicy,refundFooter,keptTotal,
+      now:clock(departure),shops:shops.map(s=>publicShop(s,departure)),shopId:shop.id,ownerShopId:shop.id,orders:receipts,
+      refundPolicy,refundFooter,keptTotal,extendedCount:extensions.length,
+      extensionTotal:extensions.reduce((sum,o)=>sum+o.total,0),
       until,times,starts,ticket,confirmed:confirmed.length,confirmedTotal:confirmed.reduce((sum,o)=>sum+o.total,0),
       canOrder:canOrder(),start:clock(departure),extended,nearby,...main};
   };

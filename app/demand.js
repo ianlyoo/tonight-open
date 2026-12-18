@@ -348,7 +348,7 @@ const demand = (() => {
     if (!inputs || !chosen) return;
     const preorders = s.confirmed + Number(s.order?.status === 'sent');
     const salePct = Math.max(0,...s.menu.filter(d=>!d.soldOut).map(d=>d.salePct));
-    const {pct,factors} = compareHours(s,chosen,time ? Math.max(60,s.until) : 60,preorders,salePct);
+    const {pct,factors} = compareHours(s,chosen,time && time.until>s.until ? Math.max(60,s.until) : 60,preorders,salePct);
     reading(get('nudge'),chosen.at+'까지 열면 추가 주문 확률 '+pct+'%');
     reading(get('dailyPct'),pct+'%');
     reading(get('dailyUntil'),chosen.at+'까지');

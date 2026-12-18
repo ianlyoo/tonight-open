@@ -555,3 +555,60 @@ test('the receipt keeps the chosen party size on both screens and defaults to tw
     assert(!validInput({round:1,phase:'regular',action:'preorder',partySize,items:dinner}));
   }
 });
+
+test('arriving by closing keeps the hours unless the owner explicitly extends',()=>{
+  for (const shopId of ['bamsal','gyeoul','bamgyeol','gureum','cheotdal']) {
+    const {send,view}=setup();
+    const shop=view(false).shops.find(s=>s.id===shopId);
+    const s=send('preorder',{shopId,items:[{id:shop.menu[0].id,qty:1}]},true);
+    assert.equal(s.listed,true);
+    const orderId=s.orders[0].id;
+    const kept=send('accept',{orderId});
+    assert.equal(kept.cutoff,shop.lastOrder);
+    assert.equal(kept.confirmedTotal,s.order.total);
+    assert.deepEqual([kept.extendedCount,kept.extensionTotal],[0,0]);
+    if (s.until<180) {
+      const again=send('preorder',{shopId,items:[{id:shop.menu[0].id,qty:1}]},true);
+      const later=send('accept',{orderId:again.orders[0].id,until:180});
+      assert.deepEqual([later.confirmed,later.extendedCount,later.extensionTotal],[2,1,s.order.total]);
+    }
+  }
+});
+test('collected orders stay paid, have no refund quote and never restock',()=>{
+  for (const end of ['withdraw','soldout']) {
+    const {send,view}=setup();
+    const first=send('preorder',{shopId:'bamsal',items:[{id:'bread',qty:1}]},true);
+    const orderId=first.orders[0].id;
+    assert.deepEqual(send('arrive',{orderId},true),first);
+    const accepted=send('accept',{orderId});
+    assert.equal(accepted.orders[0].keptAmount,770);
+    const done=send('arrive',{orderId},true);
+    assert.equal(done.orders[0].arrived,true);
+    for (const key of ['refundPct','refundAmount','keptAmount']) assert(!Object.hasOwn(done.orders[0],key));
+    assert.deepEqual(send('cancel',{orderId},true),done);
+    assert.deepEqual(send('arrive',{orderId},true),done);
+    send(end);
+    assert.equal(view(false).confirmedTotal,2560);
+    assert.equal(view(false).menu[1].stock,accepted.menu[1].stock);
+  }
+});
+test('another store retains the departure, rejecting a too-early cutoff and honoring exact arrival',()=>{
+  const {send}=setup();
+  send('extend');
+  const running=send('depart',{at:'23:52'},true);
+  for (const shop of running.shops) {
+    assert.equal(shop.listed,shop.state!=='closed');
+    const mins=t=>Number(t.slice(0,2))*60+Number(t.slice(3))+(t<'12:00'?1440:0);
+    assert.equal(shop.listed,mins(shop.arrival)<=mins(shop.lastOrder));
+  }
+  const exact=send('preorder',{shopId:'bamsal',items:[{id:'bread',qty:1}]},true);
+  assert.deepEqual([exact.start,exact.orders[0].eta],['23:52','00:00']);
+  const orderId=exact.orders[0].id;
+  assert.equal(send('accept',{orderId}).confirmedTotal,2560);
+  const cancelled=send('cancel',{orderId},true);
+  assert.deepEqual([cancelled.confirmedTotal,cancelled.keptTotal],[0,1790]);
+  send('depart',{at:'23:53'},true);
+  const late=send('preorder',{shopId:'bamsal',items:[{id:'bread',qty:1}]},true);
+  assert.equal(send('accept',{orderId:late.orders[0].id}).order.status,'sent');
+  assert.equal(send('accept',{orderId:late.orders[0].id,until:150}).extensionTotal,2560);
+});

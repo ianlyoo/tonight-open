@@ -420,27 +420,32 @@ const endings = {
   soldout:['재료가 다 떨어졌어요','오늘 주문은 끝났어요','재료 소진']
 };
 const hours = [...byId('closingTimes').querySelectorAll('button')];
-let chosen;
+let chosen, decision;
 function choose(s,until) {
   const pending = s.order?.status === 'sent';
-  const deciding = pending || (s.phase === 'regular' && s.canOrder);
-  const keep = s.until === s.times.at(-1).until;
-  chosen = s.times.find(t=>t.until === until);
-  if (deciding && (!chosen || chosen.until <= s.until)) {
-    chosen = keep ? s.times.at(-1) : s.times.find(t=>t.until >= (s.until <= 60 ? 120 : s.until+30));
+  const deciding = pending || (s.phase === 'regular' && s.canOrder && !s.order);
+  const current = s.times.find(t=>t.until===s.until) || {until:s.until,at:s.cutoff};
+  const canKeep = pending && s.inTime;
+  const available = t=>!t.past && (!deciding || t.until>s.until || (canKeep && t===current));
+  const slots = canKeep && !s.times.includes(current) ? [current,...s.times] : s.times;
+  const request = pending ? s.orders[0].id : null;
+  if (request!==decision && canKeep) until=s.until;
+  decision=request;
+  chosen = deciding ? slots.find(t=>t.until===until && available(t)) ||
+    slots.find(t=>t.until>=(s.until<=60 ? 120 : s.until+30) && available(t)) : current;
+  byId('closingTimes').hidden = !!endings[s.phase] || (!deciding && s.phase!=='extended') ||
+    (pending && current===s.times.at(-1));
+  for (const b of hours) {
+    const time = slots.find(t=>t.until===Number(b.dataset.until));
+    b.hidden = !time;
+    b.setAttribute('aria-pressed',!!time && time===chosen);
+    b.disabled = !time || !available(time);
   }
-  if (!deciding) chosen = s.times.find(t=>t.until === s.until);
-  byId('closingTimes').hidden = !!endings[s.phase] || (keep && (pending || s.phase === 'regular'));
-  hours.forEach((b,i) => {
-    const time = s.times[i];
-    b.setAttribute('aria-pressed',time === chosen);
-    b.disabled = time.past || (deciding && time.until <= s.until);
-  });
   if (deciding) {
     reading(document.querySelector('[data-action=extend] span'),
-      keep ? '주문 수락' : chosen.at+(pending ? '까지 열고 수락' : '까지 열기'));
+      chosen===current ? '주문 수락' : chosen.at+(pending ? '까지 열고 수락' : '까지 열기'));
   }
-  demand.update(s,deciding && !keep ? chosen : null);
+  demand.update(s,deciding && chosen.until>60 ? chosen : null);
   return deciding;
 }
 const groupFor = order => order?.refunded ? 'closed' : order?.status || 'requested';
@@ -519,14 +524,17 @@ function renderOwner(s) {
   byId('shopClock').dateTime = s.now;
   reading(byId('shopClock'),'시연 '+s.now);
   const fee = Math.round(s.confirmedTotal*.05);
-  reading(byId('revenue'),won(s.confirmedTotal));
+  reading(byId('revenue'),won(s.confirmedTotal+s.keptTotal));
+  byId('extendedRow').hidden = !s.extendedCount;
+  reading(byId('extendedOrders'),'그중 연장 '+s.extendedCount+'건');
+  reading(byId('extendedGross'),won(s.extensionTotal));
   reading(byId('gross'),won(s.confirmedTotal));
   byId('keptRow').hidden = !s.keptTotal;
   reading(byId('kept'),'+'+won(s.keptTotal));
   reading(byId('fee'),(fee ? '−' : '')+won(fee));
   reading(byId('settlement'),won(s.confirmedTotal-fee+s.keptTotal));
   reading(byId('net'),byId('settlement').textContent);
-  reading(byId('paidCount'),'확정 '+s.confirmed+'건');
+  reading(byId('paidCount'),s.keptTotal ? '노쇼 보호 포함' : '연장 '+s.extendedCount+'건');
   reading(byId('orderCount'),(s.confirmed+Number(pending))+'건');
   reading(byId('orderTotal'),won(s.confirmedTotal+(pending ? order.total : 0)));
   reading(byId('statusLabel'),end ? '영업 상태' : '주문 마감');
@@ -536,10 +544,10 @@ function renderOwner(s) {
   const receipt = s.orders[0];
   feeNotes.hidden = false;
   byId('saleFee').hidden = !s.orders.some(o=>o.shopId===s.shopId && !o.refunded && o.discount>0);
-  reading(byId('orderHeading'),order?.status === 'confirmed' ? '주문 확정' :
+  reading(byId('orderHeading'),receipt?.arrived ? '수령 완료' : order?.status === 'confirmed' ? '주문 확정' :
     order?.status === 'cancelled' ? '주문 취소' : '선결제 완료');
   reading(byId('amount'),order ? won(order.total) : '');
-  byId('noShow').hidden = order?.status!=='confirmed';
+  byId('noShow').hidden = order?.status!=='confirmed' || !!receipt?.arrived;
   byId('orderSize').hidden = byId('amount').hidden = !!receipt?.refunded;
   byId('orderLead').hidden = byId('orderInfo').hidden = !receipt;
   const memo = receipt ? [...receipt.requests,receipt.memo].filter(Boolean).join(' · ') : '';
@@ -605,7 +613,7 @@ function render(s) {
   byId('app').hidden = false;
   byId('guest').inert = !current;
   if (fresh) {
-    chosen = null;
+    chosen = decision = null;
     viewingResult = false;
     for (const button of connections.querySelectorAll('[data-active]')) {
       delete button.dataset.active;
@@ -663,7 +671,7 @@ function command(button) {
   const input = {action,round:state.round,phase:state.phase};
   if (['extend','decline','hours'].includes(action)) input.ticket = state.ticket;
   if (action === 'extend') {
-    input.until = chosen.until;
+    if (chosen.until!==state.until) input.until = chosen.until;
     if (state.orders?.[0]?.status === 'requested') {
       input.action = 'accept';
       input.orderId = state.orders[0].id;

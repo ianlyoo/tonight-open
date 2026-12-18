@@ -179,7 +179,7 @@
         </header>
         <div class="totals">
           <button type="button" class="metric income" id="settle" aria-controls="settleSheet" aria-haspopup="dialog">
-            <span>오늘 연장 매출</span>
+            <span>선주문 매출</span>
             <strong id="revenue"></strong>
             <span id="paidCount"></span>
           </button>
@@ -232,6 +232,7 @@
         </section>
         <div class="controls">
           <div id="closingTimes" role="group" aria-label="주문 마감 시각">
+            <button type="button" data-action="hours" data-until="60" hidden>23:00</button>
             <button type="button" data-action="hours" data-until="90">23:30</button>
             <button type="button" data-action="hours" data-until="120">00:00</button>
             <button type="button" data-action="hours" data-until="150">00:30</button>
@@ -521,8 +522,9 @@
 </dialog>
 <dialog id="settleSheet" aria-labelledby="settleTitle">
   <header><h2 id="settleTitle">정산 미리보기 <small>(예시)</small></h2><button type="button" class="quiet" id="closeSettle">닫기</button></header>
-  <div class="entry">오늘 연장 매출<strong id="gross"></strong></div>
-  <div id="keptRow" class="entry" hidden>손님 취소 정산<strong id="kept"></strong></div>
+  <div class="entry">오늘 확정 매출<strong id="gross"></strong></div>
+  <div class="entry" id="extendedRow" hidden><span id="extendedOrders"></span><strong id="extendedGross"></strong></div>
+  <div id="keptRow" class="entry" hidden>노쇼 보호<strong id="kept"></strong></div>
   <div class="entry"><span>수수료 5% <small class="finePrint">예시</small></span><strong id="fee"></strong></div>
   <div class="entry"><span>예상 정산액 <small class="finePrint">추정</small></span><strong id="settlement"></strong></div>
   <p class="finePrint">시연용 · 실제 결제 없음</p>
