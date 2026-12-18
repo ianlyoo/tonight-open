@@ -398,12 +398,58 @@ test('a guest can request any shop, with the same itemized receipt and status on
     assert.equal(confirmed.orders[0].status,'confirmed');
     assert.deepEqual(confirmed.menu.map(d=>d.stock),shop.menu.map(d=>d.stock-1));
     assert.deepEqual(confirmed.shops.filter(s=>s.id!==shop.id),s.shops.filter(o=>o.id!==shop.id));
-    assert.equal(send('cancel',{orderId},true).orders[0].status,'confirmed');
     assert.deepEqual(view(true).orders,confirmed.orders);
+    const cancelled=send('cancel',{orderId},true);
+    assert.equal(cancelled.orders[0].status,'cancelled');
+    assert.equal(cancelled.orders[0].refundPct,70);
+    assert.deepEqual(cancelled.menu.map(d=>d.stock),shop.menu.map(d=>d.stock));
     assert.equal(confirmed.shops.find(s=>s.id===shop.id).closes,'01:30');
   }
   assert.equal(view(false).orders.length,shops.length);
   assert.equal(send('reset').orders.length,0);
+});
+for (const [at,pct,refund,kept] of [['22:55',70,17080,7320],['23:52',30,7320,17080],['23:53',0,0,24400]]) {
+  test('guest cancellation at '+at+' uses the quoted refund once',()=>{
+    const {send,view}=setup();
+    const orderId=send('preorder',{items:dinner},true).orders[0].id;
+    send('extend');
+    const quote=send('depart',{at},true);
+    assert.deepEqual(quote.refundPolicy.map(r=>r.pct),[100,70,30,0]);
+    assert.equal(quote.keptTotal,0);
+    const settled=send('cancel',{orderId},true);
+    for (const {orders:[o]} of [quote,settled,view(false)]) {
+      assert.deepEqual([o.refundPct,o.refundAmount,o.keptAmount],[pct,refund,kept]);
+    }
+    assert.equal(settled.orders[0].refunded,true);
+    assert.equal(settled.keptTotal,kept);
+    assert.equal(settled.confirmedTotal,0);
+    assert.deepEqual(send('cancel',{orderId},true),settled);
+    assert.equal(send('withdraw').keptTotal,kept);
+  });
+}
+test('refund updates with the chosen last order and rounds the discounted amount to tens',()=>{
+  const {send}=setup();
+  send('sale',{id:'pork',salePct:27});
+  send('preorder',{items:dinner},true);
+  send('extend');
+  const late=send('depart',{at:'23:53'},true);
+  assert.equal(late.orders[0].refundPct,0);
+  const longer=send('hours',{until:150});
+  assert.equal(longer.orders[0].refundAmount,16200);
+  assert.equal(longer.orders[0].refundPct,70);
+  assert.equal(send('depart',{at:'00:22'},true).orders[0].refundPct,30);
+});
+test('shop decisions and cancellation before acceptance always refund in full',()=>{
+  for (const action of ['decline','withdraw','soldout','stock','inventory','cancel']) {
+    const {send}=setup();
+    const orderId=send('preorder',{items:dinner},true).orders[0].id;
+    if (['withdraw','soldout'].includes(action)) {
+      send('extend');
+      send('depart',{at:'23:53'},true);
+    }
+    const {orders:[o],keptTotal}=send(action,{orderId,id:'pork',soldOut:true,stock:0},action==='cancel');
+    assert.deepEqual([o.refunded,o.refundPct,o.refundAmount,o.keptAmount,keptTotal],[true,100,24400,0,0]);
+  }
 });
 test('cancellation, decline and unavailable stock refund only the matching request',()=>{
   const {view,send}=setup();

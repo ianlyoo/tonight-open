@@ -8,6 +8,13 @@ const minutes = at => {
 };
 const slots = [90,120,150,180];
 const names = {guest:'손님', owner:'달틈면옥 사장님'};
+const refundPolicy = [
+  {label:'사장님 수락 전',text:'전액 환불',pct:100},
+  {label:'주문 마감 30분 전까지',text:'70% 환불',pct:70},
+  {label:'주문 마감 30분 이내',text:'30% 환불',pct:30},
+  {label:'마감 뒤 도착 · 노쇼',text:'환불 없음',pct:0}
+];
+const refundFooter = '가게 사정으로 취소되면 언제나 전액 환불 · 예시 정책';
 const reasons = ['재료 소진','오늘 마감','대기 과다'];
 const shopById = new Map(catalog.map(shop=>[shop.id,shop]));
 const dishIds = new Set(catalog.flatMap(shop=>shop.menu.map(d=>d.id)));
@@ -78,7 +85,23 @@ function createNight() {
   const pending = () => orders[0]?.status==='requested';
   const offset = () => minutes(shop.lastOrder)-base;
   const canOrder = () => active() && offset()<slots.at(-1) && !pending();
-  function finish(order,status,reason=null) {
+  function refund(order,store,shopCancelled=false) {
+    const left=minutes(store.lastOrder)-departure;
+    const tier=shopCancelled || order.status==='requested' ? 0 :
+      order.etaMin>left ? 3 : left>=30 ? 1 : 2;
+    const refundPct=refundPolicy[tier].pct;
+    const refundAmount=refundPct===100 ? order.total : Math.round(order.total*refundPct/1000)*10;
+    return {refundPct,refundAmount,keptAmount:order.total-refundAmount};
+  }
+  function finish(order,status,reason=null,store=shop) {
+    const confirmed=order.status==='confirmed';
+    if (status!=='confirmed') {
+      Object.assign(order,refund(order,store,reason!=='손님 취소'));
+      if (confirmed) for (const item of order.items) {
+        const dish=store.menu.find(d=>d.id===item.menuId);
+        dish.stock=Math.min(99,dish.stock+item.qty);
+      }
+    }
     order.status=status;
     order.decidedAt=new Date().toISOString();
     order.declineReason=reason;
@@ -125,7 +148,7 @@ function createNight() {
     if (input.ticket!==undefined && input.ticket!==ticket) return;
     if (input.shopId && action!=='preorder' && input.shopId!==shop.id) return;
     const latest=orders[0];
-    if (input.orderId && latest?.id!==input.orderId) return;
+    if (input.orderId && action!=='cancel' && latest?.id!==input.orderId) return;
     if (action==='signup' && !role) {
       role=input.role;
     } else if (!role) {
@@ -139,8 +162,10 @@ function createNight() {
       round++;
     } else if (action==='preorder') {
       if (!place(input)) return;
-    } else if (action==='cancel' && pending()) {
-      finish(latest,'cancelled');
+    } else if (action==='cancel') {
+      const order=orders.find(o=>o.id===input.orderId);
+      if (!order || order.refunded) return;
+      finish(order,'cancelled','손님 취소',shops.find(s=>s.id===order.shopId));
     } else if (!active()) {
       return;
     } else if (['stock','sale','inventory'].includes(action)) {
@@ -179,10 +204,6 @@ function createNight() {
         shop.closes=clock(minutes(shop.lastOrder)+30);
       }
       for (const order of orders) if (order.shopId===shop.id && !order.refunded) {
-        if (order.status==='confirmed') for (const item of order.items) {
-          const dish=shop.menu.find(d=>d.id===item.menuId);
-          dish.stock=Math.min(99,dish.stock+item.qty);
-        }
         finish(order,'cancelled',sold?'재료 소진':'오늘 마감');
       }
     } else return;
@@ -202,8 +223,15 @@ function createNight() {
     const last=minutes(shop.lastOrder)-shop.walkMin;
     const starts=[...new Set([start,departure,last,last+1])].sort((a,b)=>a-b).map(clock);
     const confirmed=orders.filter(o=>o.shopId===shop.id && o.status==='confirmed');
+    const receipts=structuredClone(orders);
+    let keptTotal=0;
+    for (const order of receipts) {
+      if (!order.refunded) Object.assign(order,refund(order,shops.find(s=>s.id===order.shopId)));
+      else if (order.shopId===shop.id) keptTotal+=order.keptAmount;
+    }
     return {round,phase,revision,role:member,name:names[member] || '',menu,order:currentOrder(orders[0]),
-      now:clock(departure),shops:shops.map(publicShop),shopId:shop.id,ownerShopId:shop.id,orders:structuredClone(orders),
+      now:clock(departure),shops:shops.map(publicShop),shopId:shop.id,ownerShopId:shop.id,orders:receipts,
+      refundPolicy,refundFooter,keptTotal,
       until,times,starts,ticket,confirmed:confirmed.length,confirmedTotal:confirmed.reduce((sum,o)=>sum+o.total,0),
       canOrder:canOrder(),start:clock(departure),extended,nearby,...main};
   };
