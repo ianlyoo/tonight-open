@@ -544,17 +544,21 @@ function createGuestMap(send) {
     return row;
   }
   const dining = byId('dining'), requests = byId('requests'), memo = byId('memo');
-  const option = () => dining.querySelector('[aria-pressed=true]');
+  const partyOptions = byId('partySize');
+  const option = group => group.querySelector('[aria-pressed=true]');
   const requested = () => [...requests.querySelectorAll('[aria-pressed=true]')].map(chip=>chip.textContent);
-  for (const button of dining.children) button.onclick = () => {
-    for (const item of dining.children) item.setAttribute('aria-pressed',item===button);
-  };
+  for (const group of [dining,partyOptions]) {
+    const choices=group.querySelectorAll('button');
+    for (const choice of choices) choice.onclick=()=>{
+      for (const item of choices) item.setAttribute('aria-pressed',item===choice);
+    };
+  }
   for (const chip of requests.children) chip.onclick = () => {
     chip.setAttribute('aria-pressed',chip.getAttribute('aria-pressed')!=='true');
   };
   function drawBill() {
     const {total,subtotal} = basket();
-    byId('paySummary').textContent = [option().textContent,...requested(),memo.value.trim()].filter(Boolean).join(' · ');
+    byId('paySummary').textContent = [option(dining).textContent,option(partyOptions).textContent,...requested(),memo.value.trim()].filter(Boolean).join(' · ');
     const bill = byId('bill');
     bill.replaceChildren(billLine('주문 금액',won(subtotal)));
     if (subtotal>total) bill.append(billLine('타임세일 할인','−'+won(subtotal-total)));
@@ -569,6 +573,7 @@ function createGuestMap(send) {
     cart.clear();
     memo.value = '';
     dining.firstElementChild.click();
+    partyOptions.querySelector('[data-party="2"]').click();
     for (const chip of requests.children) chip.setAttribute('aria-pressed','false');
     byId('cartNotice').hidden = true;
     pane = 'menu';
@@ -586,7 +591,8 @@ function createGuestMap(send) {
   async function pay(button) {
     if (paying) return;
     const input = {action:'preorder',shopId:selected,items:basket().items,
-      mode:option().dataset.modeChoice,requests:requested(),memo:memo.value.trim(),pay:button.dataset.pay};
+      partySize:Number(option(partyOptions).dataset.party),mode:option(dining).dataset.modeChoice,
+      requests:requested(),memo:memo.value.trim(),pay:button.dataset.pay};
     const before = latestOrder()?.id;
     paying = true;
     byId('paySheet').setAttribute('aria-busy','true');
@@ -627,8 +633,9 @@ function createGuestMap(send) {
     byId('orderNumber').textContent = '#'+order.id;
     const count = order.items.reduce((a,i)=>a+i.qty,0);
     byId('orderNote').textContent = order.items[0].name+(count>1 ? ' 외 '+(count-1)+'개' : '')+' · '+won(order.total);
+    const mode = order.mode==='takeout' ? '포장' : '매장 식사';
     byId('orderDetails').replaceChildren(...order.items.map(i=>billLine(i.name+' × '+i.qty,won(i.price*i.qty))),
-      billLine(order.mode === 'takeout' ? '포장' : '매장 식사',payments[order.pay]+' · 시연'));
+      billLine(mode+' · '+party(order.partySize),payments[order.pay]+' · 시연'));
     if (order.requests.length || order.memo) byId('orderDetails').append(element('p','orderComment',[...order.requests,order.memo].filter(Boolean).join(' · ')));
     byId('refund').textContent = closed ? (order.declineReason || '주문 취소')+' · '+won(order.total)+' 환불 완료' :
       waiting ? '미연장 시 자동 환불 · 시연용 모의 결제' : '';
@@ -748,6 +755,8 @@ function createGuestMap(send) {
     }
     if (pane === 'list' && !desktop.matches) byId('inArea').hidden=true;
     byId('start').textContent = model.start;
+    byId('sceneTime').dateTime = model.now;
+    byId('sceneTime').textContent = model.now;
     drawResults();
     const s = shop();
     const route = routes[s.id]?.path || '';
