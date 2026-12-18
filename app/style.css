@@ -1050,6 +1050,8 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
   #closingTimes{margin:0}
   #owner #payments{min-height:44px}
   #owner .metric{min-height:44px}
+  #owner .likelihood .meter{width:44px;height:44px;stroke-width:5}
+  #owner #dailyPct{font-size:.8125rem}
   #owner .totals{gap:8px}
   #owner{padding-block:10px}
   #owner #orderMemo,#owner #previous{min-height:44px;margin-top:8px}
@@ -1076,7 +1078,6 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
   #toolbar #pair{flex:none}
   #owner .segment button{min-height:44px}
   #owner .metric{padding-block:4px;gap:1px;line-height:16px}
-  #owner .likelihood .meter{width:34px;height:34px}
   #owner #ordersPanel{gap:8px}
   #owner #items{margin-top:4px;padding-top:2px}
   #owner #orderInfo{margin-top:0}
