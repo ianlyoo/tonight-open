@@ -346,17 +346,16 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 #qrStatus{font-size:.875rem}
 #qrStatus:empty{display:none}
 
-/* 같은 메뉴판에서 손님은 수량을 고르고 사장님은 판매 상태를 바꾼다. */
+/* 사장님 메뉴 관리 */
 #menuSheet>div{padding:20px var(--inset) calc(24px + var(--bottom))}
 #menuSheet h2{display:flex;align-items:center;gap:8px;font-size:1.5rem;line-height:32px;letter-spacing:-.04em}
 #menuSheet h2 span{background:var(--sky);border-radius:6px;padding:4px 8px;font-size:.8125rem;color:var(--copy);letter-spacing:-.02em;font-weight:620;line-height:16px}
 #closeMenu{margin-right:-8px}
 #closeMenu svg{width:24px;height:24px}
-#menuHint,#checkout p{color:var(--quiet);font-size:.875rem;line-height:22px}
+#menuHint{color:var(--quiet);font-size:.875rem;line-height:22px}
 .menuLabels{display:flex;align-items:center;gap:12px;color:var(--copy)}
 .menuLabels span+span{width:56px;text-align:center;font-size:.8125rem;font-weight:650}
 #menuHint span:first-child{margin-right:auto}
-[data-view=guest] .menuLabels span+span{display:none}
 #dishes{margin-top:16px}
 .dish{
   display:flex;gap:12px;align-items:center;min-height:92px;border-top:1px solid var(--line);
@@ -367,15 +366,6 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 .dishInfo p{display:flex;white-space:nowrap;align-items:center;gap:6px;font-size:.9375rem;line-height:20px;margin-top:4px}
 .dishInfo s{color:var(--quiet);font-size:.8125rem}
 [data-sale=true] .dishInfo p span{font-weight:740;color:var(--brand)}
-.discount{display:inline-block;padding:1px 6px;border-radius:6px;background:var(--tint);color:var(--brand);font-size:.75rem;line-height:18px;font-weight:710}
-[data-view=guest] [data-sale=true] .dishInfo{display:flex;flex-direction:column;align-items:start;gap:2px}
-.discount{order:-1}
-[data-view=guest] [data-sale=true] .dishInfo p{margin:0}
-.quantity{display:flex;align-items:center;gap:0;box-shadow:inset 0 0 0 1px var(--heavy);border-radius:14px}
-.quantity button{width:44px}
-.quantity [data-step="1"]{color:var(--brand)}
-.quantity button:disabled{opacity:.42;color:var(--quiet)}
-.quantity output{text-align:center;min-width:22px;font-size:1.0625rem;font-weight:710}
 .switch{position:relative;width:56px;flex:none}
 .switch::before{position:absolute;content:"";left:8px;background:var(--paper);width:22px;height:22px;border-radius:50%;box-shadow:0 1px 3px var(--shadow)}
 .switch::after{content:"";width:48px;height:30px;border-radius:20px;background:var(--heavy)}
@@ -383,12 +373,9 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 .stock[aria-checked=true]::after{background:var(--ink)}
 .switch[aria-checked=true]::before{transform:translateX(18px)}
 .switch:disabled{opacity:.6}
-.out{display:block;background:var(--sky);color:var(--quiet);padding:6px 14px;font-size:.9375rem;font-weight:630;border-radius:10px}
 [data-sold-out=true] .food{filter:grayscale(1);opacity:.55}
 [data-sold-out=true] .dishInfo h3,[data-sold-out=true] .dishInfo p{color:var(--quiet)}
 #stockNotice{color:var(--brand);background:var(--tint);border-radius:12px;padding:12px;font-size:.875rem;line-height:22px;margin-top:8px}
-#checkout{padding-top:16px}
-#checkout p{margin-bottom:12px;letter-spacing:-.03em}
 @media(hover:hover){
   #payments:hover{color:var(--brand)}
   .primary:enabled:hover{background:var(--pressed)}
@@ -453,7 +440,7 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
   #owner{--space:14px}
   #verdict{font-size:1.3125rem;line-height:28px}
   #departures{gap:8px}
-  #departures button,#hours,.directions,#stop,#items,#orderNote,#menuHint,#checkout p,#payments{font-size:.8125rem}
+  #departures button,#hours,.directions,#stop,#items,#orderNote,#menuHint,#payments{font-size:.8125rem}
   #amount,.metric>strong{font-size:1.25rem}
   .metric{padding-inline:5px;align-items:center}
   .cutoff .sign{display:none}
@@ -629,7 +616,7 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
   #menuManager,#connections{padding:14px 16px}
 }
 @media(max-width:389px){
-  #menuManager .food,#connections [data-service] svg:first-child{display:none}
+  #menuManager .food{display:none}
   #connections button{font-size:.875rem;gap:6px}
 }
 @media(min-width:1024px){
@@ -736,8 +723,9 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 #menuManager #stockNotice{display:none}
 #menuManager .dish{min-height:72px}
 #menuManager .dishInfo p{margin-top:0}
-#connections .serviceMark,#connections .payMarks{width:54px;height:24px;display:flex;align-items:center;gap:3px;stroke:none;flex:none}
+#connections .serviceMark,#connections .payMarks{width:70px;height:24px;display:flex;align-items:center;gap:4px;stroke:none;flex:none}
 #connections .payMarks svg.payMark{height:24px;width:24px;stroke:none;margin:0}
+#connections .payMarks svg.payMark:last-child{width:42px;height:20px;padding:3px;border-radius:6px;background:#fee500}
 #connections [data-service]>svg:last-child{width:16px}
 #connections [data-service]{gap:7px;font-size:.875rem}
 #invite #qr.compactQR{width:min(156px,24dvh)}
@@ -773,7 +761,6 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
   .orderDesk{gap:8px}
 }
 @media(max-width:389px){
-  #connections [data-service] svg.serviceMark{display:block}
   #connections [data-service]{font-size:.8125rem}
   #connections [data-service]>svg:last-child{display:none}
 }

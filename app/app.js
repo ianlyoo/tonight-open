@@ -143,6 +143,7 @@ function drawQR(value) {
   byId('qrStatus').textContent = '';
 }
 const connections = byId('connections');
+connections.querySelector('.payMarks').append(byId('mark-kakao').content.cloneNode(true));
 const tryLink = byId('tryLink');
 function showQR(value,title,hint,demo) {
   byId('qrTitle').textContent = title;
@@ -215,8 +216,7 @@ byId('closeStock').onclick = () => stockSheet.close();
 byId('closeSettle').onclick = () => byId('settleSheet').close();
 byId('settleStrip').onclick = byId('settle').onclick = () => byId('settleSheet').showModal();
 
-// 메뉴 가격과 판매 여부는 두 화면이 함께 쓰고, 보내기 전 수량은 이 화면에만 둔다.
-const cart = new Map();
+// 대시보드와 메뉴판에서 같은 판매 상태를 편집한다.
 const rows = new Map();
 function addDish(dish) {
   const row = byId('dish').content.firstElementChild.cloneNode(true);
@@ -235,82 +235,46 @@ function addDish(dish) {
     toggle.setAttribute('aria-label',dish.name+' '+(toggle.dataset.action === 'sale' ? '타임세일' : '품절'));
     toggle.onclick = () => sync(toggle);
   }
-  for (const control of row.querySelectorAll('[data-step]')) {
-    const step = Number(control.dataset.step);
-    control.setAttribute('aria-label',dish.name+(step < 0 ? ' 빼기' : ' 담기'));
-    control.onclick = () => {
-      cart.set(dish.id,(cart.get(dish.id) || 0)+step);
-      byId('stockNotice').hidden = true;
-      showMenu();
-    };
-  }
   byId('dishes').append(row);
   rows.set(dish.id,row);
   return row;
 }
 function showMenu() {
-  const editing = !menu.open || menu.dataset.view === 'owner';
   const menuRows = byId('menuRows');
   if (!menu.open && menuRows.parentNode !== byId('menuManager')) byId('menuManager').append(menuRows);
   byId('menuName').textContent = state.store;
   const active = ['regular','extended'].includes(state.phase);
   const notice = byId('stockNotice');
-  byId('checkout').hidden = editing;
-  byId('menuHint').firstElementChild.textContent = editing ? '타임세일 20% 할인' : '시연용 · 실제 결제 없음';
-  if (editing) {
-    const pending = state.order?.status === 'sent';
-    notice.hidden = active && !pending && state.order?.status !== 'confirmed';
-    notice.textContent = !active ? '오늘 주문은 끝났어요.' : pending ?
-      '주문 메뉴 품절 시 자동 취소' : '확정된 주문은 유지돼요';
-  } else if (state.menu.some(dish => dish.soldOut && cart.get(dish.id))) {
-    cart.clear();
-    notice.hidden = false;
-    notice.textContent = '품절된 메뉴가 있어요. 다시 골라 주세요.';
-  }
-  let total = 0;
+  const pending = state.order?.status === 'sent';
+  notice.hidden = active && !pending && state.order?.status !== 'confirmed';
+  notice.textContent = !active ? '오늘 주문은 끝났어요.' : pending ?
+    '주문 메뉴 품절 시 자동 취소' : '확정된 주문은 유지돼요';
   for (const dish of state.menu) {
     const row = rows.get(dish.id) || addDish(dish);
-    const qty = cart.get(dish.id) || 0;
-    total += dish.price * qty;
     const remaining = row.querySelector('.stockCount');
-    remaining.hidden = !editing;
     remaining.disabled = !active || !!sending;
     remaining.textContent = '남은 '+dish.stock+'접시';
     remaining.setAttribute('aria-label',dish.name+' 재고 조절 · '+dish.stock+'접시');
     row.dataset.soldOut = dish.soldOut;
-    row.querySelector('.quantity').hidden = editing || dish.soldOut;
-    row.querySelector('.out').hidden = editing || !dish.soldOut;
-    row.querySelector('output').textContent = qty;
-    row.querySelector('[data-step="-1"]').disabled = !!sending || qty === 0;
-    row.querySelector('[data-step="1"]').disabled = !!sending || qty >= dish.stock;
-    const discounted = dish.sale && (editing || !dish.soldOut);
     row.dataset.sale = dish.sale;
-    row.querySelector('.discount').hidden = !discounted || editing;
     const original = row.querySelector('s');
-    original.hidden = !discounted;
-    original.textContent = discounted ? won(dish.regularPrice) : '';
-    row.querySelector('.dishInfo p span').textContent = won(discounted ? dish.price : dish.regularPrice);
+    original.hidden = !dish.sale;
+    original.textContent = dish.sale ? won(dish.regularPrice) : '';
+    row.querySelector('.dishInfo p span').textContent = won(dish.price);
     for (const toggle of row.querySelectorAll('.switch')) {
-      toggle.hidden = !editing;
       toggle.disabled = !active || !!sending;
       toggle.setAttribute('aria-checked',toggle.dataset.action === 'sale' ? dish.sale : dish.soldOut);
     }
   }
-  byId('sendOrder').textContent = '선주문 보내기 · '+won(total);
-  setDisabled(byId('sendOrder'),!total || !!sending || editing);
 }
-function openMenu(view) {
-  menu.dataset.view = view;
-  cart.clear();
-  byId('stockNotice').hidden = true;
-  byId('checkout').before(byId('menuRows'));
+byId('board').onclick = () => {
+  menu.firstElementChild.append(byId('menuRows'));
   menu.showModal();
   showMenu();
-}
+};
 menu.onclose = () => {
   if (state?.role && !byId('owner').hidden) showMenu();
 };
-byId('board').onclick = () => openMenu('owner');
 
 const endings = {
   declined:['오늘은 밤 11시에 주문을 마쳐요','예정대로 닫아요','주문 마감'],
@@ -461,7 +425,6 @@ function render(s) {
   if (state?.shopId !== s.shopId) {
     chosen = null;
     stockSheet.close();
-    cart.clear();
     rows.clear();
     byId('dishes').replaceChildren();
     menu.close();
@@ -519,7 +482,7 @@ function updateButtons() {
 function command(button) {
   const {action,at,role,id} = button.dataset;
   const input = {action,round:state.round,phase:state.phase};
-  if (['preorder','extend','decline','hours'].includes(action)) input.ticket = state.ticket;
+  if (['extend','decline','hours'].includes(action)) input.ticket = state.ticket;
   if (action === 'extend') {
     input.until = chosen.until;
     if (state.orders?.[0]?.status === 'requested') {
@@ -544,9 +507,6 @@ function command(button) {
     input.id = id;
     const key = action === 'stock' ? 'soldOut' : 'sale';
     input[key] = !state.menu.find(item=>item.id === id)[key];
-  }
-  if (action === 'preorder') {
-    input.items = state.menu.filter(item=>cart.get(item.id)).map(item=>({id:item.id,qty:cart.get(item.id),unit:item.price}));
   }
   return input;
 }
@@ -577,10 +537,6 @@ async function sync(button,request) {
     changed = !!body.dataset.connection || state?.revision !== next.revision || state?.invite !== next.invite || state?.paired !== next.paired;
     if (changed) render(next);
     if (button === byId('saveStock')) stockSheet.close();
-    if (button === byId('sendOrder') && menu.open && cart.size && next.order?.status !== 'sent') {
-      byId('stockNotice').hidden = false;
-      byId('stockNotice').textContent = '가격이 바뀌었어요. 금액을 확인해 주세요.';
-    }
     return next;
   } catch (error) {
     if (ctrl.signal.aborted && ctrl.signal.reason !== 'timeout') return;

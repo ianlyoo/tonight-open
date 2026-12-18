@@ -268,7 +268,7 @@
 <path d="M53.4885 70.8477C53.4885 80.9821 45.2752 89.1955 35.1407 89.1955C25.0063 89.1955 16.793 80.9821 16.793 70.8477C16.793 60.7132 25.0063 52.5 35.1407 52.5C45.2752 52.5 53.4885 60.7132 53.4885 70.8477ZM38.2129 62.23V71.4543L31.8041 62.23H26.5152V79.4733H32.0685V70.2488L38.4774 79.4733H43.7663V62.23H38.2129Z" fill="black"/>
 </svg>
 
-              <svg class="payMark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="16" fill="#fee500"/><text x="16" y="20" text-anchor="middle" font-weight="880" font-size="14" fill="#191919">pay</text></svg></b>
+              </b>
               <span>N pay · 카카오페이 정산</span><small>시연</small>
               <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#chevron"/></svg>
             </button>
@@ -337,7 +337,7 @@
     <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/></svg>출처
   </button>
 </dialog>
-<dialog id="menuSheet" aria-labelledby="menuTitle">
+<dialog id="menuSheet" data-view="owner" aria-labelledby="menuTitle">
   <div>
     <header>
       <h2 id="menuTitle"><b id="menuName">달틈면옥</b> <span>예시 메뉴</span></h2>
@@ -347,15 +347,11 @@
     </header>
     <div id="menuRows">
     <p id="menuHint" class="menuLabels">
-      <span>시연용 · 실제 결제 없음</span>
+      <span>타임세일 20% 할인</span>
       <span>타임세일</span><span>품절</span>
     </p>
     <div id="dishes"></div>
     <p id="stockNotice" role="status" hidden></p>
-    </div>
-    <div id="checkout">
-      <p>수락하면 주문 확정 · 마감하면 자동 취소</p>
-      <button type="button" id="sendOrder" class="action primary" data-action="preorder" disabled>선주문 보내기 · 0원</button>
     </div>
   </div>
 </dialog>
@@ -364,18 +360,11 @@
     <svg class="icon food" viewBox="0 0 48 48" aria-hidden="true"><use/></svg>
     <div class="dishInfo">
       <h3></h3>
-      <span class="discount" hidden>타임세일 -20%</span>
       <p><s hidden></s><span></span></p>
-      <button type="button" class="stockCount" aria-haspopup="dialog" aria-controls="stockSheet" hidden></button>
+      <button type="button" class="stockCount" aria-haspopup="dialog" aria-controls="stockSheet"></button>
     </div>
-    <div class="quantity">
-      <button type="button" data-step="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
-      <output>0</output>
-      <button type="button" data-step="1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
-    </div>
-    <span class="out" hidden>품절</span>
-    <button type="button" class="switch sale" data-action="sale" role="switch" hidden></button>
-    <button type="button" class="switch stock" data-action="stock" role="switch" hidden></button>
+    <button type="button" class="switch sale" data-action="sale" role="switch"></button>
+    <button type="button" class="switch stock" data-action="stock" role="switch"></button>
   </div>
 </template>
 <dialog id="historySheet" aria-labelledby="historyTitle">
