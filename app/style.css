@@ -1212,6 +1212,7 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
   #owner:has(#demandPanel:not([hidden])) .segment{margin-bottom:8px}
   #topics [data-topic]{flex:1;padding:0 4px;font-size:.8125rem}
   #demandPanel #gapCard{height:278px}
+  #demandPanel #hourCard{height:264px}
 }
 @media(min-width:1024px){
   #topics{gap:10px}

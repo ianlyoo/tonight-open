@@ -390,14 +390,15 @@ const demand = (() => {
     observer.observe(get(id));
     chart(id,(node,w,h)=>{
       const step = w/series.length;
-      const base = h-(id==='gapLines' ? 38 : 26);
+      // 두 선의 값은 점 위와 아래에 한 줄씩, 시각은 맨 아래에 둔다.
+      const base = h-48;
       const peak = Math.max(...series.flatMap(d=>d.values));
       const x = i=>step*(i+.5);
-      const y = v=>base-(base-24)*v/peak;
+      const y = v=>base-(base-30)*v/peak;
       const target = series.findIndex(d=>d.focus);
-      for (const fraction of [0,.5,1]) {
+      for (const fraction of [.5,1]) {
         const pos = y(peak*fraction);
-        svg(node,'path',{d:'M0 '+pos+'H'+w,stroke:'var(--line)','stroke-dasharray':fraction?'3 4':'none'});
+        svg(node,'path',{d:'M0 '+pos+'H'+w,stroke:'var(--line)','stroke-dasharray':'3 4'});
       }
       if (id==='gapLines') {
         const [a,b] = series[target].values;
@@ -416,16 +417,14 @@ const demand = (() => {
       return series.map(({title,values,focus,thin,detail},i)=>{
         const group = point(node,{x:step*i,y:0,width:step,height:h},detail);
         const show = focus || id==='gapLines' || i===0;
-        const close = Math.abs(y(values[0])-y(values[1]))<22;
         values.forEach((v,lane)=>{
           if (v==null) return;
           const cls = lane ? 'contrast' : 'highlight';
           svg(group,'circle',{cx:x(i),cy:y(v),r:focus?5:4,class:'bar marker '+cls+(thin?' thinLine':'')});
           if (show && (!lane || values[0]!==values[1])) {
-            const side = values[0]!==values[1] && (close || (lane===1 && y(v)+20>base)) ? (lane ? 14 : -14) : 0;
             const large = focus && id==='gapLines';
-            const offset = lane && !side ? (large ? 27 : 19) : (side ? -18 : -10);
-            label(group,x(i)+side,y(v)+offset,v,'value '+cls+(large?' major':''));
+            const offset = lane ? (large ? 31 : 21) : -12;
+            label(group,x(i),y(v)+offset,v,'value '+cls+(large?' major':''));
           }
         });
         label(group,x(i),h-6,title,focus?'focus':'time');
