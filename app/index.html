@@ -155,6 +155,9 @@
     </aside>
 
     <section id="owner" aria-label="사장님 화면" hidden>
+      <button id="ownerHome" type="button" aria-label="홈">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+      </button>
       <div class="segment" id="ownerTabs" role="tablist" aria-label="사장님 메뉴">
         <button type="button" role="tab" id="ordersTab" aria-selected="true" aria-controls="ordersPanel">주문</button>
         <button type="button" role="tab" id="demandTab" aria-selected="false" aria-controls="demandPanel" tabindex="-1">수요 대시보드</button>
@@ -348,10 +351,6 @@
   </div>
 </main>
 <dialog id="moreSheet" aria-label="더보기">
-  <button type="button" id="other">
-    <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#shop"/></svg>
-    <span></span>
-  </button>
   <button type="button" id="restart" data-action="reset">
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 6"/></svg>다시 보기
   </button>

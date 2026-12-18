@@ -22,7 +22,7 @@ function enableAudio() {
   audio ??= new AudioContext();
   if (audio.state==='suspended') audio.resume();
 }
-for (const entry of document.querySelectorAll('[data-role=owner],#pair,#toOwner,#other')) {
+for (const entry of document.querySelectorAll('[data-role=owner],#pair,#toOwner')) {
   entry.addEventListener('click',enableAudio);
 }
 function ring() {
@@ -76,9 +76,6 @@ function workspace() {
   byId(owner ? 'toolbar' : 'mapMore').append(byId('more'));
   byId('chime').hidden = byId('board').hidden = !owner;
   if (owner && !menu.open) showMenu();
-  byId('other').hidden = !!guest;
-  byId('other').querySelector('span').textContent = owner ? '손님 화면 보기' : '사장님 화면 보기';
-  byId('other').querySelector('use').setAttribute('href',owner ? '#person' : '#shop');
   byId('restart').hidden = !!guest;
   const solo = !guest && !state.paired && !body.dataset.connection;
   const status = state.order?.status;
@@ -95,7 +92,15 @@ function preview(event) {
   if (viewingResult) guestMap.latest();
   byId('more').focus({preventScroll:true});
 }
-byId('toGuest').onclick = byId('toOwner').onclick = byId('other').onclick = preview;
+byId('toGuest').onclick = byId('toOwner').onclick = preview;
+const guestStart = document.querySelector('[data-role=guest]');
+document.querySelector('[data-role=owner]').hidden = !!guest;
+for (const home of document.querySelectorAll('#ownerHome,#guestHome')) home.onclick = () => {
+  current = null;
+  viewingResult = false;
+  render(state);
+  guestStart.focus({preventScroll:true});
+};
 byId('more').onclick = () => more.showModal();
 byId('source').onclick = () => {
   more.close();
@@ -534,15 +539,15 @@ function render(s) {
     menu.close();
   }
   const fresh = s.round !== state?.round || s.invite !== state?.invite;
+  if (fresh || !state?.role) current = s.role;
   state = s;
   delete body.dataset.connection;
   byId('connection').hidden = true;
-  byId('signup').hidden = !!s.role;
+  byId('signup').hidden = !!current;
   byId('app').hidden = false;
-  byId('guest').inert = !s.role;
+  byId('guest').inert = !current;
   if (fresh) {
     chosen = null;
-    current = s.role;
     viewingResult = false;
     for (const button of connections.querySelectorAll('[data-active]')) {
       delete button.dataset.active;
@@ -553,11 +558,11 @@ function render(s) {
     demand.reset();
     for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   }
-  if (!s.role) {
+  if (!current) {
     body.dataset.mode = 'welcome';
     byId('owner').hidden = true;
     byId('guest').hidden = false;
-    guestMap.render(s,true);
+    guestMap.render({...s,role:null,orders:[]},true);
     return;
   }
   body.dataset.phase = s.phase;
@@ -664,7 +669,13 @@ async function sync(button,request) {
   }
 }
 
-for (const button of buttons) button.onclick = () => sync(button);
+for (const button of buttons) button.onclick = () => {
+  if (button.dataset.action !== 'signup' || !state.role) return sync(button);
+  current = button.dataset.role;
+  if (current === 'owner') demand.reset();
+  render(state);
+  byId('more').focus({preventScroll:true});
+};
 const reasons = byId('reasonSheet');
 byId('closeReason').onclick = () => reasons.close();
 byId('orderMemo').onclick = () => byId('noteSheet').showModal();
