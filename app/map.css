@@ -218,6 +218,8 @@
 #requests button{min-height:44px;padding:0 12px;border-radius:24px;border:1px solid var(--line);font-size:.875rem;font-weight:580;color:var(--copy)}
 #requests [aria-pressed=true]{border-color:var(--lamp);color:var(--brand);background:var(--tint);font-weight:700}
 #memo{font-size:16px;scroll-margin-block:16px;width:100%;border-radius:12px;background:#f7f6f4;padding:0 12px}
+#memo:focus-visible{outline:2px solid var(--outline);outline-offset:-2px}
+#memo::placeholder{color:var(--copy);opacity:1}
 #orderDetails{font-size:.875rem;background:#f8f7f4;border-radius:12px;padding:12px}
 #orderDetails .billLine{font-size:.875rem;line-height:24px}
 .orderComment{overflow-wrap:anywhere;color:var(--copy);margin-top:4px}
@@ -434,8 +436,10 @@ body[data-connection=loading]::before{
   .mealActions{margin-top:4px}
   .mealActions>button,.stepper{height:34px;min-height:34px;width:86px;font-size:.875rem}
   .stepper button{min-height:32px;width:32px}
-  #guest.hasMenu #hours{display:none}
   #guest .meal .sale{font-size:.6875rem;padding:1px 4px;line-height:16px}
+}
+@media(max-width:359px), (max-height:740px){
+  #guest.hasMenu #hours{display:none}
 }
 @media(max-height:620px) and (max-width:1023px){
   #guest.hasMenu #shopCard{gap:3px}
@@ -552,7 +556,7 @@ body[data-connection=loading]::before{
 /* 외부 결제 연결 없이 주문을 확인한다. */
 #buy{
   --accent:#0064ff;--on-accent:white;--ink:#191f28;--copy:#4e5968;--quiet:#6b7684;--heavy:#d1d6db;
-  --brand:#0064ff;--tint:#edf5ff;--lamp:var(--accent);--line:#e5e8eb;--sky:#f2f4f6;--outline:var(--brand);
+  --brand:#0064ff;--tint:#edf5ff;--lamp:var(--brand);--line:#e5e8eb;--sky:#f2f4f6;--outline:var(--brand);
   width:min(410px,calc(100% - 32px));margin:auto;padding:20px 24px 16px;border-radius:24px;
   background:white;color:var(--ink);box-shadow:0 12px 44px #11182722;overscroll-behavior:contain
 }
@@ -583,7 +587,7 @@ body[data-connection=loading]::before{
   height:52px;gap:6px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);
   font-size:.9375rem;color:var(--copy);font-weight:620
 }
-.method[aria-pressed=true]{color:var(--brand);box-shadow:inset 0 0 0 2px var(--accent);background:var(--tint);font-weight:740}
+.method[aria-pressed=true]{color:var(--brand);box-shadow:inset 0 0 0 2px var(--brand);background:var(--tint);font-weight:740}
 .method .payMark{width:21px;height:20px;stroke:none}
 .method[data-pay=card] .payMark{stroke:currentColor;width:18px}
 .method[data-pay=npay] .payMark{width:60px}
@@ -635,7 +639,7 @@ body[data-connection=loading]::before{
   #guest #tray{box-shadow:0 -2px 14px #36250814,0 100dvh 0 100dvh white}
 }
 [data-mode=guest] dialog{
-  opacity:0;transform:translateY(16px) scale(.985);
+  opacity:0;transform:translateY(var(--sheet-shift,16px)) scale(.985);
   transition:transform 600ms var(--ease),opacity 520ms var(--ease),display 600ms allow-discrete,overlay 600ms allow-discrete
 }
 [data-mode=guest] dialog::backdrop{
@@ -645,8 +649,17 @@ body[data-connection=loading]::before{
 [data-mode=guest] dialog[open]::backdrop{opacity:1}
 [data-mode=guest] dialog:not([open]),[data-mode=guest] dialog:not([open])::backdrop{pointer-events:none}
 @starting-style{
-  [data-mode=guest] dialog[open]{opacity:0;transform:translateY(16px) scale(.985)}
+  [data-mode=guest] dialog[open]{opacity:0;transform:translateY(var(--sheet-shift,16px)) scale(.985)}
   [data-mode=guest] dialog[open]::backdrop{opacity:0}
+}
+@media(max-width:1023px){
+  [data-mode=guest] #moreSheet{margin:calc(84px + var(--top)) 16px auto auto;transform-origin:top right}
+}
+@media(max-width:1023px) and (prefers-reduced-motion:no-preference){
+  [data-mode=guest] #moreSheet{--sheet-shift:-4px}
+  [data-mode=guest] #moreSheet,[data-mode=guest] #moreSheet::backdrop{
+    transition-duration:180ms;transition-timing-function:var(--ease)
+  }
 }
 @media(prefers-reduced-motion:no-preference){
   #guest #tracker li,#guest #tracker li::before,#guest #tracker li::after{transition:color 540ms var(--ease),background-color 540ms var(--ease)}
@@ -775,6 +788,12 @@ html:has([data-mode=guest]),[data-mode=guest]{overscroll-behavior:none}
   #guest.hasMenu .meal{padding-block:4px}
   #guest.hasMenu #basket{margin-top:2px}
   #guest.hasMenu #cartBar{flex:none}
+  @container (height <= 820px){
+    #guest.hasReceipt #shopCard{gap:4px}
+    #guest.hasReceipt #tray{padding-bottom:12px}
+  }
+  #guest.hasReceipt:has(#orderDetails:not([hidden])) #filters,
+  #guest.hasReceipt:has(#orderDetails:not([hidden])) #canvas .zoom{display:none}
   @container (height <= 740px){
     #guest.hasMenu #mapHead{display:none}
     #guest.hasMenu #tray{max-height:47%}
@@ -784,6 +803,16 @@ html:has([data-mode=guest]),[data-mode=guest]{overscroll-behavior:none}
     #guest[data-pane=map] #finder{margin-bottom:0}
     #guest[data-pane=map] #suggestions{max-height:max(52px,calc(50cqh - 92px))}
     #guest[data-pane=map] .zoom{display:none}
+  }
+}
+@media(min-width:360px) and (max-width:1023px){
+  @container (height >= 800px){
+    #guest.hasMenu:not(.fromSearch) #tray{
+      --menu-cap:min(47%,calc(50% - 80px));max-height:max(336px,var(--menu-cap))
+    }
+    #guest.hasMenu:not(.fromSearch) #tray:has(#cartBar:not([hidden])){
+      max-height:max(400px,var(--menu-cap));padding-bottom:8px
+    }
   }
 }
 @media(max-width:370px){

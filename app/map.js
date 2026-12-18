@@ -640,7 +640,7 @@ function createGuestMap(send) {
     const before=projection, tracked=[];
     let cx=camera?.cx ?? midX-u*k, cy=camera?.cy ?? midY-v*k;
     const box=(x1,y1,x2,y2)=>({x1,y1,x2,y2});
-    const occupied=[];
+    const occupied=preview ? [box(0,0,w,byId('demoNotice').getBoundingClientRect().bottom-rect.top)] : [];
     for (const control of root.querySelectorAll('.mapTools,.attr,.floating,.wideLegend,#guestHome,#sceneClock')) {
       if (!control.offsetWidth) continue;
       const r=control.getBoundingClientRect();
