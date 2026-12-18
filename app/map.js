@@ -160,8 +160,7 @@ function createGuestMap(send) {
     toastTimer = setTimeout(()=>node.hidden = true,3500);
   }
   const simplify = value => value.toLowerCase().replace(/[\s·]/g,'');
-  function results() {
-    const query = simplify(search.value);
+  function results(query='') {
     return model.shops.filter(s=>{
       if (timeFilter.value && (s.state==='closed' || minutes(s.lastOrder)<minutes(timeFilter.value))) return false;
       if (filter === '타임세일' && !s.sale) return false;
@@ -171,7 +170,58 @@ function createGuestMap(send) {
       return [s.name,s.category,...s.menu.map(m=>m.name)].some(name=>simplify(name).includes(query));
     }).sort(sorting[sort.value]);
   }
+  const suggestions=byId('suggestions');
+  let hits=[], cursor=-1, chosen, group=[], dishQuery;
+  function dismissSearch() {
+    suggestions.hidden=true;
+    suggestions.inert=true;
+    search.setAttribute('aria-expanded','false');
+    search.removeAttribute('aria-activedescendant');
+    cursor=-1;
+  }
+  function searchButtons() {
+    byId('clearQuery').hidden=!search.value;
+    byId('myOrder').hidden=!latestOrder() || !!search.value;
+    byId('find').hidden=!!search.value || !byId('myOrder').hidden;
+  }
+  function chooseHit(s) {
+    if (!s) return;
+    dismissSearch();
+    chosen=s.id;
+    group=hits.map(place=>place.id);
+    dishQuery=simplify(search.value);
+    search.value=s.name;
+    select(s.id);
+  }
+  function autocomplete() {
+    searchButtons();
+    const query=simplify(search.value);
+    if (!query) return dismissSearch();
+    hits=results(query);
+    cursor=-1;
+    search.removeAttribute('aria-activedescendant');
+    const rows=hits.slice(0,6).map(s=>{
+      const row=button('suggestion','',()=>chooseHit(s));
+      row.id='match-'+s.id;
+      row.dataset.match=s.id;
+      row.dataset.state=s.state;
+      row.tabIndex=-1;
+      row.setAttribute('role','option');
+      row.setAttribute('aria-selected','false');
+      const dish=s.menu.find(m=>simplify(m.name).includes(query));
+      const time=s.lastOrder+(s.state==='extended'?' 연장':s.state==='closed'?' 마감':'까지');
+      row.append(element('b','',s.name),element('span','',dish?.name || s.category),element('time','',time));
+      return row;
+    });
+    suggestions.replaceChildren(...(rows.length ? rows : [element('p','','일치하는 가게가 없어요')]));
+    suggestions.scrollTop=0;
+    suggestions.inert=false;
+    suggestions.hidden=false;
+    search.setAttribute('aria-expanded','true');
+  }
   function resetFilter() {
+    dismissSearch();
+    chosen=null;
     search.value = '';
     filter = '전체';
     timeFilter.value='';
@@ -187,8 +237,8 @@ function createGuestMap(send) {
     const chip = button('filter',category,()=>{
       filter = category;
       center();
-      chip.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduced.matches?'instant':'smooth'});
-      applyFilter(pane === 'list');
+      filters.scrollTo({left:chip.offsetLeft-(filters.clientWidth-chip.offsetWidth)/2,behavior:reduced.matches?'instant':'smooth'});
+      applyFilter();
     });
     if (category === '연장 오픈') chip.prepend(icon('sign','sign',128));
     if (category==='찜') chip.prepend(icon('heart','heartIcon'));
@@ -199,28 +249,66 @@ function createGuestMap(send) {
   });
   timeFilter.onchange=()=>{
     center();
-    applyFilter(pane==='list');
+    applyFilter();
   };
   sort.onchange = () => {
     sort.dataset.size = sort.value === 'late' ? 'long' : 'short';
     applyFilter(true);
     tray.scrollTop=0;
   };
-  search.oninput = () => {center();applyFilter(true);};
-  search.onkeydown = e => {
-    if (e.key === 'Enter' && !e.isComposing) {search.blur(); applyFilter(true);}
+  // 입력 중에는 후보만 바꾼다. 지도를 옮기는 시점은 가게를 선택한 뒤다.
+  search.onfocus=()=>{
+    if (!desktop.matches && pane==='list') applyFilter();
+    fitSearch();
   };
-  byId('find').onclick = () => applyFilter(true);
-  byId('clearQuery').onclick = () => { search.value = ''; center(); applyFilter(); search.focus(); };
+  search.onblur=fitSearch;
+  search.oninput=autocomplete;
+  search.onkeydown=e=>{
+    if (e.isComposing) return;
+    if (e.key==='Escape') {
+      e.preventDefault();
+      dismissSearch();
+      search.blur();
+    } else if (e.key==='Enter') {
+      e.preventDefault();
+      if (suggestions.hidden) autocomplete();
+      if (!suggestions.hidden) chooseHit(hits[Math.max(0,cursor)]);
+    } else if (e.key==='ArrowDown' || e.key==='ArrowUp') {
+      if (suggestions.hidden || !hits.length) return;
+      e.preventDefault();
+      const rows=[...suggestions.children];
+      cursor=(cursor+(e.key==='ArrowDown' ? 1 : cursor<0 ? 0 : -1)+rows.length)%rows.length;
+      rows.forEach((row,i)=>row.setAttribute('aria-selected',i===cursor));
+      const row=rows[cursor];
+      search.setAttribute('aria-activedescendant',row.id);
+      suggestions.scrollTop=row.offsetTop-(suggestions.clientHeight-row.offsetHeight)/2;
+    }
+  };
+  byId('find').onclick=()=>search.focus({preventScroll:true});
+  byId('clearQuery').onclick=()=>{
+    search.value='';
+    dismissSearch();
+    searchButtons();
+    search.focus({preventScroll:true});
+  };
+  let closingSearch=false;
+  function outsideSearch(e) {
+    if (e.type==='pointerdown') closingSearch=!suggestions.hidden && canvas.contains(e.target);
+    if (!suggestions.hidden && !e.target.closest('#finder,#suggestions')) dismissSearch();
+  }
+  document.addEventListener('pointerdown',outsideSearch,true);
+  document.addEventListener('focusin',outsideSearch);
   byId('clearFilters').onclick = () => {resetFilter(); center(); applyFilter();};
   byId('showList').onclick = () => applyFilter(true);
   byId('viewMap').onclick = byId('hideShop').onclick = () => applyFilter();
   function openShop(id,order) {
+    dismissSearch();
     search.blur();
+    if (chosen!==id) chosen=null;
     if (!showingShop()) browseCamera=projection;
     camera=liveCamera();
     byId('inArea').hidden=true;
-    if (selected!==id || order) resetCart();
+    if (selected!==id || order) {resetCart();byId('shopCard').scrollTop=0;}
     selected = id;
     orderId = order?.id;
     byId('orderDetails').hidden = true;
@@ -268,6 +356,7 @@ function createGuestMap(send) {
     const row = button('shopRow','',()=>select(s.id));
     row.dataset.place = s.id;
     row.dataset.state = s.state;
+    if (s.id===chosen) row.setAttribute('aria-current','true');
     const name = element('span','rowTitle');
     name.append(element('b','',s.name),element('span','',s.category));
     const status = element('span','rowFacts');
@@ -301,9 +390,7 @@ function createGuestMap(send) {
   }
   function drawResults() {
     matches = results();
-    byId('clearQuery').hidden = !search.value;
-    byId('myOrder').hidden = !latestOrder() || !!search.value;
-    byId('find').hidden = !!search.value || !byId('myOrder').hidden;
+    searchButtons();
     slideChoice(filters,filters.querySelector('[data-category="'+filter+'"]'));
     byId('timeLabel').textContent=timeFilter.value ? timeFilter.value+' 이후' : '몇 시까지';
     byId('timeChip').classList.toggle('selected',!!timeFilter.value);
@@ -380,9 +467,9 @@ function createGuestMap(send) {
     rowKey=key;
     if (previewId && !visible.has(previewId)) {previewId=null;drawPins();}
     byId('results').textContent = '현재 지도 내 '+shops.length+'곳';
+    byId('listCount').textContent='('+shops.length+'곳)';
     byId('noMatches').hidden=!!shops.length;
-    byId('emptyTitle').textContent = filter==='찜' && !saved.size ? '아직 찜한 가게가 없어요' :
-      search.value ? '검색 결과가 없어요' : '이 근처에는 가게가 없어요';
+    byId('emptyTitle').textContent = filter==='찜' && !saved.size ? '아직 찜한 가게가 없어요' : '이 근처에는 가게가 없어요';
     byId('showList').hidden = !shops.length || pane!=='map';
     const list=byId('shopRows');
     const old=new Map([...list.children].map(row=>[row.firstElementChild.dataset.place,row.offsetTop]));
@@ -465,13 +552,13 @@ function createGuestMap(send) {
     root.style.setProperty('--covered',h-bottom+'px');
     const short=height<248 && !browsing && !wide;
     const smallMap=height<310 && !wide;
-    const side=!browsing && (height<310 || project(shop())[1]>=project(origin)[1]);
+    const side=!browsing && (height<368 || project(shop())[1]>=project(origin)[1]);
     root.classList.toggle('sidePin',side);
     root.classList.toggle('smallMap',smallMap || side);
     const headspace=pinTime.hidden ? 84 : side ? 32 : 128;
     const start=project(origin);
     const target=project(browsing ? hero : shop());
-    const filtered=browsing && (filter!=='전체' || timeFilter.value || simplify(search.value)) && matches.length;
+    const filtered=browsing && (filter!=='전체' || timeFilter.value) && matches.length;
     const points=filtered ? matches.map(project) : [start,target];
     const xs=points.map(p=>p[0]), ys=points.map(p=>p[1]);
     const left=Math.min(...xs), right=Math.max(...xs), high=Math.min(...ys), low=Math.max(...ys);
@@ -593,6 +680,15 @@ function createGuestMap(send) {
     }
     if (label) occupied.push(label.r);
     occupied.push(box(ox-12,oy-12,ox+12,oy+12));
+    // 다른 간판이 도보 경로의 꺾이는 곳에 올라오지 않게 한다.
+    if (root.classList.contains('hasRoute')) {
+      let last;
+      for (const [u,v] of routes[selected].points) {
+        const x=cx+u*k, y=cy+v*k;
+        if (last) occupied.push(box(Math.min(last.x,x)-4,Math.min(last.y,y)-4,Math.max(last.x,x)+4,Math.max(last.y,y)+4));
+        last={x,y};
+      }
+    }
     const streets=[];
     for (const l of labels) {
       if (l.node===from) continue;
@@ -618,7 +714,7 @@ function createGuestMap(send) {
         written.push({name,x,y});
       }
     }
-    const stationsFirst=browsing && !previewId && k>.54;
+    const stationsFirst=browsing && !filtered && !previewId && k>.54;
     if (stationsFirst) streets.filter(s=>s.l.station).forEach(showLabel);
     const visible=new Set();
     const priority=s=>s.id===highlighted ? 4 : s.id==='daltteum' ? 3 : s.state==='extended' ? 2 : 1;
@@ -723,7 +819,7 @@ function createGuestMap(send) {
     fingers.delete(e.pointerId);
     anchor();
   };
-  canvas.onclick = e => {if (!moved && !e.target.closest('button') && !paying) pane==='pay' ? back() : applyFilter();};
+  canvas.onclick = e => {if (!closingSearch && !moved && !e.target.closest('button') && !paying) pane==='pay' ? back() : applyFilter();};
   const grip = byId('grip');
   let gripStart;
   grip.onpointerdown = e => {gripStart=e.clientY; grip.setPointerCapture(e.pointerId);};
@@ -828,7 +924,12 @@ function createGuestMap(send) {
   }
   function drawBasket() {
     const list=byId('meals');
-    const rows=shop().menu.map(mealRow);
+    const menu=[...shop().menu];
+    if (selected===chosen) {
+      const priority=m=>Number(simplify(m.name).includes(dishQuery));
+      menu.sort((a,b)=>priority(b)-priority(a));
+    }
+    const rows=menu.map(mealRow);
     const old=[...list.children];
     list.replaceChildren(...rows);
     rows.forEach((row,i)=>{
@@ -857,6 +958,18 @@ function createGuestMap(send) {
   requestsTitle.onclick=()=>expandRequests(requestBody.inert);
   // 화면 키보드가 차지한 부분은 결제창에서 제외한다.
   const viewport=window.visualViewport;
+  function fitSearch() {
+    const app=byId('app');
+    if (document.activeElement!==search || desktop.matches || !viewport) {
+      app.style.removeProperty('--search-height');
+      app.style.removeProperty('--search-top');
+      return;
+    }
+    app.style.setProperty('--search-height',viewport.height+'px');
+    app.style.setProperty('--search-top',viewport.offsetTop+'px');
+  }
+  viewport?.addEventListener('resize',fitSearch);
+  viewport?.addEventListener('scroll',fitSearch);
   function fitInput() {
     if (document.activeElement!==memo || !viewport) {
       buy.style.removeProperty('--visible-height');
@@ -1145,6 +1258,29 @@ function createGuestMap(send) {
       {duration:800,easing:'cubic-bezier(.45,0,.15,1)'});
     drawing.onfinish=()=>walkLine.removeAttribute('mask');
   }
+  // 검색으로 고른 가게는 같은 목록 안에서 그 행만 펼친다.
+  const browse=byId('browse'), card=byId('shopCard'), shopRows=byId('shopRows');
+  function arrangeCard() {
+    const expanded=showingShop() && chosen===selected && !receipt();
+    const row=card.closest('.placeRow');
+    root.classList.toggle('fromSearch',expanded);
+    browse.hidden=showingShop() && !expanded;
+    card.hidden=!showingShop();
+    if (!expanded) {
+      if (row) byId('cartBar').before(card);
+      return;
+    }
+    if (row?.firstElementChild.dataset.place===chosen) return;
+    const entries=group.map(id=>storeRow(model.shops.find(s=>s.id===id)));
+    const current=entries[group.indexOf(chosen)];
+    current.classList.add('expanded');
+    current.setAttribute('aria-current','true');
+    current.append(card);
+    shopRows.replaceChildren(...entries);
+    const panel=desktop.matches ? tray : browse;
+    panel.scrollTop=current.offsetTop;
+    move(current,[{opacity:.35},{opacity:1}]);
+  }
   function redraw() {
     if (!model) return;
     const previous = root.dataset.pane;
@@ -1152,13 +1288,13 @@ function createGuestMap(send) {
     root.classList.toggle('hasReceipt',pane==='card' && !!receipt());
     const buying = pane === 'pay';
     canvas.inert = !desktop.matches && pane==='list';
-    byId('browse').hidden = showingShop();
-    byId('shopCard').hidden = !showingShop();
     if (!buying && buy.open) buy.close();
     if (!buying && !receipt() && cancelSheet.open) cancelSheet.close();
 
     grip.setAttribute('aria-label',buying ? '뒤로' : pane === 'list' ? '지도 보기' : '목록 펼치기');
-    if (previous !== pane) {
+    if (previous !== pane && previous!=='pay' && pane!=='pay') {
+      card.scrollTop=0;
+      browse.scrollTop=0;
       byId('mapToast').hidden=true;
       tray.scrollTop=0;
     }
@@ -1176,6 +1312,7 @@ function createGuestMap(send) {
       body.classList.remove('guiding');
       root.classList.remove('hasMenu');
     }
+    arrangeCard();
     if (buying) {
       byId('buyType').textContent = s.name;
       drawBill();
