@@ -400,7 +400,13 @@ body[data-connection=loading]::before{
 #cartBar{margin-top:8px}
 #preferences{margin-top:8px;color:var(--copy)}
 #requestsTitle{cursor:pointer;font-size:.9375rem;font-weight:600;line-height:44px;touch-action:manipulation}
-#preferences[open]{margin-bottom:10px}
+#requestsTitle{justify-content:space-between;width:100%}
+#requestsTitle svg{width:18px;height:18px;rotate:90deg}
+#requestsTitle[aria-expanded=true] svg{rotate:-90deg}
+#requestBody{display:grid;grid-template-rows:0fr;opacity:0}
+#requestBody:not([inert]){grid-template-rows:1fr;opacity:1}
+.requestContent{overflow:hidden;min-height:0}
+#memo{margin-bottom:10px}
 @media(max-width:369px), (max-height:740px){
   .meal{gap:8px;padding-block:8px}
   .mealInfo h3{font-size:1rem;line-height:22px}
@@ -617,8 +623,12 @@ body[data-connection=loading]::before{
   #guest #tracker li,#guest #tracker li::before,#guest #tracker li::after{transition:color 540ms var(--ease),background-color 540ms var(--ease)}
   #guest #canvas{transition:opacity 540ms var(--ease)}
   #guest .pinLabel{transition:color 560ms var(--ease),background-color 560ms var(--ease)}
-  #preferences[open] :is(#requests,#memo){animation:requestEntry 540ms var(--ease)}
-  @keyframes requestEntry{from{opacity:0;translate:0 -6px}}
+  #requestBody{transition:grid-template-rows 520ms var(--ease),opacity 500ms var(--ease)}
+  #requestsTitle svg,#receiptSummary svg{transition:rotate 500ms var(--ease),transform 500ms var(--ease)}
+  [data-mode=guest] #guest :is(.filter,.segment button,.heart,.addDish,.direct,#timeChip,#guide,#viewMap,#showList,.stepper button,#cartBar),
+  #guest #finder,#guest .selection,#guest .shopRow{
+    transition:background-color 520ms var(--ease),box-shadow 520ms var(--ease),color 480ms var(--ease),scale 80ms var(--ease)
+  }
 }
 @media(prefers-reduced-motion:reduce){
   [data-mode=guest] dialog,[data-mode=guest] dialog::backdrop{transition:opacity 100ms linear;transform:none}

@@ -229,15 +229,19 @@
         <button data-party="4" aria-pressed="false">4명</button>
         <button data-party="6" aria-pressed="false">6명+</button>
       </div>
-      <details id="preferences">
-        <summary id="requestsTitle">요청 사항</summary>
-        <div id="requests">
-          <button aria-pressed="false">덜 맵게</button>
-          <button aria-pressed="false">면 따로</button>
-          <button aria-pressed="false">일회용품 X</button>
+      <div id="preferences">
+        <button id="requestsTitle" aria-expanded="false" aria-controls="requestBody">요청 사항<svg aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron"/></svg></button>
+        <div id="requestBody" inert>
+          <div class="requestContent">
+            <div id="requests">
+              <button aria-pressed="false">덜 맵게</button>
+              <button aria-pressed="false">면 따로</button>
+              <button aria-pressed="false">일회용품 X</button>
+            </div>
+            <input id="memo" autocomplete="off" aria-label="요청 사항 직접 입력" placeholder="직접 입력 (선택)" maxlength="40">
+          </div>
         </div>
-        <input id="memo" autocomplete="off" aria-label="요청 사항 직접 입력" placeholder="직접 입력 (선택)" maxlength="40">
-      </details>
+      </div>
     </div>
     <div id="paySheet">
       <div id="bill"></div>

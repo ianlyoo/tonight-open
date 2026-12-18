@@ -175,10 +175,10 @@ function createGuestMap(send) {
     search.value = '';
     filter = '전체';
     timeFilter.value='';
-    filters.scrollLeft=0;
+    filters.scrollTo({left:0,behavior:reduced.matches?'instant':'smooth'});
   }
   function applyFilter(list=false) {
-    if (showingShop() && browseCamera) camera=browseCamera;
+    if (showingShop()) camera=browseCamera;
     step = -1;
     pane = list ? 'list' : 'map';
     redraw();
@@ -345,7 +345,9 @@ function createGuestMap(send) {
       }
       pin.setAttribute('aria-label',s.name+' · '+states[s.state]+' · '+s.lastOrder+' 마감');
       pin.setAttribute('aria-pressed',active);
+      const wasHidden=pin.hidden;
       pin.hidden = !ids.has(s.id) && !active;
+      if (wasHidden && !pin.hidden) move(pin,[{opacity:0},{opacity:1}]);
       if (active && !pinTime.hidden) {
         const finished=model.ownerShopId===s.id && endings[model.phase];
         const label=finished ? finished[2] : s.state==='closed' ?
@@ -405,7 +407,8 @@ function createGuestMap(send) {
   let glide=[];
   function liveCamera() {
     if (!glide.length) return projection;
-    const m=terrain.getCTM(), scale=Math.hypot(m.a,m.b);
+    const m=city.getCTM().inverse().multiply(terrain.getCTM());
+    const scale=Math.hypot(m.a,m.b);
     const r=canvas.getBoundingClientRect();
     return {...projection,cx:m.e,cy:m.f,scale,
       u:(projection.midX-r.left-m.e)/scale,v:(projection.midY-r.top-m.f)/scale};
@@ -428,39 +431,28 @@ function createGuestMap(send) {
       const offset=(dx+x*(ratio-1))+'px '+(dy+y*(ratio-1))+'px';
       glide.push(node.animate([{translate:offset},{translate:'0px 0px'}],timing));
     }
-    glide[0].onfinish=()=>{glide=[];};
+    const flight=glide;
+    flight[0].onfinish=()=>{if (glide===flight) glide=[];};
   }
 
-  // 경로가 꺾이는 지점까지 모두 포함한다. 출발점과 가게 사이에 필요한 만큼만 축소한다.
+  // 꺾이는 곳까지 감싼 사각형을 시트와 검색창 사이의 정중앙에 둔다.
   function routeView(points,target,headspace,top,bottom,width,home,half) {
     const xs=points.map(p=>p[0]), ys=points.map(p=>p[1]);
     const left=Math.min(...xs), right=Math.max(...xs), high=Math.min(...ys), low=Math.max(...ys);
-    const [tx,ty]=target, height=bottom-top;
-    const edge=Math.min(32,Math.floor((height-40)/2));
-    const rightEdge=width-(desktop.matches ? 88 : 76);
+    const u=(left+right)/2, v=(high+low)/2, [tx,ty]=target;
+    const x=width/2, y=(top+bottom)/2, height=bottom-top;
+    // 양옆 여백과 간판 자리를 대칭으로 확보해 배율을 바꿔도 중심은 고정한다.
     const span=(space,units)=>units>.001 ? space/units : Infinity;
-    const limits=k=>{
-      const x1=Math.max(edge-left*k,half+8-tx*k), x2=Math.min(width-edge-right*k,width-half-8-tx*k);
-      const y1=Math.max(top+edge-high*k,top+headspace-ty*k), y2=bottom-edge-low*k;
-      return {x1,x2,y1,y2};
-    };
-    const covered=(x,y,k)=>points.some(([u,v])=>x+k*u>rightEdge && y+k*v>bottom-(desktop.matches ? 224 : 68));
-    if (camera?.cx!==undefined) {
-      const {cx,cy,scale}=camera, {x1,x2,y1,y2}=limits(scale);
-      if (cx>=x1-.1 && cx<=x2+.1 && cy>=y1-.1 && cy<=y2+.1 && !covered(cx,cy,scale)) return camera;
-    }
-    let scale=Math.min(home,span(width-2*edge,right-left),span(height-2*edge,low-high),
-      span(height-edge-headspace,low-ty),span(width-edge-half-8,right-tx),span(width-edge-half-8,tx-left));
+    const edge=Math.min(32,height/2-20);
+    let scale=Math.min(home,span(x-edge,right-u),span(height/2-edge,low-v),
+      span(height/2-headspace,v-ty),span(x-half-8,Math.abs(tx-u)));
+    const controlX=width-(desktop.matches ? 88 : 76), controlY=bottom-(desktop.matches ? 224 : 68);
+    if (points.some(([a,b])=>x+(a-u)*scale>controlX && y+(b-v)*scale>controlY))
+      scale=Math.min(scale,span(controlX-x,right-u));
     scale=Math.max(.06,scale);
-    let {x1,x2,y1,y2}=limits(scale);
-    if (covered((x1+x2)/2,(y1+y2)/2,scale)) {
-      scale=Math.min(scale,span(rightEdge-edge,right-left),span(rightEdge-half-8,right-tx));
-      ({x1,x2,y1,y2}=limits(scale));
-      x2=Math.min(x2,rightEdge-right*scale);
-    }
-    return {cx:(x1+x2)/2,cy:(y1+y2)/2,scale};
+    return {cx:x-u*scale,cy:y-v*scale,scale};
   }
-  function placeMap() {
+  function placeMap(direct=false) {
     const w=canvas.clientWidth, h=canvas.clientHeight;
     if (!model || !matches || !w || !h) return;
     const wide=desktop.matches, browsing=!showingShop();
@@ -473,17 +465,17 @@ function createGuestMap(send) {
     root.style.setProperty('--covered',h-bottom+'px');
     const short=height<248 && !browsing && !wide;
     const smallMap=height<310 && !wide;
-    const side=!browsing && (height<215 || project(shop())[1]>=project(origin)[1]);
+    const side=!browsing && (height<310 || project(shop())[1]>=project(origin)[1]);
     root.classList.toggle('sidePin',side);
     root.classList.toggle('smallMap',smallMap || side);
-    const headspace=pinTime.hidden ? 84 : side ? 32 : smallMap ? 86 : 128;
+    const headspace=pinTime.hidden ? 84 : side ? 32 : 128;
     const start=project(origin);
     const target=project(browsing ? hero : shop());
     const filtered=browsing && (filter!=='전체' || timeFilter.value || simplify(search.value)) && matches.length;
     const points=filtered ? matches.map(project) : [start,target];
     const xs=points.map(p=>p[0]), ys=points.map(p=>p[1]);
     const left=Math.min(...xs), right=Math.max(...xs), high=Math.min(...ys), low=Math.max(...ys);
-    const midX=w/2, midY=(top+bottom)/2+(browsing ? -6 : Math.min(22,height*.09));
+    const midX=w/2, midY=(top+bottom)/2-(browsing ? 6 : 0);
     const inset=wide ? 170 : 104;
     const fit=Math.min((w-inset)/(right-left || 1),(height-132)/(low-high || 1));
     const home=wide || preview ? Math.min(w/865,height/705) : Math.min(w/480,height/625);
@@ -653,19 +645,20 @@ function createGuestMap(send) {
       }
     }
     streets.filter(s=>!stationsFirst || !s.l.station).forEach(showLabel);
-    if (retarget && camera?.cx!==undefined) fly(source,projection,tracked);
+    if (retarget) {
+      if (direct===true) stopGlide();
+      else fly(source,projection,tracked);
+    }
     byId('minus').disabled=k<=minScale;
     byId('plus').disabled=k>=maxScale;
     updateList(visible);
   }
   function center() {
-    stopGlide();
     camera=browseCamera=null;
     byId('inArea').hidden=true;
   }
   let frame;
-  function panTo(anchor,x,y,scale) {
-    stopGlide();
+  function panTo(anchor,x,y,scale,direct=false) {
     browseCamera=null;
     const k=clamp(scale,anchor.minScale,maxScale);
     const {midX,midY}=anchor;
@@ -675,7 +668,9 @@ function createGuestMap(send) {
       scale:k
     };
     byId('inArea').hidden=desktop.matches || pane!=='map';
-    if (!frame) frame=requestAnimationFrame(()=>{frame=0;placeMap();});
+    // 손가락을 따라가는 동안에만 보간하지 않는다.
+    if (frame) cancelAnimationFrame(frame);
+    frame=requestAnimationFrame(()=>{frame=0;placeMap(direct);});
   }
   function magnify(multiplier,x=projection.midX,y=projection.midY) {
     panTo({...projection,x,y},x,y,projection.scale*multiplier);
@@ -716,7 +711,7 @@ function createGuestMap(send) {
     const point=gesture();
     if (!moved && Math.hypot(point.x-drag.x,point.y-drag.y)<5) return;
     moved=true;
-    panTo(drag,point.x,point.y,drag.distance ? drag.scale*point.distance/drag.distance : drag.scale);
+    panTo(drag,point.x,point.y,drag.distance ? drag.scale*point.distance/drag.distance : drag.scale,true);
   };
   canvas.onlostpointercapture=e=>{
     fingers.delete(e.pointerId);
@@ -848,6 +843,12 @@ function createGuestMap(send) {
     return row;
   }
   const dining = byId('dining'), requests = byId('requests'), memo = byId('memo');
+  const requestsTitle=byId('requestsTitle'), requestBody=byId('requestBody');
+  function expandRequests(open) {
+    requestsTitle.setAttribute('aria-expanded',open);
+    requestBody.inert=!open;
+  }
+  requestsTitle.onclick=()=>expandRequests(requestBody.inert);
   // 화면 키보드가 차지한 부분은 결제창에서 제외한다.
   const viewport=window.visualViewport;
   function fitInput() {
@@ -894,7 +895,7 @@ function createGuestMap(send) {
     memo.value='';
     dining.firstElementChild.click();
     partyOptions.querySelector('[data-party="2"]').click();
-    byId('preferences').open=false;
+    expandRequests(false);
     for (const chip of requests.children) chip.setAttribute('aria-pressed','false');
     byId('cartNotice').hidden=true;
   }
