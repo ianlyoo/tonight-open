@@ -176,7 +176,7 @@
           </div>
           <div id="orderDetails" hidden></div>
           <ol id="tracker" aria-label="주문 진행"><li>접수</li><li>사장님 확인</li><li>연장 확정·조리</li><li>도착 식사</li></ol>
-          <p id="refund"></p>
+          <div id="refund"></div>
         </div>
         <div id="timing">
           <h3 id="verdict" role="status"></h3>
@@ -242,7 +242,7 @@
     </div>
     <div id="paySheet">
       <div id="bill"></div>
-      <p class="refundPolicy">미연장·거절 시 100% 자동 환불</p>
+      <button class="refundPolicy" id="showRefund" aria-haspopup="dialog">확정 전 취소 전액 환불 · 확정 뒤 부분 환불 <span aria-hidden="true">›</span></button>
       <h3>결제 수단</h3>
       <template id="mark-npay"><svg class="payMark" aria-hidden="true" viewBox="0 0 168 52" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g>
@@ -268,10 +268,14 @@
     <button id="closeShare" class="action primary">닫기</button>
   </dialog>
   <dialog id="cancelSheet" aria-labelledby="cancelTitle">
-    <div>
-      <h2 id="cancelTitle">선주문을 취소할까요?</h2>
-      <p id="cancelAmount"></p>
-      <div class="cancelChoices"><button class="quiet" id="keepOrder">유지하기</button><button id="confirmCancel" class="action primary">주문 취소하기</button></div>
+    <h2 id="cancelTitle"></h2>
+    <div id="cancelAmount" aria-live="polite"></div>
+    <div id="refundRows"></div>
+    <p id="refundFooter"></p>
+    <div class="cancelChoices">
+      <button class="quiet" id="keepOrder">유지하기</button>
+      <button id="confirmCancel" class="action primary">주문 취소하기</button>
+      <button id="policyClose" class="action">확인</button>
     </div>
   </dialog>
   <button id="mapToast" role="status" hidden></button>
