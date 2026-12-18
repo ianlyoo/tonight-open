@@ -16,9 +16,14 @@
         <path class="track" d="M-764,-940 -728,-669 -725,-630 -722,-487 -706,-347 -696,-315 -678,-273 -651,-232 -640,-219 -627,-206 -605,-189 -539,-154 -340,-70 218,142 414,214 1007,440 1384,601"/>
         <path class="track-inner" d="M-764,-940 -728,-669 -725,-630 -722,-487 -706,-347 -696,-315 -678,-273 -651,-232 -640,-219 -627,-206 -605,-189 -539,-154 -340,-70 218,142 414,214 1007,440 1384,601"/>
         <path class="track-stop" d="M431,221 226,145M-340,-70 -539,-154"/>
-        <defs><path id="line" d="M100,459 130,437 154,383 175,326 295,373 331,258 337,264 395,284 443,303 461,252"/></defs>
+        <defs><path id="line" d="M100,459 130,437 154,383 175,326 295,373 331,258 337,264 395,284 443,303 461,252"/>
+          <mask id="routeMask" maskUnits="userSpaceOnUse" x="-1200" y="-900" width="2400" height="2400">
+            <use id="traced" href="#line" fill="none" stroke="white" stroke-linecap="round"/>
+          </mask>
+        </defs>
+        <g id="walkLine">
         <use href="#line" class="path-shadow"/>
-        <use href="#line" class="path-stroke"/><use href="#line" id="leg"/></g>
+        <use href="#line" class="path-stroke"/><use href="#line" id="leg"/></g></g>
         <g id="labels">
         <text data-xy="237,415,21" class="major">연무장길</text>
         <text data-xy="368,346,-72" class="major">성수이로</text>

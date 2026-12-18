@@ -2,7 +2,7 @@
 [data-mode=guest] #toolbar{display:none}
 [data-mode=guest] #app{min-height:0}
 #guest{
-  --gold:#ffca39;--paper:#fff;--lift-map:0 2px 10px #30240e1a,0 0 0 1px #2b200f12;
+  --ease:cubic-bezier(.16,1,.3,1);--gold:#ffca39;--paper:#fff;--lift-map:0 2px 10px #30240e1a,0 0 0 1px #2b200f12;
   --blue:#3378db;--head:112px;--side:16px;--panel:440px;
   position:relative;display:block;overflow:hidden;isolation:isolate;background:var(--map)
 }
@@ -314,9 +314,9 @@ body[data-connection=loading]::before{
 @media(prefers-reduced-motion:no-preference){
   body[data-connection=loading]::before{animation:opening 1s .15s ease-in-out infinite alternate backwards}
   #guest #origin .halo{animation:locating 2.4s infinite ease-out}
-  #pins [data-lit=true].dest .sign{--tug:tug 360ms var(--ease);--swing:hang 400ms var(--ease)}
-  #guest .heart[aria-pressed=true] svg{animation:heartTap 360ms var(--ease)}
-  #mapToast:not([hidden]){animation:arrive 360ms var(--ease)}
+  #pins [data-lit=true].dest .sign{--tug:tug 560ms var(--ease);--swing:hang 640ms var(--ease)}
+  #guest .heart[aria-pressed=true] svg{animation:heartTap 560ms var(--ease)}
+  #mapToast:not([hidden]){animation:arrive 560ms var(--ease)}
   @keyframes locating{0%{transform:scale(.86);opacity:1}85%,100%{transform:scale(1.5);opacity:0}}
   @keyframes opening{from{opacity:0}to{opacity:1}}
   @keyframes heartTap{50%{transform:scale(1.09)}}
@@ -324,7 +324,7 @@ body[data-connection=loading]::before{
 }
 @media(max-width:1023px){
   #guest[data-pane=list]{background:var(--console)}
-  #guest[data-pane=list] #canvas{opacity:0;pointer-events:none}
+  #guest[data-pane=list] #canvas{pointer-events:none}
   #guest #mapToast{top:16px;bottom:auto;min-height:52px;max-width:calc(100% - 32px);z-index:6}
 }
 @media(max-height:720px) and (max-width:1023px){
@@ -462,9 +462,9 @@ body[data-connection=loading]::before{
 #guest.smallMap .dest .pinLabel{padding:2px 6px;line-height:16px;font-size:.8125rem;border-radius:7px}
 #guest.smallMap #pinTime{padding:5px 9px;line-height:16px;font-size:.8125rem;bottom:calc(100% + 7px)}
 @media(prefers-reduced-motion:no-preference){
-  [data-mode=guest] #guest button{transition:scale 340ms var(--ease)}
+  [data-mode=guest] #guest button{transition:scale 80ms var(--ease)}
   [data-mode=guest] #guest button:active:enabled{scale:.985}
-  #guest #cartBar:not([hidden]){animation:cartRise 360ms var(--ease)}
+  #guest #cartBar:not([hidden]){animation:cartRise 560ms var(--ease)}
   @keyframes cartRise{from{translate:0 9px;opacity:.4}to{translate:0;opacity:1}}
 }
 
@@ -558,12 +558,6 @@ body[data-connection=loading]::before{
   #paySheet h3{margin:8px 0 4px}
   .agreement{min-height:36px}
 }
-@media(prefers-reduced-motion:no-preference){
-  #buy[open]{animation:payEnter 380ms var(--ease)}
-  #buy[open]::backdrop{animation:shadeIn 360ms var(--ease)}
-  @keyframes payEnter{from{translate:0 12px;opacity:0}}
-}
-
 /* 길이 아래로 이어지거나 지도가 낮을 때에는 간판 옆에 시각을 붙인다. */
 #guest.sidePin #pins .shopPin.dest{transform:translate(-50%,-50%)}
 #guest.sidePin #pinTime{
@@ -572,3 +566,38 @@ body[data-connection=loading]::before{
 }
 #guest.sidePin #pinTime::after{display:none}
 #guest.hasRoute #terrain,#guest.hasRoute #labels{transform-origin:0 0}
+
+/* 시트는 끝 위치에서 한 번만 배치하고 이전 높이에서 미끄러져 온다. */
+#guest #walkLine :is(.path-shadow,.path-stroke){animation:none}
+#traced{stroke-width:calc(15 * var(--pixel))}
+#guest .changing{position:relative}
+.changing .prior,.changing .current{display:inline-block;white-space:nowrap;pointer-events:none}
+.changing .prior{position:absolute;left:0;top:50%;transform:translateY(-50%)}
+.changing .prior::before{content:attr(data-text)}
+@media(max-width:1023px){
+  #guest #tray{box-shadow:0 -2px 14px #36250814,0 100dvh 0 100dvh white}
+}
+[data-mode=guest] dialog{
+  opacity:0;transform:translateY(16px) scale(.985);
+  transition:transform 600ms var(--ease),opacity 520ms var(--ease),display 600ms allow-discrete,overlay 600ms allow-discrete
+}
+[data-mode=guest] dialog::backdrop{
+  opacity:0;transition:opacity 520ms var(--ease),display 600ms allow-discrete,overlay 600ms allow-discrete
+}
+[data-mode=guest] dialog[open]{opacity:1;transform:none}
+[data-mode=guest] dialog[open]::backdrop{opacity:1}
+[data-mode=guest] dialog:not([open]),[data-mode=guest] dialog:not([open])::backdrop{pointer-events:none}
+@starting-style{
+  [data-mode=guest] dialog[open]{opacity:0;transform:translateY(16px) scale(.985)}
+  [data-mode=guest] dialog[open]::backdrop{opacity:0}
+}
+@media(prefers-reduced-motion:no-preference){
+  #guest #tracker li,#guest #tracker li::before,#guest #tracker li::after{transition:color 540ms var(--ease),background-color 540ms var(--ease)}
+  #guest #canvas{transition:opacity 540ms var(--ease)}
+  #guest .pinLabel{transition:color 560ms var(--ease),background-color 560ms var(--ease)}
+  #preferences[open] :is(#requests,#memo){animation:requestEntry 540ms var(--ease)}
+  @keyframes requestEntry{from{opacity:0;translate:0 -6px}}
+}
+@media(prefers-reduced-motion:reduce){
+  [data-mode=guest] dialog,[data-mode=guest] dialog::backdrop{transition:opacity 100ms linear;transform:none}
+}

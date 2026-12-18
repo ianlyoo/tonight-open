@@ -80,10 +80,32 @@ function createGuestMap(send) {
     return svg;
   }
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const easing='cubic-bezier(.22,1,.36,1)';
-  function move(node,frames,duration=360) {
-    if (reduced.matches || !node.getClientRects().length) return;
-    node.animate(frames,{duration,easing});
+  const easing='cubic-bezier(.16,1,.3,1)';
+  function move(node,frames,duration=560) {
+    if (!node.getClientRects().length) return;
+    if (reduced.matches) {
+      node.animate([{opacity:.75},{opacity:1}],{duration:100});
+    } else node.animate(frames,{duration,easing});
+  }
+  // 이전 글자를 겹쳐 두되 읽기 순서와 버튼 이름에는 지금 값만 남긴다.
+  function changeText(node,value,roll=false) {
+    const old=node.textContent;
+    if (old===value) return;
+    if (!old || !node.offsetWidth || reduced.matches) {
+      reading(node,value);
+      return;
+    }
+    const prior=element('span','prior');
+    prior.setAttribute('aria-hidden','true');
+    prior.dataset.text=old;
+    const next=element('span','current',value);
+    node.classList.add('changing');
+    node.replaceChildren(prior,next);
+    const timing={duration:520,easing};
+    prior.animate([{opacity:1,translate:'none'},{opacity:0,translate:roll?'0 -65%':'none'}],timing);
+    next.animate([{opacity:0,translate:roll?'0 65%':'none'},{opacity:1,translate:'none'}],timing).onfinish=()=>{
+      if (node.contains(next)) {node.textContent=value;node.classList.remove('changing');}
+    };
   }
   function slideChoice(group,choice) {
     const previous=group.querySelector('button[aria-pressed=true]');
@@ -101,16 +123,29 @@ function createGuestMap(send) {
       {transform:'none'}
     ]);
   }
-  function enterPane(previous) {
-    if (!previous || reduced.matches) return;
-    const order=['map','list','card','pay'];
-    const back=order.indexOf(previous)>order.indexOf(pane);
-    const shift=back ? -1 : 1;
-    const pose=n=>desktop.matches ? 'translateX('+n+'px)' : 'translateY('+n+'px)';
-    move(tray,[
-      {transform:pose(shift*12),opacity:.4},
-      {transform:'none',opacity:1}
-    ],380);
+  let previousTop, lift;
+  function sizeTray() {
+    placeMap();
+    const top=tray.offsetTop;
+    const previous=previousTop;
+    previousTop=tray.offsetHeight && body.dataset.mode==='guest' ? top : undefined;
+    if (desktop.matches || previous===undefined || previous===top || !model?.role || !tray.offsetHeight) return;
+    const delta=previous-top+(lift?.playState==='running' ? new DOMMatrix(getComputedStyle(tray).transform).m42 : 0);
+    lift?.cancel();
+    if (reduced.matches) return move(tray);
+    const slide=[{transform:'translateY('+delta+'px)'},{transform:'none'}];
+    lift=tray.animate(slide,{duration:620,easing});
+    for (const node of [byId('guestHome'),canvas.querySelector('.attr')]) {
+      if (pane!=='list') move(node,slide,620);
+    }
+  }
+  let lastPanel='';
+  function enterPane() {
+    const key=showingShop() ? [selected,receipt()?.status || 'menu',step>=0].join('.') : pane;
+    if (lastPanel===key) return;
+    lastPanel=key;
+    const node=byId(showingShop() ? 'shopCard' : 'browse');
+    move(node,[{opacity:0,transform:desktop.matches?'translateX(-10px)':'translateY(8px)'},{opacity:1,transform:'none'}],580);
   }
   const filters=byId('filters'), timeFilter=byId('timeFilter');
   const pinTime=element('span','pinTime');
@@ -301,8 +336,13 @@ function createGuestMap(send) {
       const active = s.id === (showingShop() ? selected : previewId);
       pin.classList.toggle('dest',active);
       if (active) pin.classList.remove('minimal');
+      const relit=pin.dataset.state && pin.dataset.state!==s.state;
       pin.dataset.state = s.state;
       pin.dataset.lit = s.state === 'extended';
+      if (relit) {
+        move(pin.querySelector('.sign'),[{opacity:.35,transform:'scale(.88) rotate(-5deg)'},{opacity:1,transform:'none'}],640);
+        move(pin.querySelector('.pinLabel'),[{opacity:.4},{opacity:1}]);
+      }
       pin.setAttribute('aria-label',s.name+' · '+states[s.state]+' · '+s.lastOrder+' 마감');
       pin.setAttribute('aria-pressed',active);
       pin.hidden = !ids.has(s.id) && !active;
@@ -342,7 +382,15 @@ function createGuestMap(send) {
     byId('emptyTitle').textContent = filter==='찜' && !saved.size ? '아직 찜한 가게가 없어요' :
       search.value ? '검색 결과가 없어요' : '이 근처에는 가게가 없어요';
     byId('showList').hidden = !shops.length || pane!=='map';
-    byId('shopRows').replaceChildren(...shops.map(storeRow));
+    const list=byId('shopRows');
+    const old=new Map([...list.children].map(row=>[row.firstElementChild.dataset.place,row.offsetTop]));
+    const rows=shops.map(storeRow);
+    list.replaceChildren(...rows);
+    if (!moved && list.offsetWidth) rows.forEach((row,i)=>{
+      const before=old.get(shops[i].id);
+      if (before===undefined || row.offsetTop!==before)
+        reveal(row,'translateY('+(before===undefined ? 10 : clamp(before-row.offsetTop,-28,28))+'px)');
+    });
   }
   const bearing=-14, radians=bearing*Math.PI/180, cos=Math.cos(radians), sin=Math.sin(radians);
   const project = p=>[p.x*cos-p.y*sin,p.x*sin+p.y*cos];
@@ -633,7 +681,7 @@ function createGuestMap(send) {
     panTo({...projection,x,y},x,y,projection.scale*multiplier);
   }
   new ResizeObserver(placeMap).observe(canvas);
-  new ResizeObserver(placeMap).observe(tray);
+  new ResizeObserver(sizeTray).observe(tray);
   document.fonts.ready.then(placeMap);
   byId('locate').onclick=()=>{resetFilter();center();applyFilter();};
   byId('plus').onclick=()=>magnify(1.28);
@@ -756,6 +804,7 @@ function createGuestMap(send) {
         cart.set(item.id,qty+delta);
         byId('cartNotice').hidden=true;
         drawBasket();
+        sizeTray();
         const next=byId('meals').querySelector('[data-dish="'+item.id+'"] [data-step="'+delta+'"]');
         if (next && !next.disabled && keyboard) next.focus({preventScroll:true});
       });
@@ -777,9 +826,20 @@ function createGuestMap(send) {
     return row;
   }
   function drawBasket() {
-    byId('meals').replaceChildren(...shop().menu.map(mealRow));
+    const list=byId('meals');
+    const rows=shop().menu.map(mealRow);
+    const old=[...list.children];
+    list.replaceChildren(...rows);
+    rows.forEach((row,i)=>{
+      const before=old[i];
+      if (!before || row.dataset.dish!==before.dataset.dish) return;
+      for (const part of ['.mealActions','.mealPrice','.sale','.out']) {
+        const next=row.querySelector(part), last=before.querySelector(part);
+        if (next && next.textContent!==last?.textContent) reveal(next,'translateY(5px)');
+      }
+    });
     const {count,total}=basket();
-    byId('cartTotal').textContent=count+'개 담김 · '+won(total);
+    changeText(byId('cartTotal'),count+'개 담김 · '+won(total),true);
     byId('cartBar').hidden=!count;
   }
   function billLine(label,value) {
@@ -915,7 +975,7 @@ function createGuestMap(send) {
     const closed = !confirmed && !waiting;
     byId('cancelOrder').hidden = !waiting;
     if (!waiting) cancelSheet.close();
-    byId('orderTitle').textContent = confirmed ? '선주문 확정' : waiting ? '선주문 접수 완료' : '선주문 자동 환불';
+    changeText(byId('orderTitle'),confirmed ? '선주문 확정' : waiting ? '선주문 접수 완료' : '선주문 자동 환불');
     byId('orderNumber').textContent = '#'+order.id;
     const count = order.items.reduce((a,i)=>a+i.qty,0);
     byId('orderNote').textContent = order.items[0].name+(count>1 ? ' 외 '+(count-1)+'개' : '')+' · '+won(order.total)+' · '+payments[order.pay];
@@ -949,6 +1009,7 @@ function createGuestMap(send) {
     const details = byId('orderDetails');
     details.hidden = !details.hidden;
     byId('receiptSummary').setAttribute('aria-expanded',!details.hidden);
+    if (!details.hidden) reveal(details);
     placeMap();
   };
   function drawCard() {
@@ -963,8 +1024,8 @@ function createGuestMap(send) {
     byId('shopName').textContent = s.name;
     byId('category').textContent = s.category;
     byId('shopCard').dataset.state = s.state;
-    byId('badge').textContent = !order && !closed && s.state==='closed' ? '마감 · 선주문으로 연장 요청' :
-      (closed ? endings[model.phase][2] : states[s.state])+' · '+s.lastOrder+(s.state==='closed' ? '' : ' 마감');
+    changeText(byId('badge'),!order && !closed && s.state==='closed' ? '마감 · 선주문으로 연장 요청' :
+      (closed ? endings[model.phase][2] : states[s.state])+' · '+s.lastOrder+(s.state==='closed' ? '' : ' 마감'));
     byId('walk').textContent = s.walkMin+'분';
     byId('receipt').hidden = !order || guided;
     byId('toOwner').hidden = true;
@@ -973,8 +1034,8 @@ function createGuestMap(send) {
     byId('timing').hidden = !active || waiting || guided || (!exact && s.id !== 'daltteum' && !closed);
     byId('hours').hidden = !!order || closed;
     for (const key of ['arrival','cutoff','closing']) byId(key).textContent = model[key];
-    byId('verdict').textContent = model.phase==='declined' && active ? '오늘은 주문을 마쳤어요' : closed ? endings[model.phase][0] :
-      model.late>0 ? '주문 마감보다 '+model.late+'분 늦어요' : !model.late ? '딱 맞춰 도착해요' : -model.late+'분 여유 있어요';
+    changeText(byId('verdict'),model.phase==='declined' && active ? '오늘은 주문을 마쳤어요' : closed ? endings[model.phase][0] :
+      model.late>0 ? '주문 마감보다 '+model.late+'분 늦어요' : !model.late ? '딱 맞춰 도착해요' : -model.late+'분 여유 있어요',true);
     byId('departures').hidden = !exact || waiting || guided;
     [...byId('departures').querySelectorAll('[data-at],button')].forEach((button,i)=>{
       button.textContent = button.dataset.at = model.starts[i] || '';
@@ -994,7 +1055,7 @@ function createGuestMap(send) {
       const segments = routes[s.id].legs || [['가게까지',s.meters]];
       const [street,end] = segments[step];
       const start = step ? segments[step-1][1] : 0;
-      byId('directions').textContent = (step+1)+'/'+segments.length+' · '+street+' '+(end-start)+'m';
+      changeText(byId('directions'),(step+1)+'/'+segments.length+' · '+street+' '+(end-start)+'m');
       byId('next').textContent = step < segments.length-1 ? '다음 구간' : '도착했어요';
       byId('leg').setAttribute('stroke-dasharray','0 '+start+' '+(end-start)+' 2000');
     }
@@ -1010,6 +1071,23 @@ function createGuestMap(send) {
     }
     redraw();
   };
+  const traced=byId('traced'), walkLine=byId('walkLine');
+  let routeKey, drawing;
+  function drawRoute() {
+    const key=root.classList.contains('hasRoute') ? selected+':'+body.dataset.ready : null;
+    if (key===routeKey) return;
+    routeKey=key;
+    drawing?.cancel();
+    walkLine.removeAttribute('mask');
+    if (!key) return;
+    if (reduced.matches) return move(walkLine);
+    const distance=line.getTotalLength();
+    traced.setAttribute('stroke-dasharray',distance+' '+distance);
+    walkLine.setAttribute('mask','url(#routeMask)');
+    drawing=traced.animate([{strokeDashoffset:distance+'px'},{strokeDashoffset:'0px'}],
+      {duration:800,easing:'cubic-bezier(.45,0,.15,1)'});
+    drawing.onfinish=()=>walkLine.removeAttribute('mask');
+  }
   function redraw() {
     if (!model) return;
     const previous = root.dataset.pane;
@@ -1029,12 +1107,12 @@ function createGuestMap(send) {
     if (pane === 'list' && !desktop.matches) byId('inArea').hidden=true;
     byId('start').textContent = model.start;
     byId('sceneTime').dateTime = model.now;
-    byId('sceneTime').textContent = model.now;
+    changeText(byId('sceneTime'),model.now,true);
     drawResults();
     const s = shop();
     const route = routes[s.id]?.path || '';
     root.classList.toggle('hasRoute',showingShop() && !!route);
-    line.setAttribute('d',route);
+    if (line.getAttribute('d')!==route) line.setAttribute('d',route);
     if (showingShop()) drawCard();
     else {
       body.classList.remove('guiding');
@@ -1045,8 +1123,9 @@ function createGuestMap(send) {
       drawBill();
       if (!buy.open && !paying) buy.showModal();
     }
-    placeMap();
-    if (previous!==pane && !buying && previous!=='pay') enterPane(previous);
+    sizeTray();
+    drawRoute();
+    enterPane();
   }
   function render(next,fresh) {
     const before = model, previous = model && shop();
