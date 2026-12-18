@@ -18,7 +18,7 @@ const files = {
   '/data/cliff.json':['data/cliff.json','application/json'],
   '/data/forecast.json':['data/forecast.json','application/json']
 };
-const meals = new Set(require('./data/shops.json').flatMap(s=>s.menu.map(d=>d.id)));
+const meals = new Set(require('./data/shops.json').flatMap(s=>s.menu.flatMap(d=>[d.id,s.id+'-'+d.id])));
 function photoList(folder) {
   const available = [];
   for (const id of meals) {

@@ -147,19 +147,26 @@ const demand = (() => {
     const {pct,low,high,factors} = estimate({...inputs,keepByHour:inputs.keep_by_hour,
       from:Math.max(60,shop.until),until:time.until,preorders,sale});
     const range = '+'+low+(low === high ? '' : '~'+high)+'건 예상';
-    get('nudge').textContent = time.at+'까지 열면 추가 주문 확률 '+pct+'% · 추정';
-    get('horizon').textContent = time.at+'까지 추가 주문 확률 · 추정';
+    get('nudge').textContent = time.at+'까지 열면 추가 주문 확률 '+pct+'%';
+    get('horizon').textContent = time.at+'까지 추가 주문 확률';
     get('dailyPct').textContent = get('pct').textContent = pct+'%';
-    get('dailyUntil').textContent = time.at+'까지 · 추정';
+    get('dailyUntil').textContent = time.at+'까지';
     get('range').textContent = range;
     for (const id of ['chanceBar','nudgeBar','dailyBar']) get(id).setAttribute('stroke-dasharray',pct+' 100');
-    const labels = ['평소(예시)','한식 결제','전주 대비','선주문','타임세일'];
+    const labels = ['평소','한식 결제','전주 대비','선주문','타임세일'];
     get('factors').replaceChildren(...factors.slice(0,5).map((text,index) => {
       const chip = document.createElement('span');
       const value = document.createElement('strong');
       value.textContent = text.split(' · ')[0].split(' ').at(-1);
       chip.setAttribute('aria-label',text);
-      chip.append(labels[index],value);
+      chip.append(labels[index]);
+      if (index===0) {
+        const example = document.createElement('small');
+        example.className = 'finePrint';
+        example.textContent = '(예시)';
+        chip.append(example);
+      }
+      chip.append(value);
       return chip;
     }));
   }

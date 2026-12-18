@@ -420,7 +420,7 @@ test('the two menu photo sizes are local and limited to dishes with files',async
   assert.match(page.headers.get('content-security-policy'),/img-src 'self' data:;/);
   const html=await page.text();
   assert.doesNotMatch(html,/<!-- food-(photos|large) -->/);
-  const ids=new Set(require('./data/shops.json').flatMap(s=>s.menu.map(d=>d.id)));
+  const ids=new Set(require('./data/shops.json').flatMap(s=>s.menu.flatMap(d=>[d.id,s.id+'-'+d.id])));
   for (const [folder,attr] of [['/food/','photos'],['/food/800/','large']]) {
     const available=[];
     for (const id of ids) {

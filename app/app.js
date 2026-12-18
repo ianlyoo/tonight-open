@@ -160,6 +160,7 @@ connections.querySelector('.payMarks').append(byId('mark-kakao').content.cloneNo
 const tryLink = byId('tryLink');
 function showQR(value,title,hint,demo) {
   byId('qrTitle').textContent = title;
+  byId('qrHint').classList.toggle('finePrint',demo);
   byId('qrHint').textContent = hint;
   qr.setAttribute('aria-label',title+' QR');
   byId('linkOptions').hidden = tryLink.hidden = !demo;
@@ -200,7 +201,7 @@ for (const button of connections.querySelectorAll('[data-service]')) {
     byId('settleAccount').hidden = key!=='pay';
     tryLink.textContent = label;
     tryLink.onclick = () => {
-      if (key==='pay') return byId('settleSheet').showModal();
+      if (key==='pay') return showFees();
       if (key==='place') {
         tryLink.textContent = qr.classList.toggle('compactQR') ? label : result;
         return;
@@ -213,7 +214,7 @@ for (const button of connections.querySelectorAll('[data-service]')) {
         tryLink.textContent = result;
       },400);
     };
-    showQR('DEMO ONLY / '+key.toUpperCase(),name+' · 시연','시연용 QR · 실제 플랫폼 연결 없음',true);
+    showQR('DEMO ONLY / '+key.toUpperCase(),name,'시연용 QR · 실제 플랫폼 연결 없음',true);
   };
 }
 
@@ -232,12 +233,15 @@ byId('settleStrip').onclick = byId('settle').onclick = showFees;
 // 대시보드와 메뉴판에서 같은 판매 상태를 편집한다.
 const photos = new Set((byId('guest').dataset.photos || '').split(' ').filter(Boolean));
 byId('photoCredit').hidden = !photos.size;
-function foodThumbnail(id) {
-  if (photos.has(id)) {
+function foodThumbnail(id,shopId) {
+  const local = shopId+'-'+id;
+  const key = photos.has(local) ? local : id;
+  if (photos.has(key)) {
     const image = new Image();
+    image.dataset.photo = key;
     image.className = 'food';
     image.alt = '';
-    image.src = 'food/'+id+'.webp';
+    image.src = 'food/'+key+'.webp';
     return image;
   }
   const icon = byId('foodIcon').content.firstElementChild.cloneNode(true);
@@ -248,7 +252,7 @@ const rows = new Map();
 function addDish(dish) {
   const row = byId('dish').content.firstElementChild.cloneNode(true);
   row.dataset.dish = dish.id;
-  row.prepend(foodThumbnail(dish.id));
+  row.prepend(foodThumbnail(dish.id,state.shopId));
   row.querySelector('h3').textContent = dish.name;
   row.querySelector('.stockCount').onclick = () => {
     const currentDish = state.menu.find(d=>d.id===dish.id);
@@ -428,7 +432,7 @@ function renderOwner(s) {
     qty.textContent = item.qty+'개';
     const amount = document.createElement('strong');
     amount.textContent = won(item.price*item.qty);
-    row.append(foodThumbnail(item.id),item.name,qty,amount);
+    row.append(foodThumbnail(item.id,s.shopId),item.name,qty,amount);
     items.append(row);
   }
   const previous = byId('previous');

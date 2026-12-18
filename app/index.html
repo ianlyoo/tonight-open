@@ -112,6 +112,7 @@
 </svg>
 <p id="connection" role="status" hidden></p>
 <noscript>이 화면을 보려면 자바스크립트를 켜 주세요.</noscript>
+<small id="demoNotice">시연용 프로토타입 · 실제 결제 및 외부 플랫폼 연동은 포함되지 않았습니다</small>
 <main id="signup" hidden>
   <div class="welcome">
     <div class="identity">
@@ -129,7 +130,6 @@
         <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron"/></svg>
       </button>
     </section>
-    <small id="demoNotice">시연용 프로토타입 · 실제 결제 및 외부 플랫폼 연동은 포함되지 않았습니다</small>
   </div>
 </main>
 <main id="app" hidden>
@@ -150,7 +150,7 @@
     <!-- guest-map -->
 
     <section id="owner" aria-label="사장님 화면" hidden>
-      <div class="segment" role="tablist" aria-label="사장님 메뉴">
+      <div class="segment" id="ownerTabs" role="tablist" aria-label="사장님 메뉴">
         <button type="button" role="tab" id="ordersTab" aria-selected="true" aria-controls="ordersPanel">주문</button>
         <button type="button" role="tab" id="demandTab" aria-selected="false" aria-controls="demandPanel" tabindex="-1">수요 대시보드</button>
         <button type="button" role="tab" id="menuTab" aria-selected="false" aria-controls="menuPanel" tabindex="-1">메뉴·연동</button>
@@ -190,7 +190,7 @@
               </svg>
               <strong id="dailyPct"></strong>
             </span>
-            <span id="dailyUntil"></span>
+            <span><span id="dailyUntil"></span><small class="finePrint"> · 추정</small></span>
           </button>
         </div>
         <div class="orderDesk">
@@ -232,7 +232,7 @@
                 <circle cx="10" cy="10" r="8"/>
                 <circle cx="10" cy="10" r="8" pathLength="100" id="nudgeBar"/>
               </svg>
-              <span id="nudge"></span>
+              <span><span id="nudge"></span><small class="finePrint"> · 추정</small></span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#chevron"/></svg>
             </button>
             <button class="sampleInfo" id="sampleTag" aria-controls="sourceSheet" aria-haspopup="dialog" hidden></button>
@@ -301,7 +301,7 @@
             <strong id="pct"></strong>
           </div>
           <div class="expected">
-            <h2 id="horizon"></h2>
+            <h2><span id="horizon"></span><small class="finePrint"> · 추정</small></h2>
             <div class="rangeLine"><p id="range"></p><button class="sampleInfo" id="sampleDetail" aria-controls="sourceSheet" aria-haspopup="dialog" hidden></button></div>
           </div>
           <div id="factors"></div>
@@ -400,9 +400,9 @@
 <dialog id="settleSheet" aria-labelledby="settleTitle">
   <header><h2 id="settleTitle">정산 미리보기 <small>(예시)</small></h2><button type="button" class="quiet" id="closeSettle">닫기</button></header>
   <div class="entry">오늘 연장 매출<strong id="gross"></strong></div>
-  <div class="entry">수수료 5% · 예시<strong id="fee"></strong></div>
-  <div class="entry">예상 정산액 · 추정<strong id="settlement"></strong></div>
-  <p>시연용 · 실제 결제 없음</p>
+  <div class="entry"><span>수수료 5% <small class="finePrint">예시</small></span><strong id="fee"></strong></div>
+  <div class="entry"><span>예상 정산액 <small class="finePrint">추정</small></span><strong id="settlement"></strong></div>
+  <p class="finePrint">시연용 · 실제 결제 없음</p>
 </dialog>
 <dialog id="noteSheet" aria-labelledby="noteTitle">
   <header><h2 id="noteTitle">요청 사항</h2><button type="button" class="quiet" id="closeNote">닫기</button></header>
@@ -431,9 +431,9 @@
   <canvas id="qr" aria-label="손님 화면을 여는 QR"></canvas>
   <p id="qrStatus" role="status">QR을 준비하고 있어요.</p>
   <div id="linkOptions" hidden>
-    <div class="entry" id="kioskOption">키오스크 자동 연동 · 시연<button class="switch" type="button" role="switch" aria-label="키오스크 자동 연동" aria-checked="false"></button></div>
-    <div class="entry" id="alertOption">자동 연장 알림 규칙 · 시연<button class="switch" type="button" role="switch" aria-label="자동 연장 알림 규칙" aria-checked="false"></button></div>
-    <p id="settleAccount">간편결제 정산 계좌 · 예시<br>예시은행 **** 1204</p>
+    <div class="entry" id="kioskOption"><span>키오스크 자동 연동 <small class="finePrint">시연</small></span><button class="switch" type="button" role="switch" aria-label="키오스크 자동 연동" aria-checked="false"></button></div>
+    <div class="entry" id="alertOption"><span>자동 연장 알림 규칙 <small class="finePrint">시연</small></span><button class="switch" type="button" role="switch" aria-label="자동 연장 알림 규칙" aria-checked="false"></button></div>
+    <p id="settleAccount">간편결제 정산 계좌 <small class="finePrint">예시</small><br>예시은행 **** 1204</p>
   </div>
   <button type="button" class="action primary" id="tryLink" hidden>연결 체험하기</button>
   <button type="button" class="action primary" id="close">닫기</button>

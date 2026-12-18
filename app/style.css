@@ -1,4 +1,5 @@
 *{box-sizing:border-box}
+:root{--ease:cubic-bezier(.22,1,.36,1)}
 html,body{margin:0;overflow-x:clip;scrollbar-color:var(--edge) var(--console)}
 body{
   padding:var(--top) env(safe-area-inset-right) var(--bottom) env(safe-area-inset-left);
@@ -59,7 +60,15 @@ body[data-mode=welcome]{
 .welcome button svg{width:24px;height:24px}
 .welcome button svg:last-child{margin-left:auto;width:20px;height:20px}
 .secondary{background:var(--paper);box-shadow:inset 0 0 0 1px var(--heavy);margin-top:10px}
-#demoNotice{justify-self:end;text-align:right;color:var(--quiet);font-size:.75rem;line-height:18px}
+#demoNotice{display:none;font-weight:400}
+:is([data-mode=welcome],[data-mode=owner]) #demoNotice{
+  display:block;position:absolute;z-index:2;top:calc(var(--top) + 2px);right:var(--inset);
+  color:var(--quiet);font-size:11px;line-height:14px;pointer-events:none;text-align:right
+}
+[data-mode=welcome] #demoNotice{color:#cccbd2;top:calc(var(--top) + 12px);text-shadow:0 1px 3px #16151d}
+[data-mode=owner] #toolbar{padding-top:14px}
+[data-mode=owner] #toolbar #shopClock{order:1;white-space:nowrap}
+[data-mode=owner] #toolbar #more{margin-right:0}
 [data-mode=welcome] #app{grid-row:1;min-height:0;height:auto;margin-bottom:-28px}
 [data-mode=welcome] :is(#toolbar,#mapPanel,#canvas .mapTools,#canvas .floating,#canvas .wideLegend,#origin){display:none}
 [data-mode=welcome] #canvas{
@@ -90,7 +99,7 @@ body[data-mode=welcome]{
   .identity h1{font-size:1.75rem}
   .identity p{font-size:.8125rem}
   .welcome button{min-height:54px;padding-block:10px}
-  #demoNotice{font-size:.6875rem}
+  :is([data-mode=welcome],[data-mode=owner]) #demoNotice{font-size:10px}
 }
 
 #app{display:flex;flex-direction:column;container-type:size}
@@ -107,7 +116,7 @@ body[data-mode=welcome]{
   color:var(--quiet);line-height:24px;white-space:nowrap;border-radius:10px;
 }
 .segment :is([aria-pressed=true],[aria-selected=true]){color:var(--ink);font-weight:740}
-.segment :is([aria-pressed=true],[aria-selected=true])::before{
+.segment [aria-pressed=true]::before{
   content:"";position:absolute;inset:4px 0;background:var(--paper);
   box-shadow:0 1px 4px var(--shadow);border-radius:10px;z-index:-1;
 }
@@ -194,7 +203,16 @@ body:not(.guiding) #leg{display:none}
 }
 #owner .segment{flex:none;margin-bottom:var(--gap)}
 #owner .segment button{min-height:48px;font-size:clamp(.8125rem,3.9vw,1rem)}
-#owner .segment [aria-selected=true]::before{border-radius:11px}
+#ownerTabs,#queueTabs{position:relative;isolation:isolate}
+#ownerTabs::before,#queueTabs::before{
+  content:"";position:absolute;inset:4px auto 4px 4px;z-index:-1;width:calc((100% - 16px)/3);
+  background:var(--paper);box-shadow:0 1px 4px var(--shadow);border-radius:11px
+}
+#ownerTabs:has(#demandTab[aria-selected=true])::before{transform:translateX(calc(100% + 4px))}
+#ownerTabs:has(#menuTab[aria-selected=true])::before{transform:translateX(calc(200% + 8px))}
+#queueTabs::before{inset:0 auto 0 0;background:var(--tint);box-shadow:none}
+#queueTabs:has([data-queue=confirmed][aria-pressed=true])::before{transform:translateX(calc(100% + 8px))}
+#queueTabs:has([data-queue=closed][aria-pressed=true])::before{transform:translateX(calc(200% + 16px))}
 [data-order=sent] #ordersTab[aria-selected=false]::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--lamp)}
 #ordersPanel{display:flex;flex-direction:column;gap:var(--gap);flex:1}
 .metric,.money,.report,#connections,#menuManager{
@@ -221,8 +239,6 @@ body:not(.guiding) #leg{display:none}
 #connections button{width:100%;min-height:46px;justify-content:flex-start;gap:10px;font-size:.9375rem}
 #connections button+button{border-top:1px solid var(--line)}
 #connections button:hover{color:var(--brand)}
-#connections small{font-size:.75rem;padding:2px 7px;border-radius:6px;color:var(--copy);background:var(--sky)}
-#connections [data-active=true] small{background:var(--tint);color:var(--brand)}
 #connections svg:last-child{margin-left:auto}
 #invite .quiet{width:100%;margin-top:12px}
 .entry h2{font-size:1.125rem;font-weight:710;line-height:28px}
@@ -310,7 +326,17 @@ footer{margin-top:auto;display:grid;justify-items:center}
 #demandPanel:has(#outlook:not([hidden])) #dataSource{position:absolute;top:8px;right:0}
 #noData{padding:24px;text-align:center}
 @media(prefers-reduced-motion:no-preference){
-  .chart .bar{transform-box:fill-box;transform-origin:left bottom;animation:fillRow .4s cubic-bezier(.2,.8,.25,1)}
+  .chart .bar{transform-box:fill-box;transform-origin:left bottom;animation:fillRow 230ms var(--ease)}
+  #ownerTabs::before,#queueTabs::before{transition:transform 220ms var(--ease)}
+  #owner button,#signup button,#toolbar button,dialog button{transition:scale 180ms var(--ease),color 180ms var(--ease)}
+  #owner button:active:enabled,#signup button:active:enabled,#toolbar button:active:enabled,dialog button:active:enabled{scale:.975}
+  #owner :is(#menuPanel,#demandPanel,.totals,#insights,.orderDesk,#pastOrders,.money),
+  #ordersPanel #management{animation:panelIn 210ms var(--ease)}
+  body:not([data-mode=guest]) dialog[open]{animation:sheetIn 230ms var(--ease)}
+  body:not([data-mode=guest]) dialog[open]::backdrop{animation:shadeIn 180ms var(--ease)}
+  @keyframes panelIn{from{opacity:0;translate:0 -5px}}
+  @keyframes sheetIn{0%{opacity:0;transform:translateY(16px) scale(.98)}70%{transform:translateY(-2px) scale(1.002)}100%{transform:none}}
+  @keyframes shadeIn{from{opacity:0}}
   #columns .bar{animation-name:fillColumn}
   @keyframes fillRow{from{transform:scaleX(.15)}}
   @keyframes fillColumn{from{transform:scaleY(.15)}}
@@ -352,7 +378,6 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 /* 사장님 메뉴 관리 */
 #menuSheet>div{padding:20px var(--inset) calc(24px + var(--bottom))}
 #menuSheet h2{display:flex;align-items:center;gap:8px;font-size:1.5rem;line-height:32px;letter-spacing:-.04em}
-#menuSheet h2 span{background:var(--sky);border-radius:6px;padding:4px 8px;font-size:.8125rem;color:var(--copy);letter-spacing:-.02em;font-weight:620;line-height:16px}
 #closeMenu{margin-right:-8px}
 #closeMenu svg{width:24px;height:24px}
 #menuHint{color:var(--quiet);font-size:.875rem;line-height:22px}
@@ -603,7 +628,6 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 .business .sign{width:38px}
 .business h2{margin-right:auto}
 #menuManager h2{display:flex;align-items:center;gap:8px;font-size:1.125rem}
-#menuManager h2 small{font-weight:560;color:var(--quiet);font-size:.8125rem}
 #management{display:flex;flex-direction:column;gap:var(--gap)}
 #menuManager #menuHint{margin-top:12px;font-size:.8125rem}
 #menuManager #dishes{margin-top:6px}
@@ -654,7 +678,6 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 #orderSize::after{content:"·";margin-left:8px;color:var(--heavy)}
 #orderHeading{margin-right:auto;font-size:.875rem;font-weight:720;line-height:22px;color:var(--brand)}
 [data-order=cancelled] #orderLead{font-size:.9375rem}
-#shopClock{background:var(--sky);padding:4px 8px;border-radius:18px;white-space:nowrap}
 #estimateLine,.rangeLine{display:flex;align-items:center;gap:6px}
 #estimateLine{justify-content:center}
 .sampleInfo{min-height:0;border-radius:6px;background:var(--tint);font-size:.75rem;line-height:18px;color:var(--brand);padding:3px 6px;font-weight:660;white-space:nowrap}
@@ -712,8 +735,8 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 
 /* 주문 분류와 정산 */
 #queueTabs{display:flex;gap:8px;justify-content:space-between}
-#queueTabs button{color:var(--quiet);font-size:.875rem;line-height:20px;flex:auto;min-height:40px;border-radius:12px}
-#queueTabs [aria-pressed=true]{color:var(--ink);background:var(--tint);font-weight:740}
+#queueTabs button{color:var(--quiet);font-size:.875rem;line-height:20px;flex:1;min-height:40px;border-radius:12px}
+#queueTabs [aria-pressed=true]{color:var(--ink);font-weight:740}
 #pastOrders,#historyList{color:var(--quiet);font-size:.9375rem;text-align:center;overflow-wrap:anywhere}
 #pastOrders{overflow:auto;max-height:44dvh}
 #pastOrders>div,#historyList>div{text-align:left;padding-block:12px;border-top:1px solid var(--line)}
@@ -723,7 +746,6 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 #settle:hover,#settleStrip:hover{color:var(--brand);background:var(--tint)}
 #settleStrip{width:100%;padding-inline:16px;border-radius:14px;background:var(--tint);font-size:.9375rem;gap:6px;margin-bottom:12px}
 #settleStrip strong{margin-left:auto}
-#settleStrip small,#settleTitle small{color:var(--brand)}
 #settleSheet .entry{min-height:52px;border-top:1px solid var(--line)}
 #settleSheet .entry:last-of-type{font-weight:720;color:var(--brand)}
 #stockSheet header,#historySheet header,#settleSheet header{margin-bottom:12px}
@@ -817,4 +839,27 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
   #orderLead{gap:4px}
   #orderSize::after{margin-left:4px}
   .rangeLine .sampleInfo{font-size:.6875rem;padding-inline:4px}
+}
+
+#toolbar #shopClock,#connections small,#menuManager h2 small,#menuTitle span,#settleStrip small,#settleTitle small,
+#connections #connectionTitle,.finePrint,#factors .finePrint,#forecast .key .estimate,dialog .finePrint,.credits{
+  font-size:11px;font-weight:400;line-height:15px;letter-spacing:0;color:var(--quiet);
+  background:none;border-radius:0;padding:0
+}
+#connections #connectionTitle{text-align:right}
+#connections small{margin-left:auto}
+#connections [data-service]>svg:last-child{margin-left:0}
+#shopClock{padding-left:4px}
+#toolbar h1{white-space:nowrap}
+#toolbar .sign{flex-shrink:0}
+#sourceSheet .credits{padding-top:8px}
+@media(max-width:389px){
+  #owner .finePrint,#toolbar #shopClock,#connections small,#menuManager h2 small,#menuTitle span,#factors .finePrint{font-size:10px}
+  #owner .likelihood #dailyUntil{font-size:10px}
+  #toolbar #board,#toolbar #chime,#toolbar #more{width:40px;min-width:38px}
+  #toolbar h1{font-size:1.0625rem}
+}
+@media(max-width:340px){
+  #toolbar h1{font-size:.9375rem;gap:2px}
+  #toolbar #board,#toolbar #chime,#toolbar #more{width:36px;min-width:34px}
 }
