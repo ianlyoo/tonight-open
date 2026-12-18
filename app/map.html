@@ -103,12 +103,12 @@
     <span class="attr">© OpenStreetMap contributors</span>
     <button id="showList" class="floating"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M3 6h.5M3 12h.5M3 18h.5"/></svg>목록보기</button>
   </div>
+  <span id="sceneClock">시연 <time id="sceneTime">22:55</time></span>
   <div id="mapPanel">
     <div id="mapHead">
       <div id="finder" role="search">
         <svg class="sign" aria-hidden="true" viewBox="0 0 128 128"><use href="#sign"/></svg>
         <input type="search" id="search" placeholder="가게·메뉴 검색" aria-label="가게·메뉴 검색" autocomplete="off" maxlength="40" enterkeyhint="search">
-        <span id="sceneClock">시연 <time id="sceneTime">22:55</time></span>
         <button id="clearQuery" aria-label="검색어 지우기" hidden><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button>
         <button id="find" aria-label="검색 결과 보기"><svg viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5 5"/></svg></button>
         <button id="myOrder" hidden>내 주문</button>
@@ -151,11 +151,7 @@
           </div>
           <button class="dismiss" id="hideShop" aria-label="상세 닫기"><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button>
         </div>
-        <p class="shopFacts"><span id="badge"></span><time id="cutoff" hidden></time><span id="walking">도보 <span id="walk"></span></span><span id="saleChip">타임세일</span></p>
-        <div id="shopInfo">
-          <div class="cardStats"><span id="rating"></span><span id="distance"></span><span id="tags"></span></div>
-          <div id="samples" class="thumbnails"></div>
-        </div>
+        <p class="shopFacts"><span id="badge"></span><time id="cutoff" hidden></time><span id="walking">도보 <span id="walk"></span></span></p>
         <div id="receipt" hidden>
           <div class="receiptTitle"><h3 id="orderTitle"></h3><span id="orderNumber"></span></div>
           <div class="receiptActions">
@@ -180,7 +176,12 @@
           </div>
         </div>
 
-        <button class="action primary" id="preorder"></button>
+        <div id="basket">
+          <div id="meals"></div>
+          <p class="example">가게·메뉴·평점은 예시</p>
+          <p id="cartNotice" role="status" hidden></p>
+          <button id="cartBar" class="action primary" hidden><span id="cartTotal"></span><span id="sendOrder">주문하기</span></button>
+        </div>
         <button class="cue" id="toOwner" hidden>사장님 화면에서 받아 보기<svg aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg></button>
         <div id="routeActions" hidden>
           <button class="quiet" id="again">추가 주문</button>
@@ -195,10 +196,10 @@
       <section id="buy" hidden>
         <div class="buyHeading">
           <button id="back" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
-          <h2 id="buyTitle"></h2><span id="buyType">예시 메뉴</span>
+          <h2 id="buyTitle">선주문 결제하기</h2><span id="buyType"></span>
           <button class="dismiss" id="exitCart" aria-label="주문 닫기"><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button>
         </div>
-        <div id="basket">
+        <div id="orderOptions">
           <div id="dining" class="segment" role="group" aria-label="이용 방법">
             <button data-mode-choice="dinein" aria-pressed="true">매장 식사</button>
             <button data-mode-choice="takeout" aria-pressed="false">포장</button>
@@ -210,20 +211,17 @@
             <button data-party="4" aria-pressed="false">4명</button>
             <button data-party="6" aria-pressed="false">6명+</button>
           </div>
-          <div id="meals"></div>
-          <section id="preferences" aria-labelledby="requestsTitle">
-            <h3 id="requestsTitle">요청 사항</h3>
+          <details id="preferences">
+            <summary id="requestsTitle">요청 사항</summary>
             <div id="requests">
               <button aria-pressed="false">덜 맵게</button>
               <button aria-pressed="false">면 따로</button>
               <button aria-pressed="false">일회용품 X</button>
             </div>
             <input id="memo" autocomplete="off" aria-label="요청 사항 직접 입력" placeholder="직접 입력 (선택)" maxlength="40">
-          </section>
-          <p id="cartNotice" role="status" hidden></p>
-          <button id="cartBar" class="action primary" disabled><span id="cartTotal"></span><span id="sendOrder">주문하기</span></button>
+          </details>
         </div>
-        <div id="paySheet" hidden>
+        <div id="paySheet">
           <p id="paySummary"></p>
           <div id="bill"></div>
           <p class="refundPolicy">미연장·거절 시 100% 자동 환불</p>
