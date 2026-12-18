@@ -41,7 +41,7 @@ function preview() {
 wide.addEventListener('change',workspace);
 byId('toOwner').onclick = byId('other').onclick = preview;
 byId('more').onclick = () => more.showModal();
-byId('source').onclick = () => {
+byId('payments').onclick = byId('source').onclick = () => {
   more.close();
   source.showModal();
 };
