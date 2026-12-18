@@ -508,9 +508,10 @@ function listOrders(container,group) {
     title.textContent = '#'+order.id+' · '+won(order.total);
     const detail = document.createElement('span');
     detail.textContent = order.refunded ? refundDetail(order) :
-      party(order.partySize)+' · '+order.eta+' 도착 · '+(order.mode==='dinein'?'매장 식사':'포장');
+      (order.mode==='takeout' ? '' : party(order.partySize)+' · ')+order.eta+' 도착 · '+(order.mode==='dinein'?'매장 식사':'포장');
     const dishes = document.createElement('p');
-    dishes.textContent = [describe(order),...order.requests,order.memo].filter(Boolean).join(' · ');
+    const summary=order.items.map(i=>i.name+' × '+i.qty).join(' · ');
+    dishes.textContent = [summary,...order.requests,order.memo].filter(Boolean).join(' · ');
     line.append(title,detail,dishes);
     container.append(line);
   }
@@ -545,6 +546,7 @@ function renderOwner(s) {
   const extended = s.phase === 'extended';
   const order = s.order;
   trackRequest(s);
+  if (s.ticket!==Number(soldSheet.dataset.ticket) || !extended) soldSheet.close();
   const deciding = choose(s,chosen?.until);
   const pending = order?.status === 'sent';
   byId('storeName').textContent = s.store;
@@ -577,7 +579,8 @@ function renderOwner(s) {
     order?.status === 'cancelled' ? '주문 취소' : '선결제 완료');
   reading(byId('amount'),order ? won(order.total) : '');
   byId('noShow').hidden = order?.status!=='confirmed' || !!receipt?.arrived;
-  byId('orderSize').hidden = byId('amount').hidden = !!receipt?.refunded;
+  byId('amount').hidden = !!receipt?.refunded;
+  byId('orderSize').hidden = !!receipt?.refunded || receipt?.mode==='takeout';
   byId('orderLead').hidden = byId('orderInfo').hidden = !receipt;
   const memo = receipt ? [...receipt.requests,receipt.memo].filter(Boolean).join(' · ') : '';
   byId('orderMemo').hidden = !memo;
@@ -600,7 +603,7 @@ function renderOwner(s) {
       const row = document.createElement('div');
       row.className = 'lineItem';
       const qty = document.createElement('span');
-      qty.textContent = item.qty+'개';
+      qty.textContent = '× '+item.qty;
       const amount = document.createElement('strong');
       amount.textContent = won(item.price*item.qty);
       row.append(foodThumbnail(item.id,s.shopId),item.name,qty,amount);
@@ -784,6 +787,19 @@ for (const button of buttons) button.onclick = () => {
   if (current === 'owner') demand.reset();
   render(state);
   byId('more').focus({preventScroll:true});
+};
+const soldSheet=byId('soldSheet');
+const soldButton=document.querySelector('[data-action=soldout]');
+soldButton.onclick=()=>{
+  soldSheet.dataset.ticket=state.ticket;
+  byId('soldTitle').textContent=state.orders.some(o=>o.shopId===state.shopId && !o.refunded && !o.arrived)
+    ? '품절로 바꾸고 주문을 취소할까요?' : '모든 메뉴를 품절로 바꿀까요?';
+  soldSheet.showModal();
+};
+byId('keepOpen').onclick=()=>soldSheet.close();
+byId('confirmSold').onclick=()=>{
+  soldSheet.close();
+  sync(soldButton);
 };
 const reasons = byId('reasonSheet');
 byId('closeReason').onclick = () => reasons.close();

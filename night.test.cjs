@@ -341,7 +341,12 @@ test('the owner forecast is a static public record, never a sample or a room sna
     assert(Number.isInteger(b.forecast) && Number.isInteger(b.last_week));
     if (data.score?.[b.id]?.status==='scored') {
       assert(Number.isInteger(b.actual));
-      assert(Number.isFinite(data.score[b.id].error_pct));
+      const pair=data.score[b.id].like_for_like;
+      assert(pair.slots>0 && pair.slots<=data.score[b.id].observed_slots);
+      assert(pair.actual>0 && pair.actual<=b.actual);
+      const ratio=require('./data/insights.json').tonight_signals.blocks.find(entry=>entry.block===b.id).expected_ratio;
+      assert.equal(pair.forecast,Number((pair.last_week*ratio).toFixed(3)));
+      assert.equal(pair.error_pct,Number((100*Math.abs(pair.forecast-pair.actual)/pair.actual).toFixed(1)));
     }
   }
   const readme=require('node:fs').readFileSync(require('node:path').join(__dirname,'README.md'),'utf8');

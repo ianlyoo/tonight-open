@@ -174,12 +174,19 @@ body[data-mode=welcome]{
 }
 @media(max-width:759px){
   #nightStory{--lift-story:clamp(32px,6vh,50px)}
+  #nightStory .closing{position:relative;bottom:clamp(0px,12vh - 91px,25px)}
 }
 @media(max-height:640px),(max-width:359px){
   #nightPoster{font-size:1.25rem;padding-block:6px}
   [data-mode=welcome] #nightStory{font-size:.875rem;gap:8px}
+  #nightStory .closing{bottom:17px}
   #nightStory .sign{width:36px}
   #nightStory span{padding:7px 12px}
+}
+@media(min-width:400px) and (max-width:759px) and (min-height:840px){
+  #nightStory .closing{bottom:25px}
+  #nightStory .closing .sign{width:36px}
+  #nightStory .closing span{padding-block:7px}
 }
 @media(min-width:760px){
   body[data-mode=welcome]{grid-template-rows:1fr}
@@ -194,7 +201,13 @@ body[data-mode=welcome]{
 }
 @media(min-width:1024px){
   #signup{margin-left:3.25vw;width:min(35vw,420px)}
-  [data-mode=welcome] #nightStory{left:69%;width:min(41%,480px);grid-template-columns:minmax(0,1fr)}
+  [data-mode=welcome] #nightStory{
+    top:55%;left:69%;width:min(41%,480px);grid-template-columns:minmax(0,1fr);
+    gap:clamp(9px,7vh - 40px,25px)
+  }
+  #nightStory .request{position:relative;left:clamp(14px,355px - 26vw,90px)}
+  #nightStory .sign{width:clamp(36px,5vh,52px)}
+  #nightStory span{padding-block:clamp(7px,2.5vh - 11px,15px)}
   #nightPoster{font-size:clamp(28px,2.7vw,40px);letter-spacing:-.055em;-webkit-text-stroke-width:.19em}
   #nightPoster b .sign{width:1.32em;filter:drop-shadow(0 0 14px #ffb437b0)}
 }
@@ -1173,7 +1186,12 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
 }
 
 #outlook .entry{display:flex;align-items:center;justify-content:space-between}
-#outlook .entry span{font-size:.75rem;white-space:nowrap;color:var(--brand)}
+#outlook .chartMeta{font-size:.75rem;margin-top:0}
+#thinLegend{display:flex;align-items:center;gap:4px}
+#soldSheet .entry{margin-top:18px}
+#soldSheet .action{font-size:1rem}
+#keepOpen{background:var(--sky)}
+#eventSignal{white-space:nowrap}
 #byClosing{display:grid;flex:1;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 12px}
 #byClosing button{display:grid;grid-template-columns:1fr;grid-template-rows:24px 1fr 24px;align-items:end;justify-items:center;gap:0;color:var(--copy);font-size:.8125rem;border-radius:12px}
 #byClosing button>*{grid-area:1/1}
@@ -1183,7 +1201,8 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
 #byClosing button span{grid-row:3;line-height:20px}
 #byClosing .chosen{color:var(--brand);font-weight:780}
 #byClosing .chosen .bar{background:var(--lamp)}
-#byClosing .limited strong::after{content:"";display:inline-block;margin:0 0 2px 4px;width:5px;height:5px;border:1.5px solid currentColor;border-radius:50%}
+#byClosing .limited strong::after{margin:0 0 2px 4px}
+#thinLegend::before,#byClosing .limited strong::after{content:"";display:inline-block;width:5px;height:5px;border:1.5px solid currentColor;border-radius:50%}
 #insights #retention text{font-size:12px}
 #insights #retention .bar{transform-origin:center bottom;animation-name:fillColumn}
 .chart .thin:not([aria-expanded]) .bar{opacity:.48}
@@ -1310,7 +1329,7 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
   #demandPanel .report .entry h2{font-size:clamp(.9375rem,4.1vw,1.125rem)}
   #signals button{font-size:.8125rem;gap:4px;white-space:nowrap}
   #signals svg{width:16px;height:16px}
-  #signals #weather svg{display:none}
+  #signals :is(#weather,#eventSignal) svg{display:none}
   #ageBars text,#visitBars text{font-size:12px}
   #railBars .value{font-size:11px}
   .split{grid-template-columns:64px 1fr}

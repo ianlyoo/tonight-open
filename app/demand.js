@@ -63,7 +63,7 @@ const demand = (() => {
       select(event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs.at(-1) : tabs[(next+tabs.length)%tabs.length]);
     };
   }
-  get('dailyEstimate').onclick = get('payments').onclick = () => select(tabs[1]);
+  get('dailyEstimate').onclick = () => select(tabs[1]);
 
   function svg(parent,tag,attributes,text) {
     const element = document.createElementNS('http://www.w3.org/2000/svg',tag);
@@ -98,14 +98,14 @@ const demand = (() => {
     tip.hidden = true;
   }
   function positionTip(point) {
-    const box = point.getBoundingClientRect();
+    const box = (point===get('payments') ? get('closingTimes') : point).getBoundingClientRect();
     const x = box.left + box.width/2;
     const left = Math.max(12,Math.min(innerWidth-12-tip.offsetWidth,x-tip.offsetWidth/2));
     const floor = Math.min(innerHeight-10,get('ownerHome').getBoundingClientRect().top-8);
     const ceiling = (panel.contains(point) ? panel : get('ownerTabs')).getBoundingClientRect();
     const top = panel.contains(point) ? ceiling.top : ceiling.bottom+6;
     if (box.bottom<top || box.top>floor) return dismiss();
-    const below = box.top-top < floor-box.bottom;
+    const below = point!==get('payments') && box.top-top < floor-box.bottom;
     const preferred = below ? box.bottom+10 : box.top-tip.offsetHeight-10;
     tip.style.left = left+'px';
     tip.style.top = Math.max(top,Math.min(preferred,floor-tip.offsetHeight))+'px';
@@ -164,17 +164,17 @@ const demand = (() => {
   window.addEventListener('resize',dismiss);
   const cardSource = data => data.source.match(/상권현황\(([^,]+), ([^)]+)/).slice(1).join(' · ');
   const proofSource = data => data.fixed_at.slice(11,16)+' 시점 인증 · '+data.proof.method.match(/RFC \d+/)[0];
-  function averages(block,result,basis) {
-    const slots = basis?.last_week_slots[block.id] ?? result.expected_slots;
-    const mean = (n,count) => Math.round(n/count);
-    return ['예보 '+mean(block.forecast,slots),'실측 '+mean(block.actual,result.observed_slots),'지난주 '+mean(block.last_week,slots)];
-  }
-  function scorecard(data,basis) {
+  const comparison = (data,block) => data.score?.[block.id]?.like_for_like;
+  const rule = '두 주 모두 공개된 칸끼리 비교';
+  function scorecard(data,signals) {
     const rows = get('scoreRows');
     const [,month,day] = data.date.split('-').map(Number);
     get('scoreTitle').textContent = month+'월 '+day+'일 밤 결제 예보 · 실측';
     get('forecastNight').textContent = month+'/'+day+' 밤';
-    const peak = Math.max(...data.blocks.flatMap(b=>[b.forecast,b.actual]));
+    const peak = Math.max(...data.blocks.flatMap(block=>{
+      const pair = comparison(data,block);
+      return pair ? [pair.forecast,pair.actual] : [block.forecast];
+    }));
     const add = (parent,tag,cls,text) => {
       const node = document.createElement(tag);
       node.className = cls;
@@ -184,15 +184,15 @@ const demand = (() => {
     };
     for (const block of data.blocks) {
       const result = data.score?.[block.id];
-      const scored = result?.status==='scored';
+      const pair = comparison(data,block);
       const row = add(rows,'div','scorePair');
       const title = add(row,'div','scoreHead');
       add(title,'strong','',block.label);
       const hour = Number(block.id.split('-')[1])%24;
       const at = String(hour).padStart(2,'0')+':33';
-      const verdict = at+' '+(scored ? '오차 '+Math.round(result.error_pct)+'%' :
-        !result ? '집계' : result.status==='no_forecast' ? '예보 없음' : '자료 부족');
-      add(title,'span',scored ? 'errorPill' : result ? 'quietPill' : 'quietPill pending',verdict);
+      const verdict = pair ? pair.slots+'칸 · 오차 '+Math.round(pair.error_pct)+'%' :
+        !result ? at+' 집계' : result.status==='no_forecast' ? '예보 없음' : '자료 부족';
+      add(title,'span',pair ? 'errorPill' : result ? 'quietPill' : 'quietPill pending',verdict);
       const line = (label,name,count,detail) => {
         const button = add(row,'button','scoreLine '+name);
         button.type = 'button';
@@ -203,20 +203,19 @@ const demand = (() => {
         attach(button,{title:block.label+' '+label,value:number(count)+'건',...detail});
         return marks;
       };
-      const past = '지난주 '+number(block.last_week)+'건';
-      line('예보','target',block.forecast,{
-        rows:[past,scored ? '오차 '+result.error_pct+'%' : data.category.split(' · ')[0]],
-        source:proofSource(data)
+      const ratio = signals?.blocks.find(b=>b.block===block.id)?.expected_ratio;
+      const proof = data.fixed_at.slice(11,16)+' 시점 인증'+(ratio ? ' · ×'+ratio : '');
+      const past = '지난주 '+number(pair ? pair.last_week : block.last_week)+'건';
+      line('예보','target',pair ? Math.round(pair.forecast) : block.forecast,{
+        rows:pair ? [rule,past+' · 오차 '+pair.error_pct+'%'] : [past,data.category.split(' · ')[0]],
+        source:proof
       });
-      if (!scored) continue;
-      const {observed_slots:seen,expected_slots:total} = result;
-      const slots = total+'칸 중 '+seen+'칸 수집';
-      const marks = line('실측','actual',block.actual,{
-        rows:[basis ? basis.slot_minutes+'분 단위 '+slots : slots,
-          '칸당 평균 '+averages(block,result,basis).slice(0,2).join(' · ')],
-        source:cardSource(data)
+      if (!pair) continue;
+      const marks = line('실측','actual',pair.actual,{
+        rows:[rule,at+' 집계 · '+pair.expected_slots+'칸 중 '+pair.slots+'칸'],
+        source:proof
       });
-      const filled = seen/total*6;
+      const filled = pair.slots/pair.expected_slots*6;
       for (let i=0;i<6;i++) add(marks,'i',i+1<=filled ? 'full' : i<filled ? 'half' : '');
     }
     get('scorecard').hidden = false;
@@ -343,16 +342,23 @@ const demand = (() => {
       }
       const {low,high,pct} = result;
       const range = '+'+low+(low === high ? '' : '~'+high)+'건 예상';
-      attach(button,{
+      const detail={
         title:at+'까지 추가 주문',value:pct+'% · 추정',
         rows:[start+'부터 '+range,thin ? '00시대 공개 '+rates.payments['00'].slots+'칸 · 추정' :
           '선주문 '+preorders+'건 · 타임세일 '+salePct+'%'],
         source:cardSource(historyData)
-      });
+      };
+      attach(button,detail);
+      if (active) attach(get('payments'),{...detail,rows:[
+        start+'부터 '+range+' · '+result.factors[1],
+        '선주문 '+preorders+'건 · 타임세일 '+salePct+'%',
+        '평소 '+inputs.base+'건 가정 · '+result.factors[2]
+      ]});
     }
     return selected;
   }
   function update(s,time) {
+    if (activePoint===get('payments')) dismiss();
     shop = s;
     target = time;
     const category=s?.shops.find(store=>store.id===s.shopId)?.category;
@@ -573,20 +579,15 @@ const demand = (() => {
     if (prediction) {
       row('상권',prediction.area+' · 전체 업종');
       row('기준','지난주 × 행사·혼잡도·날씨');
-      const record=prediction.track_record;
-      row('지난 검증',record.cases+'회 중 '+record.closer_than_last_week+'회는 지난주보다 실측 오차가 작음');
+      row('비교',rule);
       row('오차','예보와 실측의 차이 ÷ 실측');
       row('집계','10분 단위 · 6칸 중 3칸 이상 · 15건 이상');
-      row('수집률','점 6개 = 전체 구간 · 채운 만큼 수집');
+      row('비교 비율','점 6개 = 전체 구간 · 채운 만큼 비교');
       for (const block of prediction.blocks) {
-        const result = prediction.score?.[block.id];
-        if (!result) continue;
-        const {observed_slots,expected_slots} = result;
-        row(block.label,'실측 '+expected_slots+'칸 중 '+observed_slots+'칸 · 지난주 '+block.last_week+'건');
-        if (result.status==='scored') {
-          row('칸당 평균',averages(block,result,history?.forecast_basis).join(' · '));
-          row('오차',block.label+' · '+result.error_pct+'%');
-        }
+        const pair = comparison(prediction,block);
+        if (!pair) continue;
+        row(block.label,'예보 '+Math.round(pair.forecast)+' · 실측 '+pair.actual+' · 오차 '+pair.error_pct+'%');
+        row('비교 칸',pair.expected_slots+'칸 중 '+pair.slots+'칸 · 지난주 '+pair.last_week+'건');
       }
       row('인증',prediction.date.slice(5).replace('-','/')+' '+prediction.fixed_at.slice(11,16)+' 배율과 근거 · DigiCert');
       row('원문','업종명 ‘편의점’ · 집계는 전체 업종');
@@ -645,7 +646,7 @@ const demand = (() => {
       hourlyData = facts;
     }
     if (prediction) {
-      scorecard(prediction,history?.forecast_basis);
+      scorecard(prediction,extra?.tonight_signals);
       forecast(prediction);
     }
     if (history) {

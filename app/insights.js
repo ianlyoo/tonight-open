@@ -125,8 +125,10 @@ function showInsights(data,{get,attach,chart,point,svg,label,number}) {
     const name = event.title.replace(/^\[.*?\] /,'');
     const weights = blocks.map(b=>b.block.slice(0,2)+'시 '+factor(b,'event')).join(' · ');
     const excluded = tonight.not_in_forecast.map(e=>e.title.replace(/^.*《|》$/g,'')).join(' · ');
-    const detail = {title:at+' 반영',value:name,rows:[event.place+' · '+span,weights],excluded,source};
-    signal('eventSignal','행사 '+events.length+'건',detail);
+    const eventTitle='성동구 공연 '+events.length+'건';
+    const detail = {title:eventTitle,value:name,rows:[event.place+' · '+span,at+' 반영 · '+weights],excluded,source};
+    get('eventTitle').textContent=eventTitle;
+    signal('eventSignal',eventTitle,detail);
     get('signalTime').textContent = blocks[0].frozen_at.slice(11,16)+' 예보 기준';
     get('signals').hidden = false;
     const info = get('eventInfo');

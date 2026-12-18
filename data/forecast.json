@@ -52,7 +52,18 @@
       "error_count": 65.913,
       "error_pct": 22.3,
       "last_week_error_count": 53,
-      "closer": "last_week"
+      "closer": "last_week",
+      "like_for_like": {
+        "slots": 4,
+        "expected_slots": 6,
+        "forecast": 262.361,
+        "last_week": 253,
+        "actual": 296,
+        "error_count": 33.639,
+        "error_pct": 11.4,
+        "last_week_error_count": 43,
+        "closer": "forecast"
+      }
     },
     "22-24": {
       "observed_slots": 11,
@@ -61,12 +72,27 @@
       "error_count": 11.322,
       "error_pct": 3.7,
       "last_week_error_count": 8,
-      "closer": "last_week"
+      "closer": "last_week",
+      "like_for_like": {
+        "slots": 11,
+        "expected_slots": 12,
+        "forecast": 281.865,
+        "last_week": 285,
+        "actual": 310,
+        "error_count": 28.135,
+        "error_pct": 9.1,
+        "last_week_error_count": 25,
+        "closer": "last_week"
+      }
     }
   },
   "track_record": {
     "cases": 98,
-    "closer_than_last_week": 52
+    "closer_than_last_week": 52,
+    "like_for_like": {
+      "cases": 98,
+      "closer_than_last_week": 51
+    }
   },
   "source": "서울 열린데이터광장 · 서울시 실시간 도시데이터(OA-21285) · 실시간 상권현황(OA-22385, 신한카드 내국인 표본) · 서울시 문화행사 정보(OA-15486)"
 }

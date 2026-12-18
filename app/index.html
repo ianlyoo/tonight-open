@@ -249,7 +249,7 @@
             <svg class="sign" viewBox="0 0 128 128" aria-hidden="true"><use href="#sign"/></svg><span></span>
           </button>
           <div id="estimateLine">
-            <button type="button" class="quiet" id="payments" aria-controls="demandPanel" hidden>
+            <button type="button" class="quiet" id="payments" aria-controls="chartTip" hidden>
               <svg viewBox="0 0 20 20" class="meter" aria-hidden="true">
                 <circle cx="10" cy="10" r="8"/>
                 <circle cx="10" cy="10" r="8" pathLength="100" id="nudgeBar"/>
@@ -269,7 +269,7 @@
           <div class="choices">
             <button type="button" class="quiet" data-action="decline" hidden>오늘은 마감</button>
             <button type="button" class="quiet" data-action="withdraw" hidden>연장 취소</button>
-            <button type="button" class="quiet" data-action="soldout" hidden>재료 소진</button>
+            <button type="button" class="quiet" data-action="soldout" aria-controls="soldSheet" aria-haspopup="dialog" hidden>재료 소진</button>
           </div>
         </div>
         </div>
@@ -339,8 +339,8 @@
         <section data-set="today" id="outlook" class="report" aria-label="추가 주문 확률 추정" hidden>
           <div class="entry">
             <h2>마감 시각별 추가 주문 확률 (추정)</h2>
-            <span id="horizon"></span>
           </div>
+          <div class="chartMeta"><span id="horizon"></span><span id="thinLegend">표본 적음</span></div>
           <div id="byClosing" class="plot" role="group" aria-label="마감 시각별 추가 주문 확률"></div>
           <div id="factors">
             <span>평소<small class="finePrint">(예시)</small><strong></strong></span>
@@ -352,7 +352,7 @@
         </section>
         <section data-set="today" id="forecast" class="report" hidden>
           <div class="entry">
-            <h2 id="forecastTitle">시간대별 결제 예보</h2>
+            <h2 id="forecastTitle">구간 전체 예보</h2>
             <span id="fixedTime" class="seal">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>
               <span></span>
@@ -434,7 +434,7 @@
           <svg id="railBars" class="chart plot" role="group"></svg>
         </section>
         <section data-set="area" id="eventCard" class="report" hidden>
-          <div class="entry"><h2>오늘 밤 성수 행사</h2><span>예보 반영</span></div>
+          <div class="entry"><h2 id="eventTitle"></h2><span>예보 반영</span></div>
           <div class="plot"><button id="eventInfo" type="button">
             <strong></strong><span></span>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#chevron"/></svg>
@@ -551,6 +551,13 @@
 <dialog id="noteSheet" aria-labelledby="noteTitle">
   <header><h2 id="noteTitle">요청 사항</h2><button type="button" class="quiet" id="closeNote">닫기</button></header>
   <p id="memoText"></p>
+</dialog>
+<dialog id="soldSheet" aria-labelledby="soldTitle">
+  <h2 id="soldTitle">품절로 바꾸고 주문을 취소할까요?</h2>
+  <div class="entry">
+    <button type="button" id="keepOpen" class="action">돌아가기</button>
+    <button type="button" id="confirmSold" class="action primary">품절로 변경</button>
+  </div>
 </dialog>
 <dialog id="reasonSheet" aria-labelledby="reasonTitle">
   <header><h2 id="reasonTitle">거절 사유</h2><button type="button" class="quiet" id="closeReason">닫기</button></header>
