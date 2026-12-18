@@ -1,8 +1,27 @@
-:root{
- color-scheme:dark;
- --bg:#0b201a; --panel:#15342a; --deep:#071810; --ink:#f9f6e8;
- --secondary:#d2e3da; --muted:#afc9bd; --line:#395a4f; --edge:#729287;
- --lime:#d4fb78; --bright:#e2ffa6; --coral:#ffac96; --sky:#0a2435;
- --sans:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
- --speed:320ms cubic-bezier(.2,.8,.2,1);
+@font-face {
+  font-family:"Seongsu Sans";
+  font-weight:480 800;
+  font-display:swap;
+  src:url("seongsu.woff2") format("woff2");
+}
+:root {
+  color-scheme:light;
+  --face:"Seongsu Sans","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --pad:16px;
+  --row-gap:12px;
+  --columns:minmax(0,2fr) minmax(0,3fr);
+  --top:env(safe-area-inset-top,0px);
+  --bottom:env(safe-area-inset-bottom,0px);
+  --ink:#17232c; --copy:#4e5c65; --quiet:#617078;
+  --brand:#007766; --pressed:#00564a; --tint:#e4f5ef; --sky:#edf2f4;
+  --bad:#bb3939; --bad-bg:#fff0ef; --gray-pill:#e7ebef;
+  --line:#dee5e8; --heavy:#c8d2d7; --field-line:#83919a; --paper:#fff; --console:#f6f8fa;
+  --muted:#edf0f3; --inactive:#5e6b75; --outline:#005fcb;
+  --clear:transparent; --shade:rgb(23 35 44 / .42);
+  --shadow:rgb(27 44 51 / .14); --wash:rgb(255 255 255 / .91);
+  --map:#eff1ef; --building:#dfe3e3; --building-line:#d5dada;
+  --road:var(--paper);
+  --tracks:#a7d2bc; --rails:#f0fff7; --station:#348260;
+  --street:#566672; --minor:#747f89; --dash:#75818f;
+  --danger-pin:#c73d3c;
 }

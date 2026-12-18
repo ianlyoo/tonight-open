@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {departures} = require('./night.cjs');
 const rooms = require('./rooms.cjs');
-const types = {'/':'text/html','/tokens.css':'text/css','/style.css':'text/css','/qrcode.js':'text/javascript','/app.js':'text/javascript'};
+const types = {'/':'text/html','/tokens.css':'text/css','/style.css':'text/css','/seongsu.woff2':'font/woff2','/qrcode.js':'text/javascript','/app.js':'text/javascript'};
 function server(now) {
   const sessions = rooms(now);
   const sweep = setInterval(sessions.expire,60_000).unref();
@@ -13,7 +13,7 @@ function server(now) {
       if (process.env.SERVED_COMMIT) res.setHeader('X-Commit',process.env.SERVED_COMMIT);
       res.writeHead(status,{
         'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store',
-        'Content-Security-Policy':"default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'",
+        'Content-Security-Policy':"default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src data:; base-uri 'none'; form-action 'none'",
         'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'
       });
       res.end(data);
