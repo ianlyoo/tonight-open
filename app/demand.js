@@ -190,14 +190,14 @@ const demand = (() => {
       add(title,'strong','',block.label);
       const hour = Number(block.id.split('-')[1])%24;
       const at = String(hour).padStart(2,'0')+':33';
-      const verdict = pair ? pair.slots+'칸 · 오차 '+Math.round(pair.error_pct)+'%' :
+      const verdict = pair ? '오차 '+Math.round(pair.error_pct)+'%' :
         !result ? at+' 집계' : result.status==='no_forecast' ? '예보 없음' : '자료 부족';
       add(title,'span',pair ? 'errorPill' : result ? 'quietPill' : 'quietPill pending',verdict);
       const line = (label,name,count,detail) => {
         const button = add(row,'button','scoreLine '+name);
         button.type = 'button';
         add(button,'span','',label+' '+number(count));
-        const marks = add(button,'span','coverage');
+        const marks = name==='actual' ? add(button,'span','coverage') : null;
         const track = add(button,'span','scoreTrack');
         add(track,'span','bar').style.width = count/peak*100+'%';
         attach(button,{title:block.label+' '+label,value:number(count)+'건',...detail});
@@ -206,7 +206,7 @@ const demand = (() => {
       const ratio = signals?.blocks.find(b=>b.block===block.id)?.expected_ratio;
       const proof = data.fixed_at.slice(11,16)+' 시점 인증'+(ratio ? ' · ×'+ratio : '');
       const past = '지난주 '+number(pair ? pair.last_week : block.last_week)+'건';
-      line('예보','target',pair ? Math.round(pair.forecast) : block.forecast,{
+      line(pair ? pair.slots+'칸 예보' : '전체 예보','target',pair ? Math.round(pair.forecast) : block.forecast,{
         rows:pair ? [rule,past+' · 오차 '+pair.error_pct+'%'] : [past,data.category.split(' · ')[0]],
         source:proof
       });
