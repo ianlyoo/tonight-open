@@ -535,7 +535,26 @@ const demand = (() => {
   }
 
   function sources(prediction,history,facts,extra) {
-    const list = get('sources');
+    const root = get('sources');
+    const range = (history || facts || extra)?.window;
+    let dates = '';
+    if (range) {
+      const last = new Date(range.to);
+      last.setUTCDate(last.getUTCDate()-1);
+      dates = range.from.slice(5).replace('-','/')+'–'+last.toISOString().slice(5,10).replace('-','/');
+    }
+    let list;
+    function group(title,info) {
+      const details = document.createElement('details');
+      details.name = 'sourceGroup';
+      const summary = document.createElement('summary');
+      const meta = document.createElement('small');
+      meta.textContent = info;
+      summary.append(title,meta);
+      list = document.createElement('dl');
+      details.append(summary,list);
+      root.append(details);
+    }
     function row(key,value) {
       const dt = document.createElement('dt');
       dt.textContent = key;
@@ -545,6 +564,7 @@ const demand = (() => {
       return dd;
     }
     if (inputs) {
+      group('추가 주문 확률과 연장 손익',dates+' · OA-22385 · 가게 주문');
       row('추정','선택한 시간 중 추가 주문 1건 이상');
       row('평균','평소 '+inputs.base+'건(예시) × 시간 비율 × 예보 × 가산');
       row('기준 업종','').id='basisName';
@@ -564,21 +584,10 @@ const demand = (() => {
       row('비용 가정','정상가 40% · 선결제 5% · 시간당 15,480원과 2,000원');
       row('기준선','막대는 선결제액 · 세로선은 비용 · 사장님 인건비 제외');
     }
-    if (history) {
-      const range = history.window;
-      const start = range.from.slice(5).replace('-','/');
-      const last = new Date(range.to);
-      last.setUTCDate(last.getUTCDate()-1);
-      row('관측',start+'–'+last.toISOString().slice(5,10).replace('-','/')+' · '+range.days+'일 · 10분 단위');
-      row('결제','해당 시간 공개 건수 ÷ 22시대 공개 건수');
-      for (const {category,pct,observed_days} of history.keep_22_to_23) {
-        row(category,pct+'%'+(observed_days ? ' · '+observed_days+'일만 관측' : ''));
-      }
-      row('생활인구','23시대 추정 범위 중간값 평균');
-      for (const {area,value} of history.people_23h) row(area,number(value)+'명 · 추정');
-    }
     if (prediction) {
+      group('결제 예보와 실측',prediction.date.slice(5).replace('-','/')+' 밤 · OA-22385 · OA-21285 · OA-15486');
       row('상권',prediction.area+' · 전체 업종');
+      if (extra?.tonight_signals) row('예보 입력','OA-21285 인구·날씨·행사 · OA-15486 문화행사');
       row('기준','지난주 × 행사·혼잡도·날씨');
       row('비교',rule);
       row('오차','예보와 실측의 차이 ÷ 실측');
@@ -594,12 +603,34 @@ const demand = (() => {
       row('원문','업종명 ‘편의점’ · 집계는 전체 업종');
       if (prediction.blocks.at(-1).last_week != null) row('지난주','자정 이후 12칸 중 7칸 관측');
     }
+    if (range) {
+      group('시간대와 업종별 결제',dates+' · OA-22385');
+      row('관측',dates+' · '+(range.days || range.nights)+'일 · 10분 단위');
+      row('표본','신한카드 내국인 · 미공개 구간 있음');
+      if (extra?.profile_payments.usable) row('결제 비율','공개 칸 평균 · 건수·금액 기준 미표기');
+      if (extra?.ticket.usable) row('건당 금액','금액 중간값 ÷ 건수 · 가운데 50% 범위');
+    }
+    if (history) {
+      row('23시 결제','해당 시간 공개 건수 ÷ 22시대 공개 건수');
+      for (const {category,pct,observed_days} of history.keep_22_to_23) {
+        row(category,pct+'%'+(observed_days ? ' · '+observed_days+'일만 관측' : ''));
+      }
+    }
     if (facts) {
       row('시간당 결제','성수 전체 업종 · 10분 공개 칸 평균 × 6');
       row('집계 기준','6칸 중 3칸 이상 공개된 밤만 평균');
       row('시간대','금·토 6일 · 일~목 15일 · 00~01시는 전날 밤');
       row('표본 적음','자정 이후 공개 칸 부족 · 결제 과대 추정 가능');
       row('요일','요일별 3일 · 일요일 밤 11시는 2일');
+    }
+    if (range) {
+      group('인구와 지하철 이용',dates+' · OA-21285'+(extra?.subway.usable ? ' / 10월 · OA-12252' : ''));
+    }
+    if (history) {
+      row('생활인구','23시대 추정 범위 중간값 평균');
+      for (const {area,value} of history.people_23h) row(area,number(value)+'명 · 추정');
+    }
+    if (facts) {
       const gap = facts.gap.hours.find(d=>d.hour===23);
       if (gap.usable && !extra?.gap_visitors?.usable) {
         row('밤 9시 대비','인구와 결제 각각 밤 9시 평균 = 100');
@@ -614,15 +645,10 @@ const demand = (() => {
         row('밤 11시',extra.gap_visitors.nights_total+'일 중 '+extra.gap_visitors.nights_held+'일 방문객 지수가 더 높음');
       }
       if (extra.profile_people.usable) row('연령·성별','OA-21285 · 거주자 포함 · 60대와 70세 이상 합산');
-      if (extra.profile_payments.usable) row('결제 비율','OA-22385 · 공개 칸 평균 · 건수·금액 기준 미표기');
-      if (extra.ticket.usable) row('건당 금액','OA-22385 · 금액 중간값 ÷ 건수 · 가운데 50% 범위');
-      if (extra.tonight_signals) row('예보 입력','OA-21285 인구·날씨·행사 · OA-15486 문화행사');
-      if (extra.subway.usable) row('지하철','OA-12252(기획안 표기) · 2026년 10월 합계 ÷ 31 · 승하차 구분 없음');
-    }
-    if (prediction || history || facts || extra) {
-      row('표본','신한카드 내국인 · 미공개 구간 있음');
-      row('서울시','도시데이터 OA-21285 · 상권 OA-22385'+
-        (prediction ? '\n문화행사 OA-15486' : ''));
+      if (extra.subway.usable) {
+        row('지하철','2026년 10월 합계 ÷ 31 · 승하차 구분 없음');
+        row('자료 번호','OA-12252 · 원표에는 번호 없음');
+      }
     }
   }
 

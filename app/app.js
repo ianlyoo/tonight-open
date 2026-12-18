@@ -135,11 +135,14 @@ byId('source').onclick = () => {
   more.close();
   if (body.dataset.mode==='guest') return byId('guestSources').showModal();
   demand.load();
+  for (const group of source.querySelectorAll('details[open]')) group.open=false;
   source.showModal();
+  source.scrollTop=0;
 };
 byId('sampleTag').onclick = () => {
-  source.showModal();
   const slots=byId('midnightSlots');
+  slots.closest('details').open=true;
+  source.showModal();
   slots.focus({preventScroll:true});
   slots.scrollIntoView({block:'center'});
 };

@@ -154,7 +154,7 @@ function showInsights(data,{get,attach,chart,point,svg,label,number}) {
           const group = point(node,{x:step*(i+lane/2),y:0,width:step/2,height:base},{
             title:s.station+'역 '+hour+'시대',value:number(value)+'명',
             rows:[ym+' 하루 평균(월 합계 ÷ '+days+') · 승하차 구분 없음'],
-            source:dataset+'(기획안 표기) · '+a.station+'역·'+b.station+'역 '+a.line
+            source:dataset+' · '+a.station+'역·'+b.station+'역 '+a.line
           });
           const x = center+(lane?1.5:-width-1.5);
           const size = Math.max(1.5,(base-25)*value/peak);
