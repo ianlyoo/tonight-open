@@ -299,15 +299,15 @@ const demand = (() => {
     get('rateBasis').firstChild.nodeValue=basis;
     get('sampleTag').textContent='표본 적음 ('+payments['00'].slots+'칸)';
     get('basisName').textContent=basis+(basis==='성수 한식' ? ' · 공개 건수' : ' · 시간당 평균');
-    for (const hour of ['23','00']) {
+    for (const [hour,id] of [['21','earlySlots'],['22','baseSlots'],['23','eveningSlots'],['00','midnightSlots']]) {
       const {count,slots}=payments[hour];
-      get(hour==='23' ? 'eveningSlots' : 'midnightSlots').textContent=
+      get(id).textContent=
         count+'÷'+payments['22'].count+'건 · 공개 '+slots+'칸/'+payments['22'].slots+'칸';
     }
   }
   function compareHours(s,chosen,from,preorders,salePct) {
     const plot = get('byClosing');
-    const start = from===60 ? '23:00' : s.cutoff;
+    const start = estimateClock(from);
     reading(get('horizon'),start+'부터');
     let selected;
     if (plot.contains(activePoint)) dismiss();
@@ -372,7 +372,8 @@ const demand = (() => {
     if (!rates || !chosen) return;
     const preorders = s.confirmed + Number(s.order?.status === 'sent');
     const salePct = Math.max(0,...s.menu.filter(d=>!d.soldOut).map(d=>d.salePct));
-    const {pct,factors} = compareHours(s,chosen,time && time.until>s.until ? Math.max(60,s.until) : 60,preorders,salePct);
+    const from = time && time.until>s.until ? s.until : chosen.until>s.regularUntil ? s.regularUntil : 60;
+    const {pct,factors} = compareHours(s,chosen,from,preorders,salePct);
     reading(get('nudge'),chosen.at+'까지 열면 추가 주문 확률 '+pct+'%');
     reading(get('dailyPct'),pct+'%');
     reading(get('dailyUntil'),chosen.at+'까지');
@@ -380,7 +381,9 @@ const demand = (() => {
     factors.slice(0,5).forEach((text,index) => {
       const chip = get('factors').children[index];
       chip.setAttribute('aria-label',text);
-      reading(chip.querySelector('strong'),text.split(' · ')[0].split(' ').at(-1));
+      const value=text.split(' · ')[0].split(' ').at(-1);
+      const steps=value.split('→');
+      reading(chip.querySelector('strong'),steps.length>2 ? steps[0]+'→'+steps.at(-1) : value);
     });
   }
 
@@ -569,6 +572,8 @@ const demand = (() => {
       row('평균','평소 '+inputs.base+'건(예시) × 시간 비율 × 예보 × 가산');
       row('기준 업종','').id='basisName';
       row('시간 비율','30분마다 해당 시간의 22시 대비 비율 절반씩 합산');
+      row('21시대','').id='earlySlots';
+      row('22시대','').id='baseSlots';
       row('23시대','').id='eveningSlots';
       const detail=row('00시대','');
       detail.id='midnightSlots';

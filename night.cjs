@@ -11,7 +11,7 @@ const names = {guest:'손님', owner:'달틈면옥 사장님'};
 const refundPolicy = [
   {label:'사장님 수락 전',text:'전액 환불',pct:100},
   {label:'주문 마감 30분 전까지',text:'70% 환불',pct:70},
-  {label:'주문 마감 30분 이내',text:'30% 환불',pct:30},
+  {label:'주문 마감까지 30분 미만',text:'30% 환불',pct:30},
   {label:'마감 뒤 도착 · 노쇼',text:'환불 없음',pct:0}
 ];
 const refundFooter = '가게 사정으로 취소되면 언제나 전액 환불 · 예시 정책';

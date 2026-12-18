@@ -52,6 +52,7 @@
     }
   ],
   "korean_payments": {
+    "21": {"count": 774, "slots": 97},
     "22": {"count": 391, "slots": 67},
     "23": {"count": 129, "slots": 27},
     "00": {"count": 18, "slots": 3}

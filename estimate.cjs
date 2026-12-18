@@ -2,28 +2,30 @@
 
 // 같은 자료의 22시대를 분모로 사용한다. 한식은 공개 건수, 그 외는 전체 업종의 시간당 평균이다.
 function orderBasis(history,hourly,category) {
-  if (category==='한식') return {
-    basis:'성수 한식', payments:history.korean_payments, keepByHour:history.nudge.keep_by_hour
-  };
-  if (!hourly) return null;
-  const payments={};
-  for (const {hour,rate,slots_published} of hourly.payments_by_hour.all_nights) {
-    payments[String(hour).padStart(2,'0')]={count:rate,slots:slots_published};
-  }
-  const ratio=h=>payments[h].count/payments['22'].count;
-  return {basis:'성수 전체 업종',payments,keepByHour:{'23':ratio('23'),'00':ratio('00')}};
+  const food=category==='한식';
+  if (!food && !hourly) return null;
+  const payments=food ? history.korean_payments : Object.fromEntries(
+    hourly.payments_by_hour.all_nights.map(({hour,rate,slots_published})=>
+      [String(hour).padStart(2,'0'),{count:rate,slots:slots_published}])
+  );
+  const keepByHour=Object.fromEntries(Object.entries(payments).map(([hour,{count}])=>
+    [hour,count/payments['22'].count]));
+  return {basis:food ? '성수 한식' : '성수 전체 업종',payments,keepByHour};
+}
+
+function estimateClock(t) {
+  return String((22+Math.floor(t/60))%24).padStart(2,'0')+':'+(t%60===0 ? '00' : '30');
 }
 
 // from and until are offsets from 22:00, not durations. Uplifts are demo assumptions.
 function estimate({ base, keep, ratio, preorders, sale, salePct = sale ? 20 : 0, from = 60, until = from + 60, keepByHour, basis = '한식' }) {
-  if (![from, until].every(t => Number.isSafeInteger(t) && t >= 0 && t % 30 === 0) || until <= from) {
+  if (![from, until].every(t => Number.isSafeInteger(t) && t >= -30 && t % 30 === 0) || until <= from) {
     throw new RangeError('마감 시각은 현재 마감 이후 30분 단위로 선택하세요.');
   }
-  const hour = t => String((22 + Math.floor(t / 60)) % 24).padStart(2, '0');
   const rates = new Map();
   let weightedHours = 0;
   for (let t = from; t < until; t += 30) {
-    const key = hour(t);
+    const key = estimateClock(t).slice(0,2);
     const rate = keepByHour ? keepByHour[key] : keep;
     if (!Number.isFinite(rate) || rate < 0) throw new RangeError(`${key}시대 비율이 필요합니다.`);
     rates.set(key, rate);
@@ -42,7 +44,7 @@ function estimate({ base, keep, ratio, preorders, sale, salePct = sale ? 20 : 0,
       `전주 대비 ${Math.round(ratio * 100)}%`,
       `선주문 ${preorders}건`,
       salePct ? `타임세일 ${salePct}%` : '타임세일 끔',
-      `${hour(until)}:${until % 60 === 0 ? '00' : '30'}까지`
+      `${estimateClock(until)}까지`
     ]
   };
 }

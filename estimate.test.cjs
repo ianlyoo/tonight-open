@@ -139,7 +139,10 @@ test('the order chip and probability use the shop basis across midnight',()=>{
     const rates=estimate.orderBasis(cliff,hourly,shop.category);
     const food=shop.category==='한식';
     assert.equal(rates.basis,food?'성수 한식':'성수 전체 업종');
-    assert.deepEqual(rates.keepByHour,food ? keepByHour : {'23':59/124,'00':40/124});
+    assert.equal(rates.keepByHour['21'],food ? 774/391 : 281/124);
+    assert.equal(rates.keepByHour['22'],1);
+    assert.equal(rates.keepByHour['23'],food ? 129/391 : 59/124);
+    assert.equal(rates.keepByHour['00'],food ? 18/391 : 40/124);
     const result=estimate({...live,...rates,until:180});
     assert.equal(result.factors[1],food?'성수 한식 33%→5%':'성수 전체 업종 48%→32%');
     assert.equal(rates.payments['00'].slots,food?3:29);
@@ -161,4 +164,16 @@ test('extension cost uses regular prices, the selected minutes and only active e
   assert.equal(margin(120).count,2);
   state.orders.push({...order,subtotal:10000,total:10000});
   assert.equal(margin(120).oneMore,margin(120).net+9820);
+});
+
+test('마감이 21시 30분이면 자정까지 손익과 주문 확률 모두 150분을 쓴다',()=>{
+  const rates=estimate.orderBasis(cliff,require('./data/hourly.json'),'한식');
+  const state={shopId:'hanjam',regularUntil:-30,until:-30,
+    orders:[{shopId:'hanjam',status:'requested',total:11000,subtotal:11000}]};
+  const result=estimate({...live,...rates,from:state.regularUntil,until:120});
+  assert.equal(estimate.extensionMargin(state,120).minutes,150);
+  assert.equal(result.factors[1],'성수 한식 198%→100%→33%');
+  assert.ok(Math.abs(result.lambda-3*(774/2+391+129)/391*(299/302)*1.15)<1e-12);
+  assert.deepEqual([90,120,150,180].map(until=>
+    estimate({...live,...rates,from:60,until,preorders:0,sale:true}).pct),[44,69,72,74]);
 });
