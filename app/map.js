@@ -129,7 +129,7 @@ function createGuestMap(send) {
     const top=tray.offsetTop;
     const previous=previousTop;
     previousTop=tray.offsetHeight && body.dataset.mode==='guest' ? top : undefined;
-    if (desktop.matches || previous===undefined || previous===top || !model?.role || !tray.offsetHeight) return;
+    if (canvas.offsetLeft || previous===undefined || previous===top || !model?.role || !tray.offsetHeight) return;
     const delta=previous-top+(lift?.playState==='running' ? new DOMMatrix(getComputedStyle(tray).transform).m42 : 0);
     lift?.cancel();
     if (reduced.matches) return move(tray);
@@ -547,7 +547,7 @@ function createGuestMap(send) {
     const preview=!model.role;
     const top=wide || preview ? 0 : byId('mapHead').offsetHeight;
     if (pane==='map' && !wide && tray.offsetHeight && byId('noMatches').hidden) openHeight=tray.offsetHeight;
-    const bottom=wide || preview || !tray.offsetHeight ? h : pane==='list' ? h-openHeight : tray.offsetTop;
+    const bottom=canvas.offsetLeft || preview || !tray.offsetHeight ? h : pane==='list' ? h-openHeight : tray.offsetTop;
     const height=bottom-top;
     root.style.setProperty('--covered',h-bottom+'px');
     const short=height<248 && !browsing && !wide;

@@ -766,3 +766,17 @@ html:has([data-mode=guest]),[data-mode=guest]{overscroll-behavior:none}
   #suggestions .suggestion{gap:6px;padding:0 4px;font-size:.8125rem}
   .suggestion b{font-size:.9375rem}
 }
+
+/* 옆으로 돌린 휴대폰에서는 가게와 지도가 화면 높이를 나눠 쓰지 않는다. */
+@media(min-width:600px) and (max-width:1023px) and (max-height:500px) and (orientation:landscape){
+  #guest:is([data-pane=card],.hasMenu){--side-panel:min(48%,400px)}
+  #guest:is([data-pane=card],.hasMenu) #canvas{left:var(--side-panel)}
+  #guest:is([data-pane=card],.hasMenu) #mapPanel{width:var(--side-panel)}
+  #guest:is([data-pane=card],.hasMenu) :is(#grip,#mapHead,#showList,.mapTools){display:none}
+  #guest:is([data-pane=card],.hasMenu) #tray{
+    height:100%;max-height:none;padding-block:8px 12px;border-radius:0;box-shadow:2px 0 10px #36250814
+  }
+  #guest.hasMenu #category{display:none}
+  #guest.hasMenu .meal{grid-template-columns:minmax(0,1fr) 25%;padding-block:2px}
+  #guest.hasMenu .mealActions{grid-template-columns:108px minmax(64px,92px)}
+}
