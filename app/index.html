@@ -314,6 +314,7 @@
       </div>
       <div id="demandPanel" data-topic="today" role="tabpanel" aria-labelledby="demandTab" hidden>
         <div class="plot" id="signals" data-set="today" hidden>
+          <div class="entry"><h2>오늘 밤 성수 현장 지표</h2><span id="signalTime"></span></div>
           <button type="button" id="weather">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18a4 4 0 0 1-.5-8A6 6 0 0 1 17 9a4.5 4.5 0 0 1 0 9Z"/></svg>
             <span></span>
@@ -329,7 +330,7 @@
         </div>
         <section data-set="today" id="outlook" class="report" aria-label="추가 주문 확률 추정" hidden>
           <div class="entry">
-            <h2>몇 시까지 열까</h2>
+            <h2>마감 시각별 추가 주문 확률 (추정)</h2>
             <span id="horizon"></span>
           </div>
           <div id="byClosing" class="plot" role="group" aria-label="마감 시각별 추가 주문 확률"></div>
@@ -343,7 +344,7 @@
         </section>
         <section data-set="today" id="forecast" class="report" hidden>
           <div class="entry">
-            <h2 id="forecastTitle">오늘 밤 성수 예보</h2>
+            <h2 id="forecastTitle">시간대별 결제 예보</h2>
             <span id="fixedTime" class="seal">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>
               <span></span>
@@ -353,57 +354,61 @@
             </button>
           </div>
           <div class="chartMeta">
-            <span>전체 업종 · 결제 건수</span>
+            <span>오늘 밤 성수 · 전체 업종</span>
             <div class="key"><span class="past">지난주</span><span class="estimate">추정</span></div>
           </div>
           <svg id="columns" class="chart plot" role="group"></svg>
         </section>
         <section data-set="today" id="scorecard" class="report" hidden>
-          <div class="entry"><h2 id="scoreTitle">오늘 밤 예보 성적</h2></div>
+          <div class="entry"><h2 id="scoreTitle">오늘 밤 시간대별 결제 예보 · 실측</h2></div>
           <div id="scoreRows" class="plot horizontal" role="group" aria-labelledby="scoreTitle"></div>
         </section>
         <section data-set="hours" id="gapCard" class="report series" hidden>
-          <div class="entry"><h2>사람은 남고, 결제는 준다</h2></div>
+          <div class="entry"><h2>성수 21~23시 인구 · 결제 지수</h2></div>
           <div class="chartMeta">
-            <span>밤 9시 = 100</span>
+            <span>밤 9시=100 · 21일 평균</span>
             <div class="key"><span id="gapKey" class="highlight">사람 추정</span><span class="contrast">결제</span></div>
           </div>
           <svg id="gapLines" class="chart plot" role="group"></svg>
         </section>
         <section data-set="hours" id="hourCard" class="report series" hidden>
-          <div class="entry"><h2>성수의 밤, 시간대별</h2></div>
+          <div class="entry"><h2>성수 18~01시 시간대별 결제 건수</h2></div>
           <div class="chartMeta">
-            <span>시간당 결제</span>
+            <span>시간당 평균</span>
             <div class="key"><span class="highlight">금·토</span><span class="contrast">일~목</span></div>
           </div>
           <svg id="hourLines" class="chart plot" role="group"></svg>
         </section>
         <section data-set="hours" id="cliff" class="report" hidden>
           <div class="entry">
-            <h2>밤 11시에 남는 결제</h2>
+            <h2>성수 22→23시 업종별 결제 유지율</h2>
           </div>
           <svg id="retention" class="chart plot horizontal" role="group"></svg>
         </section>
         <section data-set="hours" id="weekCard" class="report series" hidden>
-          <div class="entry"><h2>요일별 밤 11시</h2><span>시간당 결제</span></div>
+          <div class="entry"><h2>성수 요일별 밤 11시 결제 건수</h2></div>
           <svg id="weekBars" class="chart plot" role="group"></svg>
         </section>
         <section data-set="people" id="visitCard" class="report series" hidden>
-          <div class="entry"><h2>방문객과 거주자</h2><span>인구 추정 · %</span></div>
-          <div class="key"><span class="highlight">비거주</span><span class="contrast">거주</span></div>
+          <div class="entry"><h2>성수 심야 외부 방문객 · 거주자 비율</h2></div>
+          <div class="chartMeta"><span>인구 추정 · %</span>
+            <div class="key"><span class="highlight">비거주</span><span class="contrast">거주</span></div>
+          </div>
           <svg id="visitBars" class="chart plot" role="group"></svg>
         </section>
         <section data-set="people" id="ageCard" class="report series" hidden>
-          <div class="entry"><h2>연령별 비율</h2><span>밤 9~11시 · %</span></div>
-          <div class="key"><span class="highlight">인구 추정</span><span class="contrast">결제</span></div>
+          <div class="entry"><h2>심야 인구 · 결제 연령대 분포</h2></div>
+          <div class="chartMeta"><span>밤 9~11시 · %</span>
+            <div class="key"><span class="highlight">인구 추정</span><span class="contrast">결제</span></div>
+          </div>
           <svg id="ageBars" class="chart plot" role="group"></svg>
         </section>
         <section data-set="people" id="profileCard" class="report" hidden>
-          <div class="entry"><h2>성별과 결제 유형</h2><span>밤 9~11시</span></div>
+          <div class="entry"><h2>심야 결제 성별 · 개인/법인 비중</h2></div>
           <div id="splits"></div>
         </section>
         <section data-set="people" id="ticketCard" class="report" hidden>
-          <div class="entry"><h2>결제 한 건당</h2><span>상권 전체 · 추정</span></div>
+          <div class="entry"><h2>심야 1건당 결제 금액 구간</h2><span>상권 전체 · 추정</span></div>
           <div class="plot">
             <button type="button" id="ticketBand">
               <span>가운데 50% 범위</span>
@@ -414,21 +419,21 @@
           </div>
         </section>
         <section data-set="area" id="railCard" class="report series" hidden>
-          <div class="entry"><h2>지하철 이용 인원</h2></div>
+          <div class="entry"><h2>성수역 · 뚝섬역 시간대별 이용객</h2></div>
           <div class="chartMeta"><span id="railTime"></span>
             <div class="key"><span class="highlight">성수</span><span class="contrast">뚝섬</span></div>
           </div>
           <svg id="railBars" class="chart plot" role="group"></svg>
         </section>
         <section data-set="area" id="eventCard" class="report" hidden>
-          <div class="entry"><h2>오늘 밤 행사</h2><span>예보 반영</span></div>
+          <div class="entry"><h2>오늘 밤 성수 행사</h2><span>예보 반영</span></div>
           <div class="plot"><button id="eventInfo" type="button">
             <strong></strong><span></span>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#chevron"/></svg>
           </button></div>
         </section>
         <section data-set="area" id="peopleCard" class="report series" hidden>
-          <div class="entry"><h2>밤 11시 생활인구</h2><span>추정 · 거주자 포함</span></div>
+          <div class="entry"><h2>주요 3상권 밤 11시 생활인구</h2><span>추정</span></div>
           <svg id="areaPeople" class="chart plot horizontal" role="group"></svg>
         </section>
         <p id="noData" hidden>지금은 예측 자료가 없어요</p>

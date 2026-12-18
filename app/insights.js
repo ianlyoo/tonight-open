@@ -127,6 +127,7 @@ function showInsights(data,{get,attach,chart,point,svg,label,number}) {
     const excluded = tonight.not_in_forecast.map(e=>e.title.replace(/^.*《|》$/g,'')).join(' · ');
     const detail = {title:at+' 반영',value:name,rows:[event.place+' · '+span,weights],excluded,source};
     signal('eventSignal','행사 '+events.length+'건',detail);
+    get('signalTime').textContent = blocks[0].frozen_at.slice(11,16)+' 예보 기준';
     get('signals').hidden = false;
     const info = get('eventInfo');
     info.querySelector('strong').textContent = name;

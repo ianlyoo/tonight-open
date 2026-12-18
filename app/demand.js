@@ -294,7 +294,7 @@ const demand = (() => {
   function compareHours(s,chosen,from,preorders,salePct) {
     const plot = get('byClosing');
     const start = from===60 ? '23:00' : s.cutoff;
-    reading(get('horizon'),start+'부터 추가 주문 · 추정');
+    reading(get('horizon'),start+'부터');
     let selected;
     if (plot.contains(activePoint)) dismiss();
     get('pct')?.removeAttribute('id');
@@ -453,7 +453,7 @@ const demand = (() => {
     get('hourCard').hidden = false;
     const visitors = extra?.gap_visitors;
     if (visitors?.usable && history?.visitors_22h) {
-      get('gapCard').querySelector('h2').textContent = '방문객은 남고, 결제는 준다';
+      get('gapCard').querySelector('h2').textContent = '성수 21~23시 외부 방문객 · 결제 지수';
       get('gapKey').textContent = '방문객 추정';
       const rows = pay.all_nights.filter(r=>r.hour>=visitors.base_hour && r.hour<=visitors.hour);
       lines('gapLines',rows.map(row=>{
