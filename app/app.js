@@ -15,6 +15,34 @@ const invite = byId('invite');
 const source = byId('sourceSheet');
 let state, current, sending, timer, read, viewingResult;
 
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const easeOut = 'cubic-bezier(.16,1,.3,1)';
+function reveal(node,from='translateY(.42em)') {
+  const start = reducedMotion.matches ? {opacity:.75} : {opacity:.2,transform:from};
+  node.animate([start,{opacity:1,transform:'none'}],{duration:reducedMotion.matches ? 100 : 560,easing:easeOut});
+}
+function reading(node,text) {
+  if (node.textContent===text) return;
+  const changed = !!node.textContent;
+  node.textContent = text;
+  if (changed) reveal(node);
+}
+// 바뀐 영역의 이전 위치만 기억하고, 배치가 끝난 뒤에는 크기와 위치를 다시 계산하지 않는다.
+function rearrange(nodes,change) {
+  const boxes = nodes.map(n=>n.getBoundingClientRect());
+  change();
+  const next = nodes.map(n=>n.getBoundingClientRect());
+  nodes.forEach((node,i)=>{
+    const a=boxes[i], b=next[i];
+    if (!b.width || !b.height) return;
+    if (!a.height) return reveal(node,'translateY(-8px)');
+    const y=a.top-b.top+(a.height-b.height)/2;
+    if (Math.abs(y)<1 && a.height===b.height) return;
+    if (reducedMotion.matches) return reveal(node);
+    node.animate([{transform:'translateY('+y+'px) scaleY('+a.height/b.height+')'},{transform:'none'}],
+      {duration:600,easing:easeOut});
+  });
+}
 const chime = byId('chime');
 let audio, waitingFor, clockTimer;
 function enableAudio() {
@@ -208,15 +236,15 @@ for (const button of connections.querySelectorAll('[data-service]')) {
     tryLink.onclick = () => {
       if (key==='pay') return showFees();
       if (key==='place') {
-        tryLink.textContent = qr.classList.toggle('compactQR') ? label : result;
+        rearrange([invite],()=>reading(tryLink,qr.classList.toggle('compactQR') ? label : result));
         return;
       }
       tryLink.disabled = true;
-      tryLink.textContent = '동기화 중';
+      reading(tryLink,'동기화 중');
       syncProgress = setTimeout(()=>{
         button.dataset.active = 'true';
         button.querySelector('small').textContent = '시연 완료';
-        tryLink.textContent = result;
+        reading(tryLink,result);
       },400);
     };
     showQR('DEMO ONLY / '+key.toUpperCase(),name,'시연용 QR · 실제 플랫폼 연결 없음',true);
@@ -259,7 +287,7 @@ function quoteSale() {
   const valid = salePct.validity.valid;
   const pct = salePct.valueAsNumber;
   const item = state.menu.find(d=>d.id===saveSale.dataset.id);
-  byId('salePrice').textContent = valid ? won(Math.round(item.regularPrice*(100-pct)/100)) : '0~50%';
+  reading(byId('salePrice'),valid ? won(Math.round(item.regularPrice*(100-pct)/100)) : '0~50%');
   for (const b of presets) b.setAttribute('aria-pressed',Number(b.dataset.pct)===pct);
   saveSale.disabled = !valid || !!sending;
 }
@@ -292,17 +320,20 @@ byId('uploadMenu').onclick = () => {
 };
 function recognizeMenu() {
   scan.setAttribute('aria-busy','true');
-  byId('scanStatus').textContent = '메뉴와 가격을 읽고 있어요 · 시연';
-  byId('pickMenu').disabled = true;
-  byId('tryMenu').hidden = true;
+  rearrange([scan],()=>{
+    reading(byId('scanStatus'),'메뉴와 가격을 읽고 있어요 · 시연');
+    byId('pickMenu').disabled = true;
+    byId('tryMenu').hidden = true;
+  });
   recognition = setTimeout(()=>{
     rows.clear();
     byId('dishes').replaceChildren();
     showMenu();
     scan.removeAttribute('aria-busy');
-    byId('scanStatus').textContent = scanNote;
+    reading(byId('scanStatus'),scanNote);
+    reveal(byId('menuPreview'));
     byId('pickMenu').disabled = false;
-    byId('pickMenu').textContent = '메뉴 '+state.menu.length+'개 확인';
+    reading(byId('pickMenu'),'메뉴 '+state.menu.length+'개 확인');
   },600);
 }
 byId('pickMenu').onclick = () => {
@@ -366,13 +397,13 @@ function showMenu() {
     row.dataset.sale = dish.salePct>0;
     const sale = row.querySelector('.sale'), stock = row.querySelector('.stock');
     sale.disabled = stock.disabled = !active || !!sending;
-    sale.textContent = dish.salePct+'%';
+    reading(sale,dish.salePct+'%');
     sale.setAttribute('aria-label',dish.name+' 타임세일 '+sale.textContent);
     stock.setAttribute('aria-checked',dish.soldOut);
     const original = row.querySelector('s');
     original.hidden = !dish.salePct;
     original.textContent = dish.salePct ? won(dish.regularPrice) : '';
-    row.querySelector('.dishInfo p span').textContent = won(dish.price);
+    reading(row.querySelector('.dishInfo p span'),won(dish.price));
   }
 }
 byId('board').onclick = () => {
@@ -467,7 +498,7 @@ function paintQueue() {
 }
 for (const tab of queueTabs) tab.onclick = () => {
   selectedQueue = tab.dataset.queue;
-  paintQueue();
+  rearrange(orderPanels,paintQueue);
 };
 byId('previous').onclick = () => {
   listOrders(byId('historyList'),'confirmed');
@@ -475,6 +506,7 @@ byId('previous').onclick = () => {
 };
 byId('closeHistory').onclick = () => byId('historySheet').close();
 
+const orderPanels=[...document.querySelectorAll('#owner .totals,.orderDesk > *')];
 function renderOwner(s) {
   const end = endings[s.phase];
   const extended = s.phase === 'extended';
@@ -483,29 +515,31 @@ function renderOwner(s) {
   const deciding = choose(s,chosen?.until);
   const pending = order?.status === 'sent';
   byId('storeName').textContent = s.store+' 성수점';
-  byId('shopState').textContent = end ? '영업 종료' : extended ? '연장 영업 중' :
-    s.listed ? '영업 중' : '마감 대기';
+  reading(byId('shopState'),end ? '영업 종료' : extended ? '연장 영업 중' :
+    s.listed ? '영업 중' : '마감 대기');
   byId('shopClock').dateTime = s.now;
-  byId('shopClock').textContent = '시연 '+s.now;
+  reading(byId('shopClock'),'시연 '+s.now);
   const fee = Math.round(s.confirmedTotal*.05);
-  byId('revenue').textContent = byId('gross').textContent = won(s.confirmedTotal);
+  reading(byId('revenue'),won(s.confirmedTotal));
+  byId('gross').textContent = won(s.confirmedTotal);
   byId('keptRow').hidden = !s.keptTotal;
   byId('kept').textContent = '+'+won(s.keptTotal);
-  byId('fee').textContent = '−'+won(fee);
-  byId('net').textContent = byId('settlement').textContent = won(s.confirmedTotal-fee+s.keptTotal);
-  byId('paidCount').textContent = '확정 '+s.confirmed+'건';
-  byId('orderCount').textContent = (s.confirmed+Number(pending))+'건';
-  byId('orderTotal').textContent = won(s.confirmedTotal+(pending ? order.total : 0));
+  byId('fee').textContent = (fee ? '−' : '')+won(fee);
+  reading(byId('settlement'),won(s.confirmedTotal-fee+s.keptTotal));
+  byId('net').textContent = byId('settlement').textContent;
+  reading(byId('paidCount'),'확정 '+s.confirmed+'건');
+  reading(byId('orderCount'),(s.confirmed+Number(pending))+'건');
+  reading(byId('orderTotal'),won(s.confirmedTotal+(pending ? order.total : 0)));
   byId('statusLabel').textContent = end ? '영업 상태' : '주문 마감';
-  byId('ownerStatus').textContent = end ? end[2] : s.cutoff;
+  reading(byId('ownerStatus'),end ? end[2] : s.cutoff);
   byId('closeTime').textContent = end ? '오늘 주문 종료' : '문 닫음 '+s.closing;
   paintQueue();
   const receipt = s.orders[0];
   feeNotes.hidden = false;
   byId('saleFee').hidden = !s.orders.some(o=>o.shopId===s.shopId && !o.refunded && o.discount>0);
-  byId('orderHeading').textContent = order?.status === 'confirmed' ? '주문 확정' :
-    order?.status === 'cancelled' ? '주문 취소' : '선결제 완료';
-  byId('amount').textContent = order ? won(order.total) : '';
+  reading(byId('orderHeading'),order?.status === 'confirmed' ? '주문 확정' :
+    order?.status === 'cancelled' ? '주문 취소' : '선결제 완료');
+  reading(byId('amount'),order ? won(order.total) : '');
   byId('noShow').hidden = order?.status!=='confirmed';
   byId('orderSize').hidden = byId('amount').hidden = !!receipt?.refunded;
   byId('orderLead').hidden = byId('orderInfo').hidden = !receipt;
@@ -516,22 +550,26 @@ function renderOwner(s) {
     byId('orderSize').textContent = party(receipt.partySize);
     byId('ownerOrderNumber').textContent = '#'+receipt.id;
     byId('orderMode').textContent = receipt.mode === 'dinein' ? '매장 식사' : '포장';
-    byId('orderEta').textContent = receipt.refunded ? refundDetail(receipt) :
-      receipt.eta+' 도착';
+    reading(byId('orderEta'),receipt.refunded ? refundDetail(receipt) :
+      receipt.eta+' 도착');
   }
   if (!pending || byId('reasonSheet').dataset.order !== receipt.id) byId('reasonSheet').close();
   const items = byId('items');
-  items.replaceChildren();
-  if (!order) items.textContent = '아직 들어온 주문이 없어요';
-  for (const item of order?.items || []) {
-    const row = document.createElement('div');
-    row.className = 'lineItem';
-    const qty = document.createElement('span');
-    qty.textContent = item.qty+'개';
-    const amount = document.createElement('strong');
-    amount.textContent = won(item.price*item.qty);
-    row.append(foodThumbnail(item.id,s.shopId),item.name,qty,amount);
-    items.append(row);
+  const key = receipt?.id || 'empty';
+  if (items.dataset.receipt!==key) {
+    items.dataset.receipt=key;
+    items.replaceChildren();
+    if (!order) items.textContent = '아직 들어온 주문이 없어요';
+    for (const item of order?.items || []) {
+      const row = document.createElement('div');
+      row.className = 'lineItem';
+      const qty = document.createElement('span');
+      qty.textContent = item.qty+'개';
+      const amount = document.createElement('strong');
+      amount.textContent = won(item.price*item.qty);
+      row.append(foodThumbnail(item.id,s.shopId),item.name,qty,amount);
+      items.append(row);
+    }
   }
   const previous = byId('previous');
   const accepted = order?.status === 'confirmed';
@@ -576,6 +614,7 @@ function render(s) {
     }
     for (const toggle of byId('linkOptions').querySelectorAll('button')) toggle.setAttribute('aria-checked','false');
     latestDecision = null;
+    delete byId('items').dataset.receipt;
     demand.reset();
     for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   }
@@ -590,7 +629,10 @@ function render(s) {
   body.dataset.order = s.order?.status || 'none';
   workspace();
   guestMap.render(s,fresh);
-  if (!guest) renderOwner(s);
+  if (!guest) {
+    if (current==='owner' && !fresh) rearrange(orderPanels,()=>renderOwner(s));
+    else renderOwner(s);
+  }
 }
 
 function unavailable(reason) {

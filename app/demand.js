@@ -155,11 +155,12 @@ const demand = (() => {
     const {pct,low,high,factors} = estimate({...inputs,keepByHour:inputs.keep_by_hour,
       from:Math.max(60,shop.until),until:time.until,preorders,sale});
     const range = '+'+low+(low === high ? '' : '~'+high)+'건 예상';
-    get('nudge').textContent = time.at+'까지 열면 추가 주문 확률 '+pct+'%';
-    get('horizon').textContent = time.at+'까지 추가 주문 확률';
-    get('dailyPct').textContent = get('pct').textContent = pct+'%';
-    get('dailyUntil').textContent = time.at+'까지';
-    get('range').textContent = range;
+    reading(get('nudge'),time.at+'까지 열면 추가 주문 확률 '+pct+'%');
+    reading(get('horizon'),time.at+'까지 추가 주문 확률');
+    reading(get('dailyPct'),pct+'%');
+    reading(get('pct'),pct+'%');
+    reading(get('dailyUntil'),time.at+'까지');
+    reading(get('range'),range);
     for (const id of ['chanceBar','nudgeBar','dailyBar']) get(id).setAttribute('stroke-dasharray',pct+' 100');
     const labels = ['평소','한식 결제','전주 대비','선주문','타임세일'];
     get('factors').replaceChildren(...factors.slice(0,5).map((text,index) => {
