@@ -27,7 +27,7 @@
       "label": "밤 9시대",
       "forecast": 362,
       "last_week": 349,
-      "actual": null
+      "actual": 296
     },
     {
       "id": "22-24",
@@ -44,7 +44,17 @@
       "actual": null
     }
   ],
-  "score": null,
+  "score": {
+    "21-22": {
+      "observed_slots": 4,
+      "expected_slots": 6,
+      "status": "scored",
+      "error_count": 65.913,
+      "error_pct": 22.3,
+      "last_week_error_count": 53,
+      "closer": "last_week"
+    }
+  },
   "track_record": {
     "cases": 98,
     "closer_than_last_week": 52
