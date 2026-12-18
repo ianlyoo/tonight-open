@@ -333,7 +333,6 @@ function createGuestMap(send) {
   function toggleHeart(s) {
     if (saved.has(s.id)) saved.delete(s.id);
     else saved.add(s.id);
-    history.replaceState({...history.state,saved:[...saved]},'');
     redraw();
     toast(s.name+(saved.has(s.id) ? ' 찜했어요' : ' 찜을 해제했어요'));
   }
@@ -368,7 +367,10 @@ function createGuestMap(send) {
     thumbnails.append(...s.menu.map(m=>food(m,s.id)));
     row.append(name,status,meta,thumbnails,element('span','intro',s.menu.map(m=>m.name).join(' · ')));
     const wrapper = element('article','placeRow');
-    const bookmark = button('heart','',()=>toggleHeart(s));
+    const bookmark = button('heart','',()=>{
+      toggleHeart(s);
+      updateHeart(bookmark,s);
+    });
     bookmark.append(icon('heart','heartIcon'));
     updateHeart(bookmark,s);
     wrapper.append(row,bookmark);
@@ -1349,11 +1351,13 @@ function createGuestMap(send) {
     if (!buying && !receipt() && cancelSheet.open) cancelSheet.close();
 
     grip.setAttribute('aria-label',buying ? '뒤로' : pane === 'list' ? '지도 보기' : '목록 펼치기');
-    if (previous !== pane && previous!=='pay' && pane!=='pay') {
-      card.scrollTop=0;
-      browse.scrollTop=0;
+    if (previous!==pane) {
       byId('mapToast').hidden=true;
-      tray.scrollTop=0;
+      if (previous!=='pay' && !buying) {
+        card.scrollTop=0;
+        browse.scrollTop=0;
+        tray.scrollTop=0;
+      }
     }
     if (pane === 'list' && !desktop.matches) byId('inArea').hidden=true;
     byId('start').textContent = model.start;
