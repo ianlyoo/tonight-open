@@ -11,14 +11,14 @@
 #mapHead{position:relative;z-index:3;pointer-events:none}
 #finder{
   display:flex;align-items:center;pointer-events:auto;background:var(--paper);border-radius:28px;height:52px;
-  margin:16px var(--side) 8px;padding:0 6px 0 14px;box-shadow:var(--lift-map);gap:4px
+  margin:16px var(--side) 8px;padding:0 6px 0 14px;box-shadow:var(--lift-map);gap:8px
 }
 #finder>.sign{width:32px;margin-right:6px}
 #search{width:0;flex:1;min-width:0;color:var(--ink);font-weight:610;font-size:1rem;outline:none}
 #search::placeholder{color:#746e67;font-weight:550}
 #search::-webkit-search-cancel-button{display:none}
 #finder:has(input:focus){box-shadow:0 0 0 2px var(--lamp),var(--lift-map)}
-#finder button{width:40px;height:44px}
+#finder button{width:44px;height:44px}
 #mapMore{display:flex;align-items:center}
 #mapMore::before{content:"";display:block;height:18px;width:1px;background:var(--line)}
 #mapMore #more{margin:0;width:44px}
@@ -49,7 +49,7 @@
 #canvas .attr{right:auto;left:12px;bottom:calc(6px + var(--covered));font-size:10px;line-height:14px;pointer-events:none}
 #pins{position:absolute;inset:0;pointer-events:none}
 #pins .shopPin{
-  position:absolute;display:flex;flex-direction:column;pointer-events:auto;min-width:42px;min-height:44px;
+  position:absolute;display:flex;flex-direction:column;pointer-events:auto;min-width:44px;min-height:44px;
   white-space:nowrap;gap:0;justify-content:flex-end;transform:translate(-50%,-70%);touch-action:none;
   font-size:13px;line-height:18px;font-weight:740;letter-spacing:-.03em;color:#544f49;
   --ink:#706e68;--light:#dad9d6;--open:none;--closed:inline
@@ -93,9 +93,12 @@
   padding:0 var(--side) 20px;scrollbar-width:thin
 }
 #guest[data-pane=list] #tray{height:100%;max-height:calc(100% - var(--head) - 12px)}
-#grip{position:sticky;top:0;min-height:24px;background:white;flex:none;touch-action:none;cursor:ns-resize;z-index:1}
+#grip{
+  position:sticky;top:0;align-self:center;min-height:44px;width:76px;margin-bottom:-16px;
+  align-items:flex-start;padding-top:12px;flex:none;touch-action:none;cursor:ns-resize;z-index:1
+}
 #grip span{background:#dedbd6;height:4px;width:36px;border-radius:2px}
-#guest[data-pane=map] #shopRows,#guest[data-pane=map] #viewMap{display:none}
+#guest[data-pane=map] #shopRows,#listFoot{display:none}
 #guest[data-pane=map] .listHead{min-height:28px}
 #guest[data-pane=map] #tray{padding-bottom:16px}
 .listHead,.rowTitle,.rowFacts,.shopFacts,.buyHeading,.receiptTitle{display:flex;align-items:center;gap:8px}
@@ -143,8 +146,8 @@
 .receiptTitle{justify-content:space-between}
 #orderTitle{font-size:1.1875rem;line-height:28px;letter-spacing:-.035em}
 #orderNumber,#refund{font-size:.875rem;color:var(--quiet)}
-#guest #orderNote{font-size:.9375rem;font-weight:550;line-height:22px;margin:0;color:var(--copy)}
-#receiptSummary{min-height:34px;gap:4px;text-align:left;justify-content:flex-start}
+#guest #orderNote{text-wrap:balance;font-size:.9375rem;font-weight:550;line-height:22px;margin:0;color:var(--copy)}
+#receiptSummary{min-height:44px;gap:4px;text-align:left;justify-content:flex-start}
 #receiptSummary svg{width:16px;height:16px;color:var(--copy)}
 #receiptSummary[aria-expanded=true] svg{transform:rotate(90deg)}
 #tracker{display:flex;list-style:none;align-items:stretch;padding:0;margin:12px 0 4px}
@@ -165,7 +168,6 @@
 }
 @media(max-height:710px){
   #tray{padding-bottom:12px}
-  #guest #replay{min-height:32px}
   #guest #shopCard{gap:4px}
   #guest #shopCard .action{min-height:44px}
   #tracker{margin:6px 0 0}
@@ -183,14 +185,14 @@
 #results{margin-right:auto}
 #sortLabel{position:relative;display:flex;align-items:center;cursor:pointer}
 #sort{
-  appearance:none;min-height:40px;padding-right:16px;width:60px;color:var(--copy);background:transparent;border:none;
-  font:610 .9375rem/20px var(--face);letter-spacing:-.02em;cursor:pointer
+  appearance:none;min-height:44px;padding-right:16px;width:64px;color:var(--copy);background:transparent;border:none;
+  font:610 16px/20px var(--face);letter-spacing:-.02em;cursor:pointer
 }
-#sort[data-size=long]{width:90px}
+#sort[data-size=long]{width:98px}
 #sortLabel svg{position:absolute;right:0;pointer-events:none;width:16px;height:16px}
 #viewMap{font-size:.875rem;gap:4px;margin-left:4px}
 #viewMap svg{width:16px}
-#guest[data-pane=map] #sortLabel{margin-block:-6px}
+#guest[data-pane=map] #sortLabel{margin-block:-8px}
 .legend{display:flex;align-items:center;gap:16px;font-size:.8125rem;font-weight:560;color:var(--copy)}
 .legend span{display:flex;align-items:center;gap:5px;white-space:nowrap}
 .legend span::before{content:"";width:11px;height:11px;background:var(--gold);border-radius:4px;box-shadow:inset 0 0 0 1px #dc970c}
@@ -207,17 +209,17 @@
 #dining button{font-size:.9375rem}
 #partySize{display:flex;align-items:center;gap:8px;margin-top:14px}
 #partySize b{font-size:.9375rem;font-weight:650;margin-right:8px}
-#partySize button{border-radius:24px;border:1px solid var(--line);flex:1;min-height:36px;color:var(--copy);font-size:.9375rem;font-weight:580}
+#partySize button{border-radius:24px;border:1px solid var(--line);flex:1;min-height:44px;color:var(--copy);font-size:.9375rem;font-weight:580}
 #partySize [aria-pressed=true]{border-color:var(--lamp);background:var(--tint);color:var(--brand);font-weight:760}
 #requests{display:flex;align-items:center;gap:8px;margin:8px 0 12px}
-#requests button{min-height:36px;padding:0 12px;border-radius:24px;border:1px solid var(--line);font-size:.875rem;font-weight:580;color:var(--copy)}
+#requests button{min-height:44px;padding:0 12px;border-radius:24px;border:1px solid var(--line);font-size:.875rem;font-weight:580;color:var(--copy)}
 #requests [aria-pressed=true]{border-color:var(--lamp);color:var(--brand);background:var(--tint);font-weight:700}
-#memo{width:100%;border-radius:12px;background:#f7f6f4;padding:0 12px}
+#memo{font-size:16px;scroll-margin-block:16px;width:100%;border-radius:12px;background:#f7f6f4;padding:0 12px}
 #orderDetails{font-size:.875rem;background:#f8f7f4;border-radius:12px;padding:12px}
 #orderDetails .billLine{font-size:.875rem;line-height:24px}
 .orderComment{overflow-wrap:anywhere;color:var(--copy);margin-top:4px}
 .receiptActions,.cancelChoices{display:flex;align-items:center;gap:12px;justify-content:space-between}
-#cancelOrder{min-height:36px;flex:none;text-decoration:underline;text-underline-offset:4px;font-size:.875rem}
+#cancelOrder{min-height:44px;flex:none;text-decoration:underline;text-underline-offset:4px;font-size:.875rem}
 #cancelSheet{margin:auto;border-radius:24px;padding:24px;width:min(calc(100% - 32px),368px)}
 #cancelAmount{text-wrap:balance;margin-top:8px;color:var(--brand);font-size:.9375rem;font-weight:660;line-height:24px}
 #cancelAmount.changing span{white-space:normal}
@@ -241,11 +243,9 @@
 #confirmCancel{font-size:1rem;min-height:48px}
 @media(max-width:369px){
   .legend{gap:10px;font-size:.75rem}
-  #requests{gap:6px}
-  #requests button{padding-inline:10px;font-size:.8125rem}
+  #requests button{padding-inline:8px;font-size:.8125rem}
   #results{font-size:1rem}
-  #sort{font-size:.875rem;width:56px}
-  #sort[data-size=long]{width:84px}
+  #sort{width:61px}
   .cardStats{font-size:.8125rem;gap:6px}
 }
 @media(max-height:740px){
@@ -272,7 +272,9 @@
   #guest #mapPanel #tray{padding:12px 20px 24px;border-radius:0;max-height:none;height:auto;box-shadow:none;flex:1}
   #guest[data-pane=map] #shopRows{display:block}
   #guest[data-pane=map] #sortLabel{margin:0}
-  .placeRow:is(:hover,:focus-within){background:var(--ground);box-shadow:0 0 0 100vmax var(--ground);clip-path:inset(0 -20px)}
+  @media(hover:hover) and (pointer:fine){
+    .placeRow:is(:hover,:focus-within){background:var(--ground);box-shadow:0 0 0 100vmax var(--ground);clip-path:inset(0 -20px)}
+  }
   .shopRow .thumbnails{margin-top:8px}
   .shopRow .intro{font-size:.875rem}
   #guest #shopCard{padding-top:12px;gap:12px}
@@ -292,9 +294,9 @@
 .placeRow{position:relative}
 .placeRow .heart{position:absolute;right:-10px;top:13px}
 .rowTitle{padding-right:40px}
-#savedActions{display:flex;align-items:center;margin:-6px -8px -6px auto}
+#savedActions{display:flex;align-items:center;gap:8px;margin:-6px 0 -6px auto}
 #savedActions:not([hidden])+#hideShop{margin-left:0}
-#savedActions button,.placeRow .heart{width:40px;color:#676159;border-radius:12px}
+#savedActions button,.placeRow .heart{width:44px;color:#676159;border-radius:12px}
 #savedActions button svg,.placeRow .heart svg{stroke-width:1.8}
 .heart[aria-pressed=true] svg{stroke:var(--brand);fill:var(--lamp)}
 .filter .heartIcon{width:16px;height:16px}
@@ -314,12 +316,11 @@
   #guest[data-pane=map] #noMatches .sign{display:block}
 }
 @media(max-width:359px){
-  #savedActions button,#hideShop{width:34px}
   #shopName{font-size:1.25rem}
   #shopCard .storeHeading{gap:5px}
   #finder #myOrder{font-size:.8125rem;padding-inline:2px}
   #finder>.sign{margin-right:2px;width:28px}
-  #finder{gap:2px;padding-left:10px}
+  #finder{padding-left:10px}
   #search::placeholder{font-size:.875rem}
 }
 body[data-connection=loading]::before{
@@ -341,7 +342,7 @@ body[data-connection=loading]::before{
 @media(max-width:1023px){
   #guest[data-pane=list]{background:var(--console)}
   #guest[data-pane=list] #canvas{pointer-events:none}
-  #guest #mapToast{top:16px;bottom:auto;min-height:52px;max-width:calc(100% - 32px);z-index:6}
+  #guest #mapToast{top:calc(var(--head) + 28px);bottom:auto;min-height:52px;max-width:calc(100% - 32px);z-index:6}
 }
 @media(max-height:720px) and (max-width:1023px){
   #guest[data-pane=card] #filters,#guest[data-pane=card] #showList,#guest.hasReceipt #replay{display:none}
@@ -351,12 +352,10 @@ body[data-connection=loading]::before{
 }
 @media(max-height:610px) and (max-width:1023px){
   #guest[data-pane=card] .mapTools{display:none}
-  #guest #grip{min-height:20px}
   #guest #requests{margin:6px 0 8px}
-  #guest #requests button{min-height:32px}
   #guest #dining{margin-top:6px}
   #partySize{margin-top:6px}
-  #partySize button{min-height:32px;font-size:.875rem}
+  #partySize button{font-size:.875rem}
   #guest #cartBar{box-shadow:0 12px 0 12px white}
 }
 
@@ -365,7 +364,7 @@ body[data-connection=loading]::before{
 #guest .dishTile img.food{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0}
 #guest .thumbnails .dishTile{min-width:0;aspect-ratio:4/3}
 #guest .shopPin.minimal .sign{width:27px;height:27px}
-#guest #pins .shopPin.minimal{min-width:30px;min-height:32px}
+#guest #pins .shopPin.minimal{justify-content:center}
 #guest[data-pane=map] #tray{min-height:120px}
 #guest[data-pane=map] #noMatches{padding:0;gap:0}
 
@@ -400,7 +399,7 @@ body[data-connection=loading]::before{
 .stepper button:disabled{color:var(--heavy)}
 #cartBar{margin-top:8px}
 #preferences{margin-top:8px;color:var(--copy)}
-#requestsTitle{cursor:pointer;font-size:.9375rem;font-weight:600;line-height:32px}
+#requestsTitle{cursor:pointer;font-size:.9375rem;font-weight:600;line-height:44px;touch-action:manipulation}
 #preferences[open]{margin-bottom:10px}
 @media(max-width:369px), (max-height:740px){
   .meal{gap:8px;padding-block:8px}
@@ -452,7 +451,7 @@ body[data-connection=loading]::before{
 /* 마지막 주문 시각은 음식 종류와 함께 고른다. */
 #timeChip{display:flex;align-items:center;position:relative;white-space:nowrap;font-weight:630;cursor:pointer}
 #timeChip svg{width:15px;height:15px}
-#timeFilter{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#timeFilter{font-size:16px;position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 #timeChip:focus-within{outline:2px solid var(--outline);outline-offset:2px}
 #timeChip.selected{background:var(--tint);color:var(--brand);box-shadow:inset 0 0 0 1px var(--lamp)}
 .filter,#partySize button{position:relative;isolation:isolate}
@@ -492,7 +491,12 @@ body[data-connection=loading]::before{
 [data-mode=welcome] #guestHome{display:none}
 @media(max-width:1023px){
   #guest[data-pane=list] #guestHome{bottom:16px}
-  #guest[data-pane=list] #tray{padding-bottom:76px}
+  #guest[data-pane=list] #tray{margin-bottom:76px;max-height:calc(100% - var(--head) - 84px)}
+  #guest[data-pane=list] #listFoot{
+    position:absolute;inset:auto 0 0;display:grid;place-items:center;height:76px;
+    background:white;box-shadow:0 -1px var(--line);z-index:3
+  }
+  #viewMap{padding-inline:20px;margin:0;border-radius:24px;background:var(--ink);color:white;font-size:.9375rem}
 }
 @media(min-width:1024px){
   #guestHome{bottom:20px}
@@ -570,7 +574,6 @@ body[data-connection=loading]::before{
 }
 @media(max-height:600px){
   #buy{padding:10px 16px}
-  #buy #dining button{min-height:36px}
   #buy #partySize,#buy #dining,#buy #preferences,#demoPay{margin-top:4px}
   #bill .billLine,#buy .refundPolicy{line-height:20px}
   #buy #paySheet h3{margin-top:0}
@@ -619,4 +622,57 @@ body[data-connection=loading]::before{
 }
 @media(prefers-reduced-motion:reduce){
   [data-mode=guest] dialog,[data-mode=guest] dialog::backdrop{transition:opacity 100ms linear;transform:none}
+}
+
+/* 휴대폰에서는 보이는 버튼과 실제 터치 영역을 함께 맞춘다. */
+html:has([data-mode=guest]),[data-mode=guest]{overscroll-behavior:none}
+#guest .segment{gap:8px}
+#buy{max-height:min(calc(100dvh - var(--top) - var(--bottom) - 16px),var(--visible-height,100dvh))}
+#buy:has(#memo:focus){scroll-padding-block:16px}
+@media(max-width:1023px){
+  #guest{--head:140px}
+  #filters{touch-action:pan-x}
+  #guest .filter{min-height:44px}
+  #guest .zoom{overflow:hidden}
+  #guest #minus{margin-top:8px;border-top:none;position:relative}
+  #guest #minus::before{content:"";position:absolute;top:-4px;left:8px;right:8px;height:1px;background:var(--line)}
+  #guest #mapPanel #tray{touch-action:pan-y;overscroll-behavior:none}
+  #guest.hasMenu .meal{padding-block:8px;gap:8px}
+  .mealActions{display:grid;grid-template-columns:108px minmax(70px,92px);gap:8px;margin-top:4px}
+  #guest .mealActions>button,#guest .stepper{width:100%;min-height:44px;height:44px}
+  #guest .stepper{border:0;box-shadow:inset 0 0 0 1px var(--heavy)}
+  #guest .stepper button{min-width:44px;min-height:44px}
+  #guest #partySize button,#guest #requests button,#guest .segment button{min-height:44px}
+  #guest .agreement{margin-block:8px}
+  #guestHome,#cartBar,#payNow{touch-action:manipulation}
+}
+@media(max-width:1023px) and (max-height:740px){
+  #guest #orderNote{font-size:.8125rem;line-height:20px}
+  #guest.hasMenu .meal{padding-block:4px}
+  #guest #cartBar{min-height:44px}
+  #guest #buy{padding-block:12px}
+  #buy #paySheet h3{margin:4px 0}
+  #buy #bill{padding-top:4px;margin-top:0}
+  #buy #partySize,#buy #dining{margin-top:8px}
+  #guest #preferences{margin-top:0}
+  #guest .agreement{margin-block:4px}
+  #guest #payNow{min-height:44px}
+  #buy #demoPay{margin-top:4px}
+}
+@media(max-width:1023px) and (max-height:600px){
+  #guest #buy{padding-block:8px}
+  #buyType{margin-top:4px}
+  #buy #paySheet h3{margin-block:0}
+  #paySheet #methods{gap:8px}
+  #buy #bill{border:0}
+  #buy #paySummary,#buy .billLine{line-height:18px}
+  #guest #buy #dining,#guest #buy #partySize{margin-top:4px}
+  #guest.hasMenu .meal{padding-block:2px}
+  #guest.hasMenu .mealInfo h3{line-height:20px;font-size:.9375rem}
+  #guest.hasMenu .mealPrice{line-height:16px}
+  #guest.hasMenu #grip{margin-bottom:-20px}
+  #guest.hasMenu .storeHeading{min-height:28px}
+  #guest.hasMenu #shopName{line-height:28px}
+  #guest.hasMenu .mealActions{margin-top:2px}
+  #guest #tray{padding-bottom:8px}
 }
