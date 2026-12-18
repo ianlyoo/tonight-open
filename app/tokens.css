@@ -1,0 +1,8 @@
+:root{
+ color-scheme:dark;
+ --bg:#0b201a; --panel:#15342a; --deep:#071810; --ink:#f9f6e8;
+ --secondary:#d2e3da; --muted:#afc9bd; --line:#395a4f; --edge:#729287;
+ --lime:#d4fb78; --bright:#e2ffa6; --coral:#ffac96; --sky:#0a2435;
+ --sans:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+ --speed:320ms cubic-bezier(.2,.8,.2,1);
+}
