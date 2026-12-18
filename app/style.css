@@ -100,6 +100,7 @@ body[data-mode=welcome]{
 #nightStory .open span{background:var(--lamp)}
 #nightStory .open .sign{filter:drop-shadow(0 0 14px #ffb437cf)}
 #nightPoster{
+  opacity:0;visibility:hidden;clip-path:inset(0 100% 0 0);
   display:flex;align-items:center;justify-content:center;flex-wrap:wrap;column-gap:.24em;
   justify-self:center;width:100%;padding-block:12px 8px;white-space:nowrap;
   color:#fffefa;text-align:center;paint-order:stroke fill;-webkit-text-stroke:5px #191623;
@@ -114,6 +115,7 @@ body[data-mode=welcome]{
   #nightPoster strong::after{content:" ·"}
 }
 @media(prefers-reduced-motion:reduce){
+  #nightPoster{opacity:1;visibility:visible;clip-path:none}
   [data-mode=welcome] #pins .shopPin:not([data-state=extended]){--light:var(--lamp);--ink:#251e19;--closed:none;--open:inline;opacity:1}
 }
 @media(prefers-reduced-motion:no-preference){
@@ -134,8 +136,9 @@ body[data-mode=welcome]{
     97%,100%{translate:none;opacity:0}
   }
   @keyframes posterWipe{
-    0%,48%{clip-path:inset(-10px 100% -10px -10px);opacity:0}
-    60%,100%{clip-path:inset(-10px);opacity:1}
+    0%,48%,98%,100%{opacity:0;visibility:hidden;clip-path:inset(0 100% 0 0)}
+    60%,92%{opacity:1;visibility:visible;clip-path:inset(-10px)}
+    97%{opacity:0;visibility:hidden;clip-path:inset(-10px)}
   }
   [data-mode=welcome] #pins .pinLabel{animation:soften 12.5s var(--ease) infinite}
   @keyframes soften{
