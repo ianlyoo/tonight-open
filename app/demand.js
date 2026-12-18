@@ -25,6 +25,7 @@ const demand = (() => {
   }
   for (const media of [desktop,wide,compact]) media.addEventListener('change',placeDashboard);
   function select(tab,focus=true) {
+    dismiss();
     for (const button of tabs) {
       const active = button === tab;
       button.setAttribute('aria-selected',active);
@@ -61,12 +62,77 @@ const demand = (() => {
     new ResizeObserver(([entry]) => {
       const {width,height} = entry.contentRect;
       if (!width || !height) return;
+      if (node.contains(activePoint)) dismiss();
       node.replaceChildren();
       const descriptions = draw(node,width,height);
       node.setAttribute('aria-label',descriptions.join(', '));
     }).observe(node);
   }
   const number = n => n.toLocaleString('ko-KR');
+  // 막대와 근거를 같은 자료에서 만든다. 카드는 스크롤 영역 밖에서 한 번만 띄운다.
+  const tip = get('chartTip');
+  let activePoint;
+  function dismiss() {
+    if (!activePoint) return;
+    activePoint.removeAttribute('aria-expanded');
+    activePoint = null;
+    tip.hidden = true;
+  }
+  function attach(point,detail) {
+    const {title,value,rows,source} = detail;
+    point.classList.add('point');
+    point.setAttribute('aria-label',[title,value,...rows,source].join(', '));
+    point.setAttribute('aria-controls',tip.id);
+    function show() {
+      if (activePoint===point) return;
+      dismiss();
+      activePoint = point;
+      point.setAttribute('aria-expanded','true');
+      get('tipTitle').textContent = title;
+      get('tipValue').textContent = value;
+      get('tipRows').replaceChildren(...rows.map(text=>{
+        const line = document.createElement('span');
+        line.textContent = text;
+        return line;
+      }));
+      get('tipSource').textContent = source;
+      tip.hidden = false;
+      const box = point.getBoundingClientRect();
+      const x = box.left + box.width/2;
+      const left = Math.max(12,Math.min(innerWidth-12-tip.offsetWidth,x-tip.offsetWidth/2));
+      const above = box.top-tip.offsetHeight-10;
+      const below = above < get('ownerTabs').getBoundingClientRect().bottom+8;
+      tip.style.left = left+'px';
+      tip.style.top = (below ? box.bottom+10 : above)+'px';
+      tip.style.setProperty('--arrow',Math.max(16,Math.min(tip.offsetWidth-16,x-left))+'px');
+      tip.classList.toggle('below',below);
+    }
+    point.onpointerenter = event => { if (event.pointerType==='mouse') show(); };
+    point.onpointerleave = event => { if (event.pointerType==='mouse' && activePoint===point) dismiss(); };
+    point.onclick = show;
+    point.onfocus = () => { if (point.matches(':focus-visible')) show(); };
+    point.onblur = () => { if (activePoint===point) dismiss(); };
+    point.onkeydown = event => {
+      if (event.key==='Enter' || event.key===' ') {
+        event.preventDefault();
+        show();
+      }
+    };
+  }
+  function point(node,area,detail) {
+    const group = svg(node,'g',{tabindex:0,role:'button'});
+    svg(group,'rect',{...area,fill:'transparent'});
+    attach(group,detail);
+    return group;
+  }
+  document.addEventListener('pointerdown',event=>{
+    if (!activePoint?.contains(event.target)) dismiss();
+  },true);
+  document.addEventListener('keydown',event=>{ if (event.key==='Escape') dismiss(); });
+  document.addEventListener('scroll',dismiss,true);
+  window.addEventListener('resize',dismiss);
+  const cardSource = data => data.source.match(/상권현황\(([^,]+), ([^)]+)/).slice(1).join(' · ');
+  const proofSource = data => data.fixed_at.slice(11,16)+' 시점 인증 · '+data.proof.method.match(/RFC \d+/)[0];
   function scorecard({date,blocks,score}) {
     const day = '일월화수목금토'[new Date(date).getUTCDay()];
     get('scoreTitle').textContent = date.slice(5).replace('-','/')+'('+day+') 예보 성적표';
@@ -102,7 +168,7 @@ const demand = (() => {
     const series = [['last_week','past','지난주'],['forecast','estimate','추정']];
     const {blocks} = data;
     scorecard(data);
-    get('fixedTime').querySelector('span').textContent = data.fixed_at.slice(11,16)+' 시점 인증 예보';
+    get('fixedTime').querySelector('span').textContent = data.fixed_at.slice(11,16)+' 인증';
     const peak = Math.max(...blocks.flatMap(b => series.map(([key]) => b[key])));
     chart('columns',(node,w,h) => {
       const group = w / blocks.length;
@@ -118,8 +184,14 @@ const demand = (() => {
           const x = center + (i-(values.length-1)/2)*step;
           const value = block[key];
           const height = Math.round((base-22)*value/peak);
-          svg(node,'rect',{x:Math.round(x-width/2),y:base-height,width,height,rx:4,class:'bar '+style});
-          label(node,x,base-height-6,number(value),'count '+style);
+          const past = key==='last_week';
+          const bar = point(node,{x:x-step/2,y:base-height-20,width:step,height:height+20},{
+            title:block.label+' '+name,value:number(value)+'건',
+            rows:[data.area+' · 전체 업종',past ? '이번 주 추정 '+number(block.forecast)+'건' : '지난주 '+number(block.last_week)+'건'],
+            source:past ? cardSource(data) : proofSource(data)
+          });
+          svg(bar,'rect',{x:Math.round(x-width/2),y:base-height,width,height,rx:4,class:'bar '+style});
+          label(bar,x,base-height-6,number(value),'count '+style);
           desc.push(name+' '+value+'건');
         });
         label(node,center,base+20,block.label,'time');
@@ -129,19 +201,23 @@ const demand = (() => {
     get('forecast').hidden = false;
   }
 
-  function bars(rows) {
+  function bars(data,rows) {
     chart('retention',(node,w,h) => {
       const step = h/rows.length;
       const start = 56, end = w - 46;
-      return rows.map(({name,value,unit,highlight},i) => {
+      return rows.map(({category,pct,observed_days},i) => {
         const y = Math.round(step*(i+.5));
-        const style = highlight ? 'focus' : 'standard';
-        label(node,0,y+5,name,style,'start');
-        svg(node,'rect',{x:start,y:y-5,width:end-start,height:10,rx:5,class:'trackBg'});
-        svg(node,'rect',{x:start,y:y-5,width:(end-start)*value/100,height:10,rx:5,class:'bar '+style});
-        const text = number(value)+unit;
-        label(node,w,y+5,text,'value '+style,'end');
-        return name+' '+text;
+        const style = category==='한식' ? 'focus' : 'standard';
+        const text = number(pct)+'%';
+        const bar = point(node,{x:0,y:step*i,width:w,height:step},{
+          title:category+' 결제',value:text,
+          rows:['성수 23시대 ÷ 22시대','관측 '+(observed_days || data.window.days)+'일'],source:cardSource(data)
+        });
+        label(bar,0,y+5,category,style,'start');
+        svg(bar,'rect',{x:start,y:y-5,width:end-start,height:10,rx:5,class:'trackBg'});
+        svg(bar,'rect',{x:start,y:y-5,width:(end-start)*pct/100,height:10,rx:5,class:'bar '+style});
+        label(bar,w,y+5,text,'value '+style,'end');
+        return category+' '+text;
       });
     });
   }
@@ -174,10 +250,7 @@ const demand = (() => {
   }
 
   function cliff(data) {
-    const pay = data.korean_payments;
-    get('period').textContent = '공개 결제 · 한식 '+pay['22'].slots+'칸→'+pay['23'].slots+'칸';
-    bars(data.keep_22_to_23.filter(row=>['편의점','한식'].includes(row.category))
-      .map(({category,pct})=>({name:category,value:pct,unit:'%',highlight:category==='한식'})));
+    bars(data,data.keep_22_to_23.filter(row=>['편의점','한식'].includes(row.category)));
     get('cliff').hidden = false;
   }
 

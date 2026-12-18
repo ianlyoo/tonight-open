@@ -340,7 +340,7 @@
             <span>전체 업종 · 결제 건수</span>
             <div class="key"><span class="past">지난주</span><span class="estimate">추정</span></div>
           </div>
-          <svg id="columns" class="chart" role="img"></svg>
+          <svg id="columns" class="chart plot" role="group"></svg>
         </section>
         <section id="scorecard" class="report" hidden>
           <div class="entry"><h2 id="scoreTitle"></h2></div>
@@ -351,10 +351,9 @@
         </section>
         <section id="cliff" class="report" hidden>
           <div class="entry">
-            <h2>성수 22시대 → 23시대</h2>
-            <span id="period"></span>
+            <h2>밤 11시에 남는 결제</h2>
           </div>
-          <svg id="retention" class="chart" role="img"></svg>
+          <svg id="retention" class="chart plot horizontal" role="group"></svg>
         </section>
         <p id="noData" hidden>지금은 예측 자료가 없어요</p>
       </div>
@@ -481,5 +480,11 @@
   <button type="button" class="action primary" id="tryLink" hidden>연결 체험하기</button>
   <button type="button" class="action primary" id="close">닫기</button>
 </dialog>
+<aside id="chartTip" role="tooltip" hidden>
+  <div id="tipTitle"></div>
+  <strong id="tipValue"></strong>
+  <div id="tipRows"></div>
+  <small id="tipSource"></small>
+</aside>
 </body>
 </html>
