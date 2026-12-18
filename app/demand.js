@@ -151,7 +151,7 @@ const demand = (() => {
     get('sampleTag').hidden = get('sampleDetail').hidden = !sparse;
     if (!inputs || !target) return;
     const preorders = shop.confirmed + Number(shop.order?.status === 'sent');
-    const sale = shop.menu.some(dish => dish.sale);
+    const sale = shop.menu.some(dish => dish.salePct>0);
     const {pct,low,high,factors} = estimate({...inputs,keepByHour:inputs.keep_by_hour,
       from:Math.max(60,shop.until),until:time.until,preorders,sale});
     const range = '+'+low+(low === high ? '' : '~'+high)+'건 예상';

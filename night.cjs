@@ -36,7 +36,7 @@ function validInput(input) {
   switch (action) {
     case 'signup': return typeof input.role==='string' && Object.hasOwn(names,input.role);
     case 'stock': return dishIds.has(input.id) && typeof input.soldOut==='boolean';
-    case 'sale': return dishIds.has(input.id) && typeof input.sale==='boolean';
+    case 'sale': return dishIds.has(input.id) && Number.isInteger(input.salePct) && input.salePct>=0 && input.salePct<=50;
     case 'inventory': return dishIds.has(input.id) && Number.isInteger(input.stock) && input.stock>=0 && input.stock<=99;
     case 'preorder':
       return [1,2,4,6].includes(partySize) && ['dinein','takeout'].includes(mode) && ['npay','toss','kakao','card'].includes(pay) &&
@@ -55,7 +55,7 @@ function validInput(input) {
     default: return ['withdraw','soldout','reset'].includes(action);
   }
 }
-const priceOf = dish => dish.price*(100-dish.salePct)/100;
+const priceOf = dish => Math.round(dish.price*(100-dish.salePct)/100);
 const unavailable = dish => dish.soldOut || dish.stock===0;
 const makeShops = () => catalog.map(s=>({...s,menu:s.menu.map(d=>({...d,soldOut:false})),
   closes:clock(minutes(s.lastOrder)+30),phase:s.state==='extended'?'extended':'regular'}));
@@ -147,7 +147,7 @@ function createNight() {
       const dish=shop.menu.find(d=>d.id===input.id);
       if (!dish) return;
       if (action==='stock') dish.soldOut=input.soldOut;
-      if (action==='sale') dish.salePct=input.sale?20:0;
+      if (action==='sale') dish.salePct=input.salePct;
       if (action==='inventory') dish.stock=input.stock;
       if (pending() && latest.items.some(i=>i.menuId===dish.id && (unavailable(dish) || i.qty>dish.stock))) {
         finish(latest,'cancelled','재료 소진');
@@ -196,7 +196,7 @@ function createNight() {
     const nearby=Object.fromEntries(shops.slice(1,3).map(s=>[s.id,shopHours(s,departure,s.state!=='closed')]));
     const member=isGuest?'guest':role;
     const menu=shop.menu.map(d=>({id:d.id,name:d.name,price:priceOf(d),regularPrice:d.price,
-      sale:d.salePct>0,soldOut:unavailable(d),stock:d.stock}));
+      salePct:d.salePct,soldOut:unavailable(d),stock:d.stock}));
     const until=offset();
     const times=slots.map(t=>({until:t,at:clock(base+t),past:base+t<departure}));
     const last=minutes(shop.lastOrder)-shop.walkMin;

@@ -273,7 +273,7 @@
           <section id="connections" aria-labelledby="connectionTitle">
             <h2 id="connectionTitle">시연용 모의 연동</h2>
             <button type="button" data-service="pos" aria-haspopup="dialog" aria-controls="invite">
-              <svg class="serviceMark" viewBox="0 0 64 24" aria-hidden="true"><ellipse cx="11" cy="12" rx="10" ry="7" transform="rotate(-35 11 12)" fill="#0064ff"/><circle cx="12" cy="11" r="7" fill="#3182f6"/><text x="23" y="19" font-weight="900" font-size="20" fill="#0064ff">toss</text></svg>
+              <img class="serviceMark" src="toss.png" alt="">
               <span>토스 포스 · 키오스크</span><small>시연</small>
               <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#chevron"/></svg>
             </button>
@@ -369,7 +369,9 @@
     </header>
     <div id="menuRows">
     <p id="menuHint" class="menuLabels">
-      <span>타임세일 20% 할인</span>
+      <button type="button" id="uploadMenu" aria-haspopup="dialog" aria-controls="scanSheet">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 15v5h14v-5M12 15V3m-5 5 5-5 5 5"/></svg>메뉴판 업로드
+      </button>
       <span>타임세일</span><span>품절</span>
     </p>
     <div id="dishes"></div>
@@ -385,10 +387,30 @@
       <p><s hidden></s><span></span></p>
       <button type="button" class="stockCount" aria-haspopup="dialog" aria-controls="stockSheet"></button>
     </div>
-    <button type="button" class="switch sale" data-action="sale" role="switch"></button>
+    <button type="button" class="sale" data-action="sale" aria-haspopup="dialog" aria-controls="saleSheet"></button>
     <button type="button" class="switch stock" data-action="stock" role="switch"></button>
   </div>
 </template>
+<dialog id="saleSheet" aria-labelledby="saleTitle">
+  <header><h2 id="saleTitle">타임세일</h2><button type="button" class="quiet" id="closeSale">닫기</button></header>
+  <div class="entry"><span id="saleDish"></span><strong id="salePrice"></strong></div>
+  <label for="salePct">할인율 <small>0~50%</small><input id="salePct" type="number" inputmode="numeric" min="0" max="50" required>%</label>
+  <div id="saleOptions">
+    <button type="button" data-pct="0">해제</button>
+    <button type="button" data-pct="10">10%</button>
+    <button type="button" data-pct="20">20%</button>
+    <button type="button" data-pct="30">30%</button>
+  </div>
+  <button type="button" id="saveSale" class="action primary" data-action="sale">할인율 적용</button>
+</dialog>
+<dialog id="scanSheet" aria-labelledby="scanTitle">
+  <header><h2 id="scanTitle">메뉴판 업로드</h2><button type="button" class="quiet" id="closeScan">닫기</button></header>
+  <div id="menuPreview"></div>
+  <input type="file" id="menuFile" accept="image/*" hidden>
+  <p class="finePrint" id="scanStatus" role="status"></p>
+  <button type="button" id="pickMenu" class="action primary">사진 선택</button>
+  <button type="button" id="tryMenu" class="quiet">예시 메뉴판으로 해보기</button>
+</dialog>
 <dialog id="historySheet" aria-labelledby="historyTitle">
   <header><h2 id="historyTitle">확정·준비 중</h2><button type="button" class="quiet" id="closeHistory">닫기</button></header>
   <div id="historyList"></div>

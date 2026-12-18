@@ -93,9 +93,9 @@ test('sale prices belong to the shop, including its invite, and reset with the r
   const {visit}=rooms();
   const start = key => visit(key,false,action(visit(key,false),'signup',{role:'owner'}));
   const a=start('a'), b=start('b');
-  assert.deepEqual(a.menu.map(i=>[i.price,i.regularPrice,i.sale]),
-    [[10000,10000,false],[14400,18000,true],[8000,8000,false]]);
-  const off=action(a,'sale',{id:'pork',sale:false});
+  assert.deepEqual(a.menu.map(i=>[i.price,i.regularPrice,i.salePct]),
+    [[10000,10000,0],[14400,18000,20],[8000,8000,0]]);
+  const off=action(a,'sale',{id:'pork',salePct:0});
   assert.equal(visit(a.invite,true,off).menu[1].price,14400);
   const changed=visit('a',false,off);
   assert.equal(changed.menu[1].price,18000);
@@ -105,21 +105,41 @@ test('sale prices belong to the shop, including its invite, and reset with the r
   assert.deepEqual(reset.menu,a.menu);
   assert.deepEqual(visit('a',false,off).menu,a.menu);
   assert.equal(validInput(action(a,'sale',{id:'pork',sale:'yes'})),false);
-  assert.equal(validInput(action(a,'sale',{id:'fake',sale:true})),false);
+  assert.equal(validInput(action(a,'sale',{id:'fake',salePct:20})),false);
+});
+test('custom sale percentage reaches both menus and the receipt, including the 0 and 50 limits',()=>{
+  const {send,view}=setup();
+  for (const salePct of [-1,2.5,51,'10',true,null,undefined]) {
+    assert.equal(validInput(action(view(false),'sale',{id:'noodles',salePct})),false);
+  }
+  for (const salePct of [50,0,10,27,30]) {
+    const owner=send('sale',{id:'pork',salePct});
+    const visitor=view(true);
+    assert.equal(owner.menu[1].salePct,salePct);
+    assert.equal(visitor.shops[0].menu[1].salePct,salePct);
+    assert.equal(visitor.menu[1].price,180*(100-salePct));
+    assert.equal(visitor.shops[0].sale,salePct>0);
+  }
+  const items=[{menuId:'pork',qty:2,unit:12600}];
+  const order=send('preorder',{items},true).orders[0];
+  assert.equal(order.total,25200);
+  assert.equal(order.discount,10800);
+  send('sale',{id:'pork',salePct:0});
+  assert.equal(send('extend').confirmedTotal,25200);
 });
 test('a stale quote cannot submit a higher price, and submitted prices stay fixed',()=>{
   const {view,send}=setup();
   const quoted=[dinner[0],{...dinner[1],unit:14400}];
-  send('sale',{id:'pork',sale:false});
+  send('sale',{id:'pork',salePct:0});
   assert.equal(send('preorder',{items:quoted},true).order,null);
   assert.equal(send('preorder',{items:dinner},true).order.total,28000);
-  send('sale',{id:'pork',sale:true});
+  send('sale',{id:'pork',salePct:20});
   assert.equal(view(true).order.total,28000);
   send('extend');
   assert.equal(view(true).order.items[1].price,18000);
   send('reset');
-  send('sale',{id:'noodles',sale:true});
-  send('sale',{id:'dumplings',sale:true});
+  send('sale',{id:'noodles',salePct:20});
+  send('sale',{id:'dumplings',salePct:20});
   for (const {id} of view(true).menu) send('inventory',{id,stock:99});
   const items=view(true).menu.map(d=>({id:d.id,qty:99,unit:d.price}));
   const order=send('preorder',{items},true).order;
@@ -128,7 +148,7 @@ test('a stale quote cannot submit a higher price, and submitted prices stay fixe
   assert.equal(view(true).order.status,'cancelled');
   send('decline');
   const end=view(false);
-  assert.deepEqual(send('sale',{id:'dumplings',sale:false}),end);
+  assert.deepEqual(send('sale',{id:'dumplings',salePct:0}),end);
 });
 test('empty, unknown, repeated, out-of-range and fractional quantities never reach the shop',()=>{
   const {view,send} = setup();
@@ -345,7 +365,7 @@ test('QR guests cannot control the shop or sign up, invalid orders are rejected 
   const signed=await (await send(shop,action(first,'signup',{role:'owner'}))).json();
   const qr={'X-Scene-Guest':signed.invite};
   for (const name of ['extend','withdraw','soldout','reset','decline','stock','sale','signup','hours']) {
-    assert.equal((await send(qr,action(signed,name,{id:'pork',soldOut:true,sale:false,role:'owner',until:90}))).status,403);
+    assert.equal((await send(qr,action(signed,name,{id:'pork',soldOut:true,salePct:0,role:'owner',until:90}))).status,403);
   }
   assert.equal((await send(qr,action(signed,'preorder',{items:[]}))).status,400);
   assert.equal((await send(shop,action(signed,'stock',{id:'pork',soldOut:'yes'}))).status,400);

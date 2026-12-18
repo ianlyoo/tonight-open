@@ -35,7 +35,7 @@ const stock = soldOut => ({id:'dumplings',soldOut});
 function snapshot(s) {
   return {role:s.role,round:s.round,phase:s.phase,listed:s.listed,
     nearby:Object.values(s.nearby).map(shop=>[shop.store,shop.arrival,shop.listed]),
-    menu:s.menu.map(item=>[item.id,item.soldOut,item.sale,item.price]),
+    menu:s.menu.map(item=>[item.id,item.soldOut,item.salePct,item.price]),
     order:s.order && {status:s.order.status,total:s.order.total,items:s.order.items.map(({id,qty})=>({id,qty}))}};
 }
 async function isolation() {
@@ -46,7 +46,7 @@ async function isolation() {
   let collisions = visitors.length - new Set(fresh.map(s=>s.invite)).size;
   const clean = (i,round) => ({role:role(i),round,phase:'regular',listed:false,order:null,
     nearby:[['밤결만두','22:59',true],['한잠식당','22:58',false]],
-    menu:[['noodles',false,false,10000],['pork',false,true,14400],['dumplings',false,false,8000]]});
+    menu:[['noodles',false,0,10000],['pork',false,20,14400],['dumplings',false,0,8000]]});
   const expected = fresh.map((_,i)=>clean(i,1));
   let checks = 0;
   async function check() {
@@ -62,8 +62,8 @@ async function isolation() {
     await all(async(v,i)=>{
       if (i & bit) {
         await v('stock',stock(true));
-        await v('sale',{id:'noodles',sale:true});
-        expected[i].menu[0]=['noodles',false,true,8000];
+        await v('sale',{id:'noodles',salePct:20});
+        expected[i].menu[0]=['noodles',false,20,8000];
         await v('preorder',{items:basket(i)});
         expected[i].menu[2][1]=true;
         expected[i].order={status:'sent',total:total(i,true),items:basket(i)};
@@ -110,7 +110,7 @@ async function pairing() {
       const start = performance.now();
       const [sender,receiver] = action==='preorder' ? [guest,shop] : [shop,guest];
       const fields = action==='preorder' ? {items:basket(i)} : action==='stock' ? stock(stockOut) :
-        action==='sale' ? {id:'noodles',sale:discounted} : action==='hours' ? {until:150} : {};
+        action==='sale' ? {id:'noodles',salePct:discounted?20:0} : action==='hours' ? {until:150} : {};
       const sent = await sender(action,fields);
       assert.equal(sent.phase,phase);
       // Include one full polling interval after the write.
@@ -124,7 +124,7 @@ async function pairing() {
       assert.deepEqual(seen.menu,sent.menu);
       assert.deepEqual(seen.nearby,sent.nearby);
       assert.equal(seen.menu[2].soldOut,stockOut);
-      assert.equal(seen.menu[0].sale,discounted);
+      assert.equal(seen.menu[0].salePct,discounted?20:0);
       assert.equal(seen.menu[0].price,discounted?8000:10000);
       assert.equal(seen.menu[1].price,14400);
       assert.deepEqual(seen.order,sent.order);

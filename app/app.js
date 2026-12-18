@@ -248,6 +248,71 @@ function foodThumbnail(id,shopId) {
   icon.querySelector('use').setAttribute('href','#'+id);
   return icon;
 }
+const saleSheet = byId('saleSheet'), salePct = byId('salePct'), saveSale = byId('saveSale');
+const presets = byId('saleOptions').querySelectorAll('button');
+function quoteSale() {
+  const valid = salePct.validity.valid;
+  const pct = salePct.valueAsNumber;
+  const item = state.menu.find(d=>d.id===saveSale.dataset.id);
+  byId('salePrice').textContent = valid ? won(Math.round(item.regularPrice*(100-pct)/100)) : '0~50%';
+  for (const b of presets) b.setAttribute('aria-pressed',Number(b.dataset.pct)===pct);
+  saveSale.disabled = !valid || !!sending;
+}
+salePct.oninput = quoteSale;
+salePct.onfocus = () => salePct.select();
+salePct.onkeydown = e => {if (e.key==='Enter') saveSale.click();};
+for (const b of presets) b.onclick = () => {
+  salePct.value = b.dataset.pct;
+  quoteSale();
+};
+byId('closeSale').onclick = () => saleSheet.close();
+const scan = byId('scanSheet'), file = byId('menuFile');
+const scanNote = '메뉴판 사진에서 메뉴·가격 자동 인식 · 시연';
+let recognition;
+byId('uploadMenu').onclick = () => {
+  const title = document.createElement('b');
+  title.textContent = state.store+' · 예시 메뉴';
+  const lines = state.menu.map(d=>{
+    const line = document.createElement('div'), value = document.createElement('span');
+    line.className = 'entry';
+    value.textContent = won(d.regularPrice);
+    line.append(d.name,value);
+    return line;
+  });
+  byId('menuPreview').replaceChildren(title,...lines);
+  byId('scanStatus').textContent = scanNote;
+  byId('pickMenu').textContent = '사진 선택';
+  byId('tryMenu').hidden = false;
+  scan.showModal();
+};
+function recognizeMenu() {
+  scan.setAttribute('aria-busy','true');
+  byId('scanStatus').textContent = '메뉴와 가격을 읽고 있어요 · 시연';
+  byId('pickMenu').disabled = true;
+  byId('tryMenu').hidden = true;
+  recognition = setTimeout(()=>{
+    rows.clear();
+    byId('dishes').replaceChildren();
+    showMenu();
+    scan.removeAttribute('aria-busy');
+    byId('scanStatus').textContent = scanNote;
+    byId('pickMenu').disabled = false;
+    byId('pickMenu').textContent = '메뉴 '+state.menu.length+'개 확인';
+  },600);
+}
+byId('pickMenu').onclick = () => {
+  if (byId('tryMenu').hidden) scan.close();
+  else file.click();
+};
+byId('tryMenu').onclick = recognizeMenu;
+file.onchange = () => { if (file.files.length) recognizeMenu(); };
+byId('closeScan').onclick = () => scan.close();
+scan.onclose = () => {
+  clearTimeout(recognition);
+  scan.removeAttribute('aria-busy');
+  byId('pickMenu').disabled = false;
+  file.value = '';
+};
 const rows = new Map();
 function addDish(dish) {
   const row = byId('dish').content.firstElementChild.cloneNode(true);
@@ -261,11 +326,17 @@ function addDish(dish) {
     stockQuantity(currentDish.stock);
     stockSheet.showModal();
   };
-  for (const toggle of row.querySelectorAll('.switch')) {
-    toggle.dataset.id = dish.id;
-    toggle.setAttribute('aria-label',dish.name+' '+(toggle.dataset.action === 'sale' ? '타임세일' : '품절'));
-    toggle.onclick = () => sync(toggle);
-  }
+  const stock = row.querySelector('.stock'), sale = row.querySelector('.sale');
+  stock.dataset.id = sale.dataset.id = dish.id;
+  stock.setAttribute('aria-label',dish.name+' 품절');
+  stock.onclick = () => sync(stock);
+  sale.onclick = () => {
+    saveSale.dataset.id = dish.id;
+    salePct.value = state.menu.find(d=>d.id===dish.id).salePct;
+    byId('saleDish').textContent = dish.name;
+    quoteSale();
+    saleSheet.showModal();
+  };
   byId('dishes').append(row);
   rows.set(dish.id,row);
   return row;
@@ -287,15 +358,16 @@ function showMenu() {
     remaining.textContent = '남은 '+dish.stock+'접시';
     remaining.setAttribute('aria-label',dish.name+' 재고 조절 · '+dish.stock+'접시');
     row.dataset.soldOut = dish.soldOut;
-    row.dataset.sale = dish.sale;
+    row.dataset.sale = dish.salePct>0;
+    const sale = row.querySelector('.sale'), stock = row.querySelector('.stock');
+    sale.disabled = stock.disabled = !active || !!sending;
+    sale.textContent = dish.salePct+'%';
+    sale.setAttribute('aria-label',dish.name+' 타임세일 '+sale.textContent);
+    stock.setAttribute('aria-checked',dish.soldOut);
     const original = row.querySelector('s');
-    original.hidden = !dish.sale;
-    original.textContent = dish.sale ? won(dish.regularPrice) : '';
+    original.hidden = !dish.salePct;
+    original.textContent = dish.salePct ? won(dish.regularPrice) : '';
     row.querySelector('.dishInfo p span').textContent = won(dish.price);
-    for (const toggle of row.querySelectorAll('.switch')) {
-      toggle.disabled = !active || !!sending;
-      toggle.setAttribute('aria-checked',toggle.dataset.action === 'sale' ? dish.sale : dish.soldOut);
-    }
   }
 }
 byId('board').onclick = () => {
@@ -455,6 +527,8 @@ function render(s) {
   if (state?.shopId !== s.shopId) {
     chosen = null;
     stockSheet.close();
+    saleSheet.close();
+    scan.close();
     rows.clear();
     byId('dishes').replaceChildren();
     menu.close();
@@ -514,6 +588,7 @@ function updateButtons() {
   }
   for (const key of ['pair','board','more','toOwner','toGuest']) setDisabled(byId(key),blocked || !!sending);
   if (menu.open || (state?.role && !byId('owner').hidden)) showMenu();
+  if (saleSheet.open) quoteSale();
 }
 
 function command(button) {
@@ -542,8 +617,8 @@ function command(button) {
   if (action === 'depart') input.at = at;
   if (action === 'stock' || action === 'sale') {
     input.id = id;
-    const key = action === 'stock' ? 'soldOut' : 'sale';
-    input[key] = !state.menu.find(item=>item.id === id)[key];
+    if (action === 'sale') input.salePct = salePct.valueAsNumber;
+    else input.soldOut = !state.menu.find(item=>item.id===id).soldOut;
   }
   return input;
 }
@@ -574,6 +649,7 @@ async function sync(button,request) {
     changed = !!body.dataset.connection || state?.revision !== next.revision || state?.invite !== next.invite || state?.paired !== next.paired;
     if (changed) render(next);
     if (button === byId('saveStock')) stockSheet.close();
+    if (button === saveSale) saleSheet.close();
     return next;
   } catch (error) {
     if (ctrl.signal.aborted && ctrl.signal.reason !== 'timeout') return;

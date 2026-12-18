@@ -440,14 +440,36 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 #closeMenu svg{width:24px;height:24px}
 #menuHint{color:var(--quiet);font-size:.875rem;line-height:22px}
 .menuLabels{display:flex;align-items:center;gap:12px;color:var(--copy)}
-.menuLabels span+span{width:56px;text-align:center;font-size:.8125rem;font-weight:650}
-#menuHint span:first-child{margin-right:auto}
+.menuLabels span{width:56px;flex:none;text-align:center;font-size:.8125rem;font-weight:650}
+#uploadMenu{margin-right:auto;gap:4px;color:var(--brand);min-height:32px;font-size:.8125rem}
+#uploadMenu svg{width:16px;height:16px}
+.dish .sale{flex:none;width:56px;gap:2px;border-radius:10px;background:var(--sky);font-size:.875rem}
+.dish .sale::after{content:"";width:5px;height:5px;transform:rotate(45deg);border:solid currentColor;border-width:0 1.5px 1.5px 0;margin:0 0 3px 2px}
+.dish[data-sale=true] .sale{color:var(--brand);background:var(--tint)}
+#saleSheet .entry{margin-block:12px;color:var(--copy)}
+#salePrice{color:var(--brand);font-size:1.25rem}
+#saleSheet label{display:flex;align-items:center;gap:6px;font-weight:660;padding:6px 16px;background:var(--sky);border-radius:14px}
+#saleSheet small{color:var(--quiet);font-weight:500}
+#salePct{width:66px;margin-left:auto;font-size:1.5rem;font-weight:760;text-align:right;appearance:textfield}
+#salePct::-webkit-inner-spin-button{appearance:none}
+#saleOptions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 20px}
+#saleOptions button{border:1px solid var(--line);border-radius:12px}
+#saleOptions [aria-pressed=true]{background:var(--tint);color:var(--brand);border-color:currentColor}
+#menuPreview{padding:16px;margin:10px 0;border-radius:14px;background:var(--sky);font-size:.9375rem}
+#menuPreview .entry{padding:6px 0}
+#menuPreview b{display:block;margin-bottom:8px}
+#scanSheet[aria-busy=true] #menuPreview{opacity:.55}
+#scanStatus{margin-bottom:12px}
+#tryMenu{width:100%;margin-top:6px}
+@media(prefers-reduced-motion:no-preference){
+  #scanSheet[aria-busy=true] #menuPreview{animation:shadeIn 360ms var(--ease)}
+}
 #dishes{margin-top:16px}
 .dish{
   display:flex;gap:12px;align-items:center;min-height:92px;border-top:1px solid var(--line);
 }
 .dish .food{width:48px;height:48px}
-.dishInfo{margin-right:auto}
+.dishInfo{margin-right:auto;min-width:0}
 .dishInfo h3{font-size:1.0625rem;line-height:24px;font-weight:690}
 .dishInfo p{display:flex;white-space:nowrap;align-items:center;gap:6px;font-size:.9375rem;line-height:20px;margin-top:4px}
 .dishInfo s{color:var(--quiet);font-size:.8125rem}
@@ -810,6 +832,7 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 #menuManager .dish{min-height:72px}
 #menuManager .dishInfo p{margin-top:0}
 #connections .serviceMark,#connections .payMarks{width:70px;height:24px;display:flex;align-items:center;gap:4px;stroke:none;flex:none}
+#connections img.serviceMark{object-fit:contain;object-position:left}
 #connections .payMarks svg.payMark{height:24px;width:24px;stroke:none;margin:0}
 #connections .payMarks svg.payMark:last-child{width:42px;height:20px;padding:3px;border-radius:6px;background:#fee500}
 #connections [data-service]>svg:last-child{width:16px}
