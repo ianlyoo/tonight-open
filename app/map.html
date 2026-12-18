@@ -33,6 +33,7 @@
         </g>
       </svg>
     <div id="pins"></div>
+    <div class="legend wideLegend" aria-label="간판 색상"></div>
     <button id="inArea" class="floating" hidden><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6m2-12v6h-6"/></svg>현 지도에서 검색</button>
     <div class="mapTools">
       <div class="zoom">
@@ -51,6 +52,7 @@
         <input type="search" id="search" placeholder="성수동 가게·메뉴 검색" aria-label="가게·메뉴 검색" autocomplete="off" maxlength="40" enterkeyhint="search">
         <button id="clearQuery" aria-label="검색어 지우기" hidden><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button>
         <button id="find" aria-label="검색 결과 보기"><svg viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5 5"/></svg></button>
+        <button id="myOrder" hidden>내 주문</button>
         <div id="mapMore"></div>
       </div>
       <div id="filters" role="group" aria-label="가게 필터"></div>
@@ -60,7 +62,18 @@
       <div id="browse">
         <div class="listHead">
           <h2 id="results" aria-live="polite"></h2>
+          <label id="sortLabel">
+            <select id="sort" aria-label="가게 정렬">
+              <option value="distance">거리순</option>
+              <option value="late">마감 늦은순</option>
+              <option value="rating">별점순</option>
+            </select>
+            <svg class="icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+          </label>
           <button id="viewMap"><svg viewBox="0 0 24 24"><path d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15m6-12v15"/></svg>지도보기</button>
+        </div>
+        <div class="legend phoneLegend" aria-label="간판 색상">
+          <span>연장 오픈</span><span>영업 중</span><span>마감·요청 가능</span>
         </div>
         <p class="example">가게·메뉴·평점은 예시</p>
         <div id="shopRows"></div>
@@ -72,9 +85,16 @@
           <button class="dismiss" id="hideShop" aria-label="상세 닫기"><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button>
         </div>
         <p class="shopFacts"><span id="badge"></span><time id="cutoff" hidden></time><span id="walking">도보 <span id="walk"></span></span><span id="saleChip">타임세일</span></p>
+        <div id="shopInfo">
+          <div class="cardStats"><span id="rating"></span><span id="distance"></span><span id="tags"></span></div>
+          <div id="samples" class="thumbnails"></div>
+        </div>
         <div id="receipt" hidden>
           <div class="receiptTitle"><h3 id="orderTitle"></h3><span id="orderNumber"></span></div>
+          <div class="receiptActions">
           <button id="receiptSummary" aria-expanded="false"><span id="orderNote"></span><svg viewBox="0 0 24 24"><use href="#chevron"/></svg></button>
+          <button id="cancelOrder" class="quiet" hidden>주문 취소</button>
+          </div>
           <div id="orderDetails" hidden></div>
           <ol id="tracker" aria-label="주문 진행"><li>접수</li><li>사장님 확인</li><li>연장 확정·조리</li><li>도착 식사</li></ol>
           <p id="refund"></p>
@@ -112,11 +132,25 @@
           <button class="dismiss" id="exitCart" aria-label="주문 닫기"><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button>
         </div>
         <div id="basket">
+          <div id="dining" class="segment" role="group" aria-label="이용 방법">
+            <button data-mode-choice="dinein" aria-pressed="true">매장 식사</button>
+            <button data-mode-choice="takeout" aria-pressed="false">포장</button>
+          </div>
           <div id="meals"></div>
+          <section id="preferences" aria-labelledby="requestsTitle">
+            <h3 id="requestsTitle">요청 사항</h3>
+            <div id="requests">
+              <button aria-pressed="false">덜 맵게</button>
+              <button aria-pressed="false">면 따로</button>
+              <button aria-pressed="false">일회용품 X</button>
+            </div>
+            <input id="memo" autocomplete="off" aria-label="요청 사항 직접 입력" placeholder="직접 입력 (선택)" maxlength="40">
+          </section>
           <p id="cartNotice" role="status" hidden></p>
           <button id="cartBar" class="action primary" disabled><span id="cartTotal"></span><span>주문하기</span></button>
         </div>
         <div id="paySheet" hidden>
+          <p id="paySummary"></p>
           <div id="bill"></div>
           <p class="refundPolicy">미연장·거절 시 100% 자동 환불</p>
           <h3>결제 수단</h3>
@@ -135,5 +169,12 @@
       </section>
     </section>
   </div>
+  <dialog id="cancelSheet" aria-labelledby="cancelTitle">
+    <div>
+      <h2 id="cancelTitle">선주문을 취소할까요?</h2>
+      <p id="cancelAmount"></p>
+      <div class="cancelChoices"><button class="quiet" id="keepOrder">유지하기</button><button id="confirmCancel" class="action primary">주문 취소하기</button></div>
+    </div>
+  </dialog>
   <button id="mapToast" role="status" hidden></button>
 </section>
