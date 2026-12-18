@@ -342,6 +342,9 @@ test('the owner forecast is a static public record, never a sample or a room sna
     if (data.score?.[b.id]?.status==='scored') {
       assert(Number.isInteger(b.actual));
       const pair=data.score[b.id].like_for_like;
+      assert.equal(pair.block_slots.length,pair.expected_slots);
+      assert.deepEqual(pair.block_slots.filter(time=>pair.compared.includes(time)),pair.compared);
+      assert.equal(pair.compared.length,pair.slots);
       assert(pair.slots>0 && pair.slots<=data.score[b.id].observed_slots);
       assert(pair.actual>0 && pair.actual<=b.actual);
       const ratio=require('./data/insights.json').tonight_signals.blocks.find(entry=>entry.block===b.id).expected_ratio;

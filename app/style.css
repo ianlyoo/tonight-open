@@ -454,10 +454,9 @@ footer{margin-top:auto;display:grid;justify-items:center}
 .scoreTrack{background:var(--sky)}
 .scoreTrack .bar{background:#fff7ea;border:1.5px solid #dfa350}
 .actual .bar{background:var(--lamp);border-color:transparent}
-.coverage{display:flex;gap:2px}
+.coverage{display:grid;grid-template-columns:repeat(6,5px);gap:2px}
 .coverage i{width:5px;height:5px;border-radius:50%;border:1px solid var(--quiet)}
 .coverage i.full{background:var(--quiet)}
-.coverage i.half{background:linear-gradient(90deg,var(--quiet) 50%,transparent 50%)}
 @media(prefers-reduced-motion:no-preference){
   .pending::before{animation:waiting 1.8s ease-in-out infinite alternate}
   @keyframes waiting{to{opacity:.25}}

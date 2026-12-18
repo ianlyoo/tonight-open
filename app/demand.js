@@ -215,8 +215,9 @@ const demand = (() => {
         rows:[rule,at+' 집계 · '+pair.expected_slots+'칸 중 '+pair.slots+'칸'],
         source:proof
       });
-      const filled = pair.slots/pair.expected_slots*6;
-      for (let i=0;i<6;i++) add(marks,'i',i+1<=filled ? 'full' : i<filled ? 'half' : '');
+      for (const time of pair.block_slots) {
+        add(marks,'i',pair.compared.includes(time) ? 'full' : '').dataset.slot = time;
+      }
     }
     get('scorecard').hidden = false;
   }
@@ -582,7 +583,7 @@ const demand = (() => {
       row('비교',rule);
       row('오차','예보와 실측의 차이 ÷ 실측');
       row('집계','10분 단위 · 6칸 중 3칸 이상 · 15건 이상');
-      row('비교 비율','점 6개 = 전체 구간 · 채운 만큼 비교');
+      row('비교 시각','한 줄은 1시간 · 채운 점은 비교한 10분');
       for (const block of prediction.blocks) {
         const pair = comparison(prediction,block);
         if (!pair) continue;
