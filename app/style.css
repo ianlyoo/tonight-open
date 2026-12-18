@@ -777,3 +777,13 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
   #connections [data-service]{font-size:.8125rem}
   #connections [data-service]>svg:last-child{display:none}
 }
+
+#chime{width:44px;color:var(--copy)}
+#chime[aria-pressed=true] .muted{display:none}
+#chime[aria-pressed=false]{color:var(--quiet)}
+#waitTime{color:var(--brand);font-size:.8125rem;font-weight:670;margin-right:auto}
+[data-order=sent] [data-queue=requested][aria-pressed=false]::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--lamp)}
+@media(max-width:359px){
+  #toolbar{gap:2px}
+  #orderHeading{font-size:.9375rem}
+}

@@ -15,6 +15,56 @@ const invite = byId('invite');
 const source = byId('sourceSheet');
 let state, current, sending, timer, read, viewingResult;
 
+const chime = byId('chime');
+let audio, waitingFor, clockTimer;
+function enableAudio() {
+  if (!window.AudioContext || chime.getAttribute('aria-pressed')==='false') return;
+  audio ??= new AudioContext();
+  if (audio.state==='suspended') audio.resume();
+}
+for (const entry of document.querySelectorAll('[data-role=owner],#pair,#toOwner,#other')) {
+  entry.addEventListener('click',enableAudio);
+}
+function ring() {
+  if (audio?.state!=='running' || chime.getAttribute('aria-pressed')==='false') return;
+  [660,880].forEach((hz,i)=>{
+    const tone=audio.createOscillator(), volume=audio.createGain();
+    const at=audio.currentTime+i*.12;
+    tone.frequency.value=hz;
+    volume.gain.setValueAtTime(0,at);
+    volume.gain.linearRampToValueAtTime(.075,at+.015);
+    volume.gain.exponentialRampToValueAtTime(.0001,at+.4);
+    tone.connect(volume).connect(audio.destination);
+    tone.start(at);
+    tone.stop(at+.41);
+  });
+}
+chime.onclick = () => {
+  const enabled = chime.getAttribute('aria-pressed')==='false';
+  chime.setAttribute('aria-pressed',enabled);
+  chime.title = enabled ? '주문 알림음 끄기' : '주문 알림음 켜기';
+  if (enabled) enableAudio();
+};
+function trackRequest(s) {
+  const order = s.orders[0];
+  const pending = order?.status==='requested';
+  const key = pending ? s.round+'-'+order.id : null;
+  if (key===waitingFor) return;
+  waitingFor=key;
+  clearInterval(clockTimer);
+  const time=byId('waitTime');
+  time.hidden=!pending;
+  if (!pending) return;
+  const start=Date.parse(order.createdAt);
+  const tick=()=>{
+    const seconds=Math.max(0,Math.floor((Date.now()-start)/1000));
+    time.textContent=[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
+  };
+  tick();
+  clockTimer=setInterval(tick,1000);
+  if (!byId('owner').hidden) ring();
+}
+
 // 가입한 유형은 그대로 두고, 한 휴대폰에서만 다른 쪽 화면을 둘러볼 수 있다.
 function workspace() {
   if (!state?.role) return;
@@ -23,7 +73,7 @@ function workspace() {
   byId('owner').hidden = !owner;
   if (owner) demand.load();
   byId('guest').hidden = owner;
-  byId('board').hidden = !owner;
+  byId('chime').hidden = byId('board').hidden = !owner;
   if (owner && !menu.open) showMenu();
   byId('other').hidden = !!guest;
   byId('other').querySelector('span').textContent = owner ? '손님 화면 보기' : '사장님 화면 보기';
@@ -587,6 +637,7 @@ function renderOwner(s) {
   const end = endings[s.phase];
   const regular = s.phase === 'regular', extended = s.phase === 'extended';
   const order = s.order;
+  trackRequest(s);
   choose(s,chosen?.until);
   const pending = order?.status === 'sent';
   byId('storeName').textContent = s.store+' 성수점';

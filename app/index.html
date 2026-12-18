@@ -122,6 +122,9 @@
 <main id="app" hidden>
   <header id="toolbar">
     <h1><svg class="sign" viewBox="0 0 128 128" aria-hidden="true"><use href="#sign"/></svg>오늘밤 열까<span id="brandRole">매장 관리</span></h1>
+    <button type="button" id="chime" aria-label="주문 알림음" aria-pressed="true" title="주문 알림음 끄기" hidden>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 11a7 7 0 1 1 14 0l2 6H3Zm5 9q2 3 4 0M12 2v2"/><path class="muted" d="M3 3l18 18"/></svg>
+    </button>
     <button type="button" id="board" aria-haspopup="dialog" aria-controls="menuSheet" hidden>
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM4 17q0-2 2-2h13M8 8h7m-7 3h4"/></svg>메뉴판
     </button>
@@ -281,6 +284,7 @@
           <div class="incoming" aria-live="polite">
             <div class="entry">
               <h2 id="orderHeading">들어온 연장 주문</h2>
+              <time id="waitTime" aria-label="요청 대기 시간" hidden></time>
               <strong id="amount"></strong>
             </div>
             <div id="orderInfo" hidden>
