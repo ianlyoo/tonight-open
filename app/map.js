@@ -554,7 +554,7 @@ function createGuestMap(send) {
     root.style.setProperty('--covered',h-bottom+'px');
     const short=height<248 && !browsing && !wide;
     const smallMap=height<310 && !wide;
-    const side=!browsing && (height<368 || project(shop())[1]>=project(origin)[1]);
+    const side=!browsing && ((!wide && !top) || height<368 || project(shop())[1]>=project(origin)[1]);
     root.classList.toggle('sidePin',side);
     root.classList.toggle('smallMap',smallMap || side);
     const headspace=pinTime.hidden ? 84 : side ? 32 : 128;
