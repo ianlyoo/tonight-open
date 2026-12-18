@@ -6,7 +6,7 @@
   --blue:#3378db;--head:112px;--side:16px;--panel:440px;
   position:relative;display:block;overflow:hidden;isolation:isolate;background:var(--map)
 }
-#mapPanel{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+#mapPanel{position:absolute;inset:0;display:flex;flex-direction:column;pointer-events:none}
 #mapPanel>*{pointer-events:auto}
 #mapHead{position:relative;z-index:3;pointer-events:none}
 #finder{
@@ -87,7 +87,7 @@
 
 /* 지도와 연결된 시트 */
 #tray{
-  display:flex;flex-direction:column;position:relative;z-index:2;min-height:0;flex:none;overflow:auto;
+  margin-top:auto;display:flex;flex-direction:column;position:relative;z-index:2;min-height:0;flex:none;overflow:auto;
   max-height:calc(100% - var(--head) - 16px);overscroll-behavior:contain;
   background:var(--paper);border-radius:24px 24px 0 0;box-shadow:0 -2px 14px #36250814;
   padding:0 var(--side) 20px;scrollbar-width:thin
@@ -447,12 +447,7 @@ body[data-connection=loading]::before{
 }
 @media(max-width:1023px){
   #guest.hasMenu :is(#filters,#showList,.mapTools){display:none}
-  #guest.hasMenu #tray{max-height:calc(100% - 100px)}
   #guest.hasMenu #finder{margin-bottom:0}
-}
-@media(max-height:650px) and (max-width:1023px){
-  #guest.hasMenu #mapHead{display:none}
-  #guest.hasMenu #mapPanel{justify-content:flex-end}
 }
 
 /* 마지막 주문 시각은 음식 종류와 함께 고른다. */
