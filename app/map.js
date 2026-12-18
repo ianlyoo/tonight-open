@@ -274,7 +274,7 @@ function createGuestMap(send) {
   sort.onchange = () => {
     sort.dataset.size = sort.value === 'late' ? 'long' : 'short';
     applyFilter(true,listSize);
-    shopRows.scrollTop=tray.scrollTop=0;
+    browse.scrollTop=tray.scrollTop=0;
   };
   // 입력 중에는 후보만 바꾼다. 지도를 옮기는 시점은 가게를 선택한 뒤다.
   search.onfocus=()=>{
@@ -1428,7 +1428,6 @@ function createGuestMap(send) {
       if (previous!=='pay' && !buying) {
         card.scrollTop=0;
         browse.scrollTop=0;
-        shopRows.scrollTop=0;
         tray.scrollTop=0;
       }
     }

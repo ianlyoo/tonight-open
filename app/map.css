@@ -491,15 +491,16 @@ body[data-connection=loading]::before{
 @media(max-width:1023px){
   #guest[data-pane=list] #guestHome{bottom:10px}
   #guest[data-pane=list] #tray,#guest.draggingList #tray{
-    position:absolute;inset:auto 0 0;max-height:none;height:48%;overflow:hidden;padding-bottom:64px
+    position:absolute;inset:auto 0 0;max-height:none;height:48%;overflow:visible;padding-bottom:64px
   }
   #guest[data-detent=full] #tray{height:min(86%,calc(100% - 84px))}
   #guest[data-detent=full] #filters{visibility:hidden}
-  #guest[data-pane=list] #browse{display:flex;flex-direction:column;min-height:0;flex:1}
-  #guest[data-pane=list] #shopRows{
-    overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;
-    margin-top:0;scroll-padding-block:8px
+  #guest[data-pane=list] #grip{position:static;width:96px;padding-top:28px;margin:-16px 0 0}
+  #guest[data-pane=list] #browse{
+    flex:1;min-height:0;margin-inline:calc(-1 * var(--side));padding-inline:var(--side);
+    overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scroll-padding-block:8px
   }
+  #guest[data-pane=list] #shopRows{margin-top:8px}
   #guest[data-pane=list] .placeRow>.heart{right:0}
   #guest[data-pane=list] #listFoot{
     position:absolute;inset:auto 0 0;display:grid;place-items:center;height:64px;
@@ -512,7 +513,7 @@ body[data-connection=loading]::before{
   #guest[data-detent=full] #expandList svg{rotate:180deg}
   #guest[data-detent=half] .zoom{display:none}
   #guest[data-detent=half] .mapTools{bottom:calc(16px + var(--covered))}
-  #guest.draggingList #tray{height:var(--drag-height);min-height:0}
+  #guest.draggingList #tray{height:var(--drag-height);min-height:0;overflow:hidden}
   #guest.draggingList #shopRows{display:block}
   #guest.draggingList :is(#listFoot,#showList,#guestHome){visibility:hidden}
   #guest.draggingList :is(.phoneLegend,.example){display:none}
