@@ -38,44 +38,59 @@ button[aria-busy=true]{cursor:progress;opacity:.75}
 
 main{height:calc(100vh - var(--top) - var(--bottom));height:calc(100dvh - var(--top) - var(--bottom));min-height:568px}
 #connection,noscript{display:block;padding:40px var(--inset);font-size:1.125rem}
-#signup{display:grid;grid-template-rows:1fr auto;place-items:center;background:var(--ground)}
-#demoNotice{justify-self:end;text-wrap:balance;text-align:right;margin:0 var(--inset) 12px;color:var(--quiet);font-size:.75rem}
-.welcome{
-  width:min(100%,492px);padding:clamp(24px,7.5dvh,80px) 24px;display:flex;flex-direction:column;
-  justify-content:space-between;max-height:920px;height:100%;gap:36px;
+/* 같은 성수 지도를 배경으로 보여 주고 가입 후에만 조작을 연다. */
+body[data-mode=welcome]{
+  display:grid;grid-template-rows:minmax(0,1fr) auto;height:100dvh;
+  background:#201e28;
 }
-.identity{margin-block:auto}
-.tile{
-  transform:rotate(-8deg);background:var(--paper);width:clamp(96px,17dvh,152px);aspect-ratio:1;
-  padding:clamp(12px,2dvh,18px);border-radius:26%;margin:0 0 clamp(24px,4.5dvh,48px) 4px;
-  box-shadow:0 8px 24px rgb(127 67 0 / .12),0 1px 2px rgb(127 67 0 / .06);
+#signup{
+  grid-row:2;height:auto;min-height:0;z-index:1;background:var(--paper);
+  border-radius:28px 28px 0 0;box-shadow:0 -4px 32px rgb(12 11 13 / .18);
 }
-.tile .sign{width:100%}
-.identity h1{font-size:clamp(44px,14.4vw,68px);line-height:1.12;font-weight:900;letter-spacing:-.01em;margin-left:-.035em}
-.identity p{font-size:clamp(18px,5vw,24px);line-height:1.4;letter-spacing:-.035em;font-weight:650;margin-top:12px}
-.identity strong{position:relative;font-weight:770;isolation:isolate}
-.identity strong::before{content:"";position:absolute;inset:65% 0 3%;background:var(--lamp);z-index:-1}
-.welcome h2{margin-bottom:20px;font-size:1.4375rem;line-height:32px;font-weight:740;letter-spacing:-.04em}
+.welcome{max-width:480px;margin:auto;padding:26px var(--inset) 16px;display:grid;gap:20px}
+.identity{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:14px}
+.tile{grid-row:span 2;width:66px;transform:rotate(-6deg)}
+.identity h1{font-size:2rem;line-height:1.2;font-weight:900;letter-spacing:-.045em}
+.identity p{color:var(--copy);font-size:.9375rem;line-height:22px;letter-spacing:-.035em;font-weight:550}
 .welcome button{
-  width:100%;padding:16px 20px;min-height:68px;justify-content:flex-start;gap:12px;
-  font-weight:700;font-size:1.125rem;border-radius:18px;
+  width:100%;padding:14px 20px;min-height:64px;justify-content:flex-start;gap:12px;
+  font-weight:720;font-size:1.125rem;border-radius:18px;
 }
 .welcome button svg{width:24px;height:24px}
 .welcome button svg:last-child{margin-left:auto;width:20px;height:20px}
-.secondary{background:var(--paper);box-shadow:inset 0 0 0 1px var(--heavy);margin-top:12px}
-@media(min-width:900px){
-  .welcome{flex-direction:row;width:min(100%,1120px);align-items:center;gap:64px;padding:56px}
-  .welcome section{width:min(42%,396px)}
-  .welcome h2{font-size:1.625rem;margin-bottom:24px}
-  .identity h1{font-size:clamp(64px,6.5vw,84px)}
-  .identity p{font-size:1.75rem}
+.secondary{background:var(--paper);box-shadow:inset 0 0 0 1px var(--heavy);margin-top:10px}
+#demoNotice{justify-self:end;text-align:right;color:var(--quiet);font-size:.75rem;line-height:18px}
+[data-mode=welcome] #app{grid-row:1;min-height:0;height:auto;margin-bottom:-28px}
+[data-mode=welcome] :is(#toolbar,#mapPanel,#canvas .mapTools,#canvas .floating,#canvas .wideLegend,#origin){display:none}
+[data-mode=welcome] #canvas{
+  left:0;--map:#242331;--building:#32313e;--building-line:#393842;--road:#494650;
+  --tracks:#655344;--rails:#c18a36;--street:#b3aebe;--station:#ffc964;
 }
-@media(max-height:680px){
-  .welcome{padding-block:24px;gap:24px}
-  .welcome button{min-height:56px;padding-block:12px}
-  .welcome h2{margin-bottom:12px}
-  .tile{width:88px;padding:12px;margin-bottom:20px}
-  .identity h1{font-size:2.875rem}
+[data-mode=welcome] #labels{--paper:#242331}
+[data-mode=welcome] #canvas .attr{bottom:34px;color:#d5d2db;text-shadow:0 1px 3px #191821}
+[data-mode=welcome] #terrain .park{fill:#22353b}
+[data-mode=welcome] #terrain .pond{fill:#253348}
+[data-mode=welcome] #labels .park-name{fill:#89b6a6}
+[data-mode=welcome] #pins .shopPin:not([data-state=extended]){opacity:.6;color:#eeeaf7}
+[data-mode=welcome] #pins .shopPin:not([data-state=extended]) .pinLabel{text-shadow:0 1px 2px #17161c,0 0 6px #17161c}
+[data-mode=welcome] #pins .sign{filter:drop-shadow(0 2px 4px #16141f)}
+[data-mode=welcome] #pins [data-state=extended] .sign{filter:drop-shadow(0 0 15px rgb(255 179 36 / .85))}
+[data-mode=welcome] #pins [data-state=extended] .pinLabel{box-shadow:0 1px 4px #242331,0 0 18px rgb(255 181 42 / .36)}
+@media(min-width:760px){
+  body[data-mode=welcome]{grid-template-rows:1fr}
+  [data-mode=welcome] #app{grid-area:1/1;margin:0}
+  [data-mode=welcome] #canvas .attr{bottom:14px}
+  #signup{grid-area:1/1;align-self:center;justify-self:start;width:min(420px,46vw);margin-left:6vw;border-radius:28px}
+  .welcome{padding:32px 28px 20px;gap:26px}
+  .welcome button{min-height:68px}
+}
+@media(max-width:365px),(max-height:680px){
+  .welcome{padding-block:16px 10px;gap:14px}
+  .tile{width:52px}
+  .identity h1{font-size:1.75rem}
+  .identity p{font-size:.8125rem}
+  .welcome button{min-height:54px;padding-block:10px}
+  #demoNotice{font-size:.6875rem}
 }
 
 #app{display:flex;flex-direction:column;container-type:size}

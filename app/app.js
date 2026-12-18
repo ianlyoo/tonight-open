@@ -460,7 +460,8 @@ function render(s) {
   delete body.dataset.connection;
   byId('connection').hidden = true;
   byId('signup').hidden = !!s.role;
-  byId('app').hidden = !s.role;
+  byId('app').hidden = false;
+  byId('guest').inert = !s.role;
   if (fresh) {
     chosen = null;
     current = s.role;
@@ -474,7 +475,13 @@ function render(s) {
     demand.reset();
     for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   }
-  if (!s.role) return;
+  if (!s.role) {
+    body.dataset.mode = 'welcome';
+    byId('owner').hidden = true;
+    byId('guest').hidden = false;
+    guestMap.render(s,true);
+    return;
+  }
   body.dataset.phase = s.phase;
   body.dataset.order = s.order?.status || 'none';
   workspace();
