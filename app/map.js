@@ -123,21 +123,31 @@ function createGuestMap(send) {
       {transform:'none'}
     ]);
   }
-  let previousTop, lift;
+  let previousTop, lift, wasList, dragSheet, area;
+  let listSize='half';
+  const floating=[byId('guestHome'),canvas.querySelector('.attr')].map(node=>({node}));
   function sizeTray() {
+    if (dragSheet?.active) return;
     placeMap();
+    const duration=wasList || pane==='list' ? 520 : 620;
+    wasList=pane==='list';
     const top=tray.offsetTop;
     const previous=previousTop;
     previousTop=tray.offsetHeight && body.dataset.mode==='guest' ? top : undefined;
+    // 목록을 펼치면 홈은 하단에 남고 출처만 시트와 같이 올라간다.
+    for (const item of floating) {
+      const y=item.node.offsetTop;
+      if (item.y!==undefined && item.y!==y && !canvas.offsetLeft && previous!==undefined && !reduced.matches) {
+        move(item.node,[{transform:'translateY('+(item.y-y)+'px)'},{transform:'none'}],duration);
+      }
+      item.y=y;
+    }
     if (canvas.offsetLeft || previous===undefined || previous===top || !model?.role || !tray.offsetHeight) return;
     const delta=previous-top+(lift?.playState==='running' ? new DOMMatrix(getComputedStyle(tray).transform).m42 : 0);
     lift?.cancel();
     if (reduced.matches) return move(tray);
     const slide=[{transform:'translateY('+delta+'px)'},{transform:'none'}];
-    lift=tray.animate(slide,{duration:620,easing});
-    for (const node of [byId('guestHome'),canvas.querySelector('.attr')]) {
-      if (pane!=='list') move(node,slide,620);
-    }
+    lift=tray.animate(slide,{duration,easing});
   }
   let lastPanel='';
   function enterPane() {
@@ -145,7 +155,7 @@ function createGuestMap(send) {
     if (lastPanel===key) return;
     lastPanel=key;
     const node=byId(showingShop() ? 'shopCard' : 'browse');
-    move(node,[{opacity:0,transform:desktop.matches?'translateX(-10px)':'translateY(8px)'},{opacity:1,transform:'none'}],580);
+    move(node,[{opacity:0,transform:desktop.matches?'translateX(-10px)':'translateY(8px)'},{opacity:1,transform:'none'}],pane==='list'?520:580);
   }
   const filters=byId('filters'), timeFilter=byId('timeFilter');
   const pinTime=element('span','pinTime');
@@ -227,8 +237,18 @@ function createGuestMap(send) {
     timeFilter.value='';
     filters.scrollTo({left:0,behavior:reduced.matches?'instant':'smooth'});
   }
-  function applyFilter(list=false) {
+  function applyFilter(list=false,level='half') {
     if (showingShop()) camera=browseCamera;
+    if (list && !desktop.matches && pane==='map') {
+      // 목록을 열 때 본 가게들을 작은 지도에 맞추되, 닫으면 원래 배율로 돌아간다.
+      const ids=new Set([...shopRows.querySelectorAll('[data-place]')].map(row=>row.dataset.place));
+      area={ids,camera};
+      camera=null;
+    } else if (!list && area) {
+      camera=area.camera;
+      area=null;
+    }
+    listSize=level;
     step = -1;
     pane = list ? 'list' : 'map';
     redraw();
@@ -253,8 +273,8 @@ function createGuestMap(send) {
   };
   sort.onchange = () => {
     sort.dataset.size = sort.value === 'late' ? 'long' : 'short';
-    applyFilter(true);
-    tray.scrollTop=0;
+    applyFilter(true,listSize);
+    shopRows.scrollTop=tray.scrollTop=0;
   };
   // 입력 중에는 후보만 바꾼다. 지도를 옮기는 시점은 가게를 선택한 뒤다.
   search.onfocus=()=>{
@@ -305,7 +325,8 @@ function createGuestMap(send) {
     dismissSearch();
     search.blur();
     if (chosen!==id) chosen=null;
-    if (!showingShop()) browseCamera=camera;
+    if (!showingShop()) browseCamera=area ? area.camera : camera;
+    area=null;
     camera=liveCamera();
     byId('inArea').hidden=true;
     if (selected!==id || order) {resetCart();byId('shopCard').scrollTop=0;}
@@ -391,7 +412,7 @@ function createGuestMap(send) {
     return list;
   }
   function drawResults() {
-    matches = results();
+    matches = results().filter(s=>!area || area.ids.has(s.id));
     searchButtons();
     slideChoice(filters,filters.querySelector('[data-category="'+filter+'"]'));
     byId('timeLabel').textContent=timeFilter.value ? timeFilter.value+' 이후' : '몇 시까지';
@@ -549,7 +570,8 @@ function createGuestMap(send) {
     const preview=!model.role;
     const top=wide || preview ? 0 : byId('mapHead').offsetHeight;
     if (pane==='map' && !wide && tray.offsetHeight && byId('noMatches').hidden) openHeight=tray.offsetHeight;
-    const bottom=canvas.offsetLeft || preview || !tray.offsetHeight ? h : pane==='list' ? h-openHeight : tray.offsetTop;
+    const bottom=canvas.offsetLeft || preview || !tray.offsetHeight ? h :
+      root.dataset.detent==='full' ? Math.round(h*.52) : tray.offsetTop;
     const height=bottom-top;
     root.style.setProperty('--covered',h-bottom+'px');
     const short=height<248 && !browsing && !wide;
@@ -560,13 +582,13 @@ function createGuestMap(send) {
     const headspace=pinTime.hidden ? 84 : side ? 32 : 128;
     const start=project(origin);
     const target=project(browsing ? hero : shop());
-    const filtered=browsing && (filter!=='전체' || timeFilter.value) && matches.length;
+    const filtered=browsing && (area || filter!=='전체' || timeFilter.value) && matches.length;
     const points=filtered ? matches.map(project) : [start,target];
     const xs=points.map(p=>p[0]), ys=points.map(p=>p[1]);
     const left=Math.min(...xs), right=Math.max(...xs), high=Math.min(...ys), low=Math.max(...ys);
     const midX=w/2, midY=(top+bottom)/2-(browsing ? 6 : 0);
-    const inset=wide ? 170 : 104;
-    const fit=Math.min((w-inset)/(right-left || 1),(height-132)/(low-high || 1));
+    const inset=wide ? 170 : area ? 76 : 104;
+    const fit=Math.min((w-inset)/(right-left || 1),(height-(area?76:132))/(low-high || 1));
     const home=wide || preview ? Math.min(w/865,height/705) : Math.min(w/480,height/625);
     const initialScale=filtered ? Math.min(fit,Math.max(home,1.08)) : home;
     // 확대해도 외곽의 빈 여백만 화면에 남지 않도록 도로가 있는 구간 안에서 움직인다.
@@ -758,11 +780,13 @@ function createGuestMap(send) {
     updateList(visible);
   }
   function center() {
+    area=null;
     camera=browseCamera=null;
     byId('inArea').hidden=true;
   }
   let frame;
   function panTo(anchor,x,y,scale,direct=false) {
+    if (area) {area=null;drawResults();}
     browseCamera=null;
     const k=clamp(scale,anchor.minScale,maxScale);
     const {midX,midY}=anchor;
@@ -822,22 +846,71 @@ function createGuestMap(send) {
     anchor();
   };
   canvas.onclick = e => {if (!closingSearch && !moved && !e.target.closest('button') && !paying) pane==='pay' ? back() : applyFilter();};
-  const grip = byId('grip');
-  let gripStart;
-  grip.onpointerdown = e => {gripStart=e.clientY; grip.setPointerCapture(e.pointerId);};
-  grip.onpointermove = e => {
-    if (!grip.hasPointerCapture(e.pointerId)) return;
-    const offset=e.clientY-gripStart;
-    tray.style.transform='translateY('+clamp(offset,-32,96)+'px)';
-  };
-  grip.onlostpointercapture = () => {tray.style.transform='';};
-  function slide(offset) {
+  const grip=byId('grip'), expand=byId('expandList');
+  function layoutList() {
+    const listing=!desktop.matches && pane==='list';
+    root.dataset.detent=listing ? listSize : 'peek';
+    const full=root.dataset.detent==='full';
+    canvas.inert=full;
+    for (const button of [expand,grip]) {
+      button.setAttribute('aria-label',pane==='pay' ? '뒤로' : full ? '목록 접기' : '목록 펼치기');
+      button.setAttribute('aria-expanded',full);
+    }
+  }
+  function slide(offset=0) {
     if (paying) return;
     if (pane==='pay') return back();
-    applyFilter(Math.abs(offset)>15 ? offset<0 : pane!=='list');
+    if (showingShop()) return applyFilter(offset<=0);
+    const index=pane==='map' ? 0 : listSize==='half' ? 1 : 2;
+    const next=Math.abs(offset)<16 ? (index===2 ? 1 : index+1) :
+      clamp(index-Math.sign(offset)*(Math.abs(offset)>root.clientHeight*.58 ? 2 : 1),0,2);
+    if (!next) applyFilter();
+    else if (!index) applyFilter(true,next===1 ? 'half' : 'full');
+    else {
+      listSize=next===1 ? 'half' : 'full';
+      layoutList();
+      sizeTray();
+    }
   }
-  grip.onpointerup = e => slide(e.clientY-gripStart);
-  grip.onclick = e => { if (!e.detail) slide(0); };
+  let dragged=false;
+  expand.onclick=()=>slide();
+  grip.onpointerdown=e=>{
+    if (!e.isPrimary || e.button!==0) return;
+    const start=tray.getBoundingClientRect().top-root.getBoundingClientRect().top;
+    dragged=false;
+    dragSheet={start,y:e.clientY};
+    grip.setPointerCapture(e.pointerId);
+  };
+  grip.onpointermove=e=>{
+    if (!dragSheet || !grip.hasPointerCapture(e.pointerId)) return;
+    const offset=e.clientY-dragSheet.y;
+    if (!dragSheet.active && Math.abs(offset)<5) return;
+    dragged=dragSheet.active=true;
+    lift?.cancel();
+    if (showingShop()) {
+      tray.style.transform='translateY('+clamp(offset,-32,96)+'px)';
+      return;
+    }
+    const h=root.clientHeight;
+    const pixels=clamp(h-dragSheet.start-offset,openHeight,Math.min(h*.86,h-84));
+    root.style.setProperty('--drag-height',pixels+'px');
+    root.classList.add('draggingList');
+  };
+  function releaseSheet(e) {
+    if (!dragSheet || !e.isPrimary) return;
+    const {active,y}=dragSheet;
+    dragSheet=null;
+    if (active) {
+      previousTop=tray.getBoundingClientRect().top-root.getBoundingClientRect().top;
+      tray.style.transform='';
+      root.classList.remove('draggingList');
+      root.style.removeProperty('--drag-height');
+    }
+    if (active && e.type==='pointerup') slide(e.clientY-y);
+    else if (active) sizeTray();
+  }
+  grip.onpointerup=grip.onlostpointercapture=grip.onpointercancel=releaseSheet;
+  grip.onclick=e=>{if (!dragged || !e.detail) slide();};
 
   // 손님이 확인한 가격으로만 접수한다. 품절이나 할인 변경은 결제 수단을 누르기 전에 다시 보여 준다.
   function basket(only) {
@@ -1346,16 +1419,16 @@ function createGuestMap(send) {
     root.dataset.pane = pane;
     root.classList.toggle('hasReceipt',pane==='card' && !!receipt());
     const buying = pane === 'pay';
-    canvas.inert = !desktop.matches && pane==='list';
+    layoutList();
     if (!buying && buy.open) buy.close();
     if (!buying && !receipt() && cancelSheet.open) cancelSheet.close();
 
-    grip.setAttribute('aria-label',buying ? '뒤로' : pane === 'list' ? '지도 보기' : '목록 펼치기');
     if (previous!==pane) {
       byId('mapToast').hidden=true;
       if (previous!=='pay' && !buying) {
         card.scrollTop=0;
         browse.scrollTop=0;
+        shopRows.scrollTop=0;
         tray.scrollTop=0;
       }
     }
