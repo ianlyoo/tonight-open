@@ -9,7 +9,7 @@ if (guest) document.body.classList.add('guest-only');
 else history.replaceState({shop:id},'');
 let expired = false, state, sending = false, failed = false, timer, read;
 const endText = {
-  declined:'점주가 오늘은 연장하지 않기로 했어요.',
+  declined:'오늘은 23시에 마감해요.',
   withdrawn:'점주가 연장을 취소했어요.',
   soldout:'재료가 다 떨어졌어요.'
 };
@@ -46,7 +46,7 @@ function calculate() {
   byId('sales').textContent = valid ? sales.toLocaleString('ko-KR')+'원' : '입력 확인';
   byId('explain').classList.toggle('invalid',!valid);
   byId('explain').textContent = valid
-    ? '매출의 25%가 남고 한 건에 1만 원이면 '+ Math.ceil(sales/10000)+'건을 팔아야 해요.'
+    ? '매출의 25%가 남을 때 1만 원짜리 '+Math.ceil(sales/10000)+'그릇이면 돼요.'
     : '비용은 0원부터 999,999원까지 숫자로 입력해 주세요.';
   return valid;
 }
@@ -58,52 +58,40 @@ byId('cost').oninput = calculate;
 byId('cost').onblur = e => {
   if (calculate()) e.target.value = Number(e.target.value.replace(',','')).toLocaleString('ko-KR');
 };
-function guide(show) {
-  byId('route').hidden = !show;
-  byId('guide').setAttribute('aria-expanded',show);
-  byId('guide').querySelector('span').textContent = show ? '길 안내 닫기' : '길 안내';
-  document.body.classList.toggle('show-route',show);
-}
-byId('guide').onclick = () => guide(byId('route').hidden);
-
 function render(s) {
-  const open = s.listed, end = endText[s.phase], regular = s.phase === 'regular';
-  if (state && state.round !== s.round) {
+  const end = endText[s.phase], regular = s.phase === 'regular';
+  const active = s.phase === 'extended';
+  if (!state || state.round !== s.round || state.invite !== s.invite) {
     byId('cost').value = '20,000';
     calculate();
-    guide(false);
   }
   if (byId('invite').open && state?.invite !== s.invite) drawQR(s.invite);
   state = s;
-  document.body.classList.toggle('open',open);
-  document.body.classList.toggle('requested',s.count>0);
+  document.body.classList.toggle('open',s.listed);
+  document.body.classList.toggle('extended',s.extended);
   document.body.classList.toggle('end',!!end);
-  if (!open) guide(false);
-  byId('start').textContent = s.start;
+  for (const name of ['start','arrival','cutoff','closing']) byId(name).textContent = s[name];
   byId('walk').textContent = s.walk+'분';
-  byId('arrival').textContent = s.arrival;
-  byId('cutoff').textContent = s.cutoff;
-  byId('count').textContent = s.count+'건';
-  byId('guestTitle').innerHTML = open ? '지금 출발하면 <em>갈 수 있어요</em>'
-    : end ? '지금은 갈 수 있는 식당이 없어요'
-    : '지금 출발하면 <em>'+s.late+'분 늦어요</em>';
-  byId('description').textContent = open ? '가상 식당 달틈면옥에서 오늘은 자정까지 주문을 받아요.'
-    : end || (s.mine ? '점주에게 요청을 보냈어요. 연장하면 여기에 식당이 떠요.'
-    : '공연이 끝났어요. 불은 켜져 있는데 주문은 곧 마감해요.');
-  document.querySelector('.times').hidden = !!end;
-  byId('guestNote').textContent = open ? '도보 8분은 시연을 위해 정한 시간이에요.'
-    : end ? ''
-    : s.mine ? '요청은 '+s.minutes+'분 뒤 사라져요. 주문은 들어가지 않아요.'
-    : '식당을 찾는다는 요청만 보내요. 주문은 들어가지 않아요.';
-  byId('ownerStatus').textContent = end || (open ? '오늘은 자정까지 주문을 받아요. 손님 화면에 식당이 떠요.'
-    : s.count ? '걸어서 10분 안에 갈 식당을 찾는 요청이에요. 주문은 들어오지 않았어요.' : '23:00에 주문을 마감해요. 한 시간 더 열면 얼마를 팔아야 할까요?');
-  byId('request').hidden = !regular;
-  if (s.mine) byId('request').innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-ok"/></svg>요청을 보냈어요';
-  else byId('request').innerHTML = requestLabel;
-  byId('guide').hidden = !open;
+  byId('count').textContent = regular && s.count ? '요청 '+s.count+'건' : '';
+  byId('guestTitle').innerHTML = end ? '<em>'+end+'</em>'
+    : !s.listed ? '주문하기엔 <em>'+s.late+'분 늦어요</em>'
+    : s.late === 0 ? '주문 마감에 <em>딱 맞아요</em>'
+    : '주문 마감까지 <em>'+(-s.late)+'분 여유</em>가 있어요';
+  byId('route').hidden = !s.listed;
+  byId('description').hidden = s.listed;
+  byId('description').textContent = s.phase === 'soldout' ? '자정까지 받기로 한 주문을 일찍 마감했어요.'
+    : (active || end) ? '도착할 땐 문은 열려 있어도 주문은 끝나 있어요.'
+    : s.mine ? '연장을 요청했어요. 요청은 3분 뒤 사라져요.'
+    : guest ? '점주가 주문 마감을 늦추면 길이 보여요.'
+    : '점주 화면에서 ‘한 시간 연장’을 눌러 보세요.';
+  byId('ownerStatus').textContent = s.phase === 'soldout' ? '한 시간 연장 · 재료 소진'
+    : end || (active ? '자정까지 주문을 받아요' : '한 시간 더 열면 얼마를 팔아야 할까요?');
+  byId('request').innerHTML = s.mine ? '요청 보냄' : requestLabel;
+  byId('departures').hidden = !active;
   for (const button of buttons) {
     const a = button.dataset.action;
-    button.hidden = a === 'reset' ? !end : ['withdraw','soldout'].includes(a) ? !open : !regular;
+    if (a === 'depart') button.setAttribute('aria-pressed',button.dataset.at === s.start);
+    button.hidden = a === 'reset' ? !end : ['withdraw','soldout','depart'].includes(a) ? !active : !regular;
   }
   updateButtons();
 }
@@ -112,7 +100,7 @@ function updateButtons() {
   for (const button of buttons) button.disabled = sending || failed || (button.id==='request' && state?.mine);
   byId('restart').disabled = sending || failed;
 }
-async function sync(action) {
+async function sync(action,at) {
   if (expired || sending || (action && (!state || failed))) return;
   clearTimeout(timer);
   if (read) read.abort();
@@ -126,7 +114,7 @@ async function sync(action) {
     if (action) {
       options.headers['Content-Type'] = 'application/json';
       options.method = 'POST';
-      options.body = JSON.stringify({action,phase:state.phase,round:state.round});
+      options.body = JSON.stringify({action,at,phase:state.phase,round:state.round});
     }
     const res = await fetch('state',options);
     if (guest && res.status === 410) {
@@ -146,7 +134,8 @@ async function sync(action) {
   } catch (error) {
     if (ctrl.signal.aborted && ctrl.signal.reason !== 'timeout') return;
     failed = true;
-    guide(false);
+    byId('invite').close();
+    byId('route').hidden = true;
     document.body.classList.remove('open');
     byId('roles').hidden = true;
     byId('notice').textContent = '연결이 끊겼어요. 다시 연결되면 요청과 마감 시각을 확인해 주세요.';
@@ -161,7 +150,7 @@ async function sync(action) {
     }
   }
 }
-buttons.forEach(b => b.onclick = ()=>sync(b.dataset.action));
+buttons.forEach(b => b.onclick = ()=>sync(b.dataset.action,b.dataset.at));
 byId('restart').onclick = ()=>sync('reset');
 document.addEventListener('visibilitychange',()=>{if (!document.hidden) sync();});
 sync();

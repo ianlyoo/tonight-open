@@ -49,7 +49,7 @@ for (const action of ['withdraw','soldout']) test(action+' removes listing for e
   act(night,action,'owner');
   for (const id of ['guest','observer']) {
     assert.equal(night(id).listed,false);
-    assert.equal(night(id).cutoff,'23:00');
+    assert.equal(night(id).cutoff,action==='soldout'?'00:00':'23:00');
   }
   assert.equal(act(night,'reset').phase,'regular');
 });
@@ -82,4 +82,24 @@ test('idle expiry and capacity both invalidate old invites, active pairs survive
   assert.equal(visit(a.invite,true),null);
   assert.equal(visit('a',false,{...a,action:'extend'}),null);
   assert.notEqual(visit('a',false).invite,a.invite);
+});
+
+test('walking across midnight changes eligibility without cancelling the extension',()=>{
+  const night = createNight();
+  assert.equal(night('guest').closing,'23:30');
+  act(night,'extend','shop');
+  for (const [at,arrival,late,listed] of [
+    ['23:52','00:00',0,true],['23:53','00:01',1,false],['23:52','00:00',0,true]
+  ]) {
+    const s = night('guest',{...night('guest'),action:'depart',at});
+    assert.deepEqual([s.arrival,s.late,s.listed],[arrival,late,listed]);
+    assert.equal(s.phase,'extended');
+    assert.equal(s.closing,'00:30');
+  }
+  const stale = night('guest');
+  const sold = act(night,'soldout','shop');
+  assert.equal(sold.extended,true);
+  assert.equal(sold.listed,false);
+  assert.equal(night('guest',{...stale,action:'depart',at:'22:55'}).listed,false);
+  assert.equal(act(night,'reset','shop').start,'22:55');
 });

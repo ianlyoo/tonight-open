@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="공연장 출구에서 식당을 찾는 손님과 주문 마감을 정하는 점주를 번갈아 체험해요.">
+<meta name="description" content="성수에서 공연이 끝난 밤, 손님이 도착하기 전에 주문이 마감될까요? 점주가 한 시간 더 열면 어떻게 달라지는지 확인해 보세요.">
 <link rel="icon" href="data:,">
 <title>오늘밤 열까 | 성수 공연장 출구</title>
 <link rel="stylesheet" href="tokens.css">
@@ -68,31 +68,37 @@
 <path d="M18 254l5-10" stroke="#9ad9d9" stroke-width="4" stroke-linecap="round"/>
 </g></g></svg>
 
-<div class="when"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg> 성수 공연장 출구 <b>금요일 <span id="start">22:55</span></b></div>
-<div class="walk"><svg class="icon" aria-hidden="true"><use href="#i-walk"/></svg> 도보 <span id="walk">8분</span></div>
+<div class="when"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg> 성수 공연장 출구 <b><span id="start">22:55</span> 출발</b></div>
+<div class="walk"><svg class="icon" aria-hidden="true"><use href="#i-walk"/></svg> 걸어서 <span id="walk">8분</span> (예시)</div>
 </div>
 <noscript>시연하려면 자바스크립트를 켜 주세요.</noscript>
 <div id="notice" role="status">장면을 불러오고 있어요.</div>
 <div id="roles" hidden>
 <section id="guest" aria-label="손님">
-<div class="side"><svg class="icon" aria-hidden="true"><use href="#i-guest"/></svg> 손님</div>
-<div aria-live="polite" aria-atomic="true">
-<h2 id="guestTitle">지금 출발하면 <em>3분 늦어요</em></h2>
-<p id="description">공연이 끝났어요. 불은 켜져 있는데 주문은 곧 마감해요.</p>
-<div class="times"><span><b id="arrival">23:03</b> 도착 예상</span> · <span>주문 마감 <b id="cutoff">23:00</b></span></div>
+<div class="side"><svg class="icon" aria-hidden="true"><use href="#i-guest"/></svg> 손님
+<button id="request" data-action="request" disabled><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg> 연장 요청</button>
 </div>
-<div class="actions">
-<button type="button" id="request" class="primary" data-action="request" disabled><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg> 걸어서 10분 안에 갈 식당을 찾아요</button>
-<button type="button" id="guide" class="primary" aria-expanded="false" aria-controls="route" hidden><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg> <span>길 안내</span></button>
+<div aria-live="polite" aria-atomic="true">
+<h2 id="guestTitle">주문하기엔 <em>3분 늦어요</em></h2>
+<div class="times">
+<span>도착 예정<b id="arrival">23:03</b></span>
+<span>주문 마감<b id="cutoff">23:00</b></span>
+<span>문 닫는 시각<b id="closing">23:30</b></span>
 </div>
 <div id="route" hidden>
 <div class="diagram"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg> 공연장 출구 <i></i> 도보 8분 <i></i> <svg class="icon" aria-hidden="true"><use href="#i-shop"/></svg> 달틈면옥</div>
-<p>길 안내 예시예요. 실제 길은 안내하지 않아요.</p>
 </div>
-<p class="note" id="guestNote" role="status">식당을 찾는다는 요청만 보내요. 주문은 들어가지 않아요.</p>
+<p id="description"></p>
+</div>
+<div id="departures" role="group" aria-label="출발 시각 바꾸기" hidden>
+<span>출발 시각</span>
+<button data-action="depart" data-at="22:55">22:55</button>
+<button data-action="depart" data-at="23:52">23:52</button>
+<button data-action="depart" data-at="23:53">23:53</button>
+</div>
 </section>
 <section id="owner" aria-label="점주">
-<div class="side"><svg class="icon" aria-hidden="true"><use href="#i-shop"/></svg> 점주
+<div class="side"><svg class="icon" aria-hidden="true"><use href="#i-shop"/></svg> 점주 <span id="count"></span>
 <button type="button" id="pair"><svg class="icon" aria-hidden="true"><use href="#i-screen"/></svg>손님 연결 QR</button></div>
 <dialog id="invite" aria-labelledby="qrTitle">
 <h2 id="qrTitle">손님 폰으로 찍어 보세요</h2>
@@ -101,32 +107,35 @@
 <button id="close">닫기</button>
 </dialog>
 <div aria-live="polite">
-<h2>공연장 출구에서 온 요청 <strong id="count">0건</strong></h2>
-<p id="ownerStatus">23:00에 주문을 마감해요. 한 시간 더 열면 얼마를 팔아야 할까요?</p>
+<h2 id="ownerStatus">한 시간 더 열면 얼마를 팔아야 할까요?</h2>
 </div>
 <div class="estimate">
 <div class="cost">
-<label for="cost">한 시간 추가 비용 <small>예시</small></label>
+<label for="cost">추가 비용 <small>(예시)</small></label>
 <div><input type="text" name="cost" id="cost" inputmode="numeric" autocomplete="off" maxlength="9" value="20,000" aria-describedby="explain">원</div>
 </div>
 <div class="sales">
-<span>필요한 추가 매출</span>
+<span>본전에 필요한 매출</span>
 <output for="cost" id="sales">80,000원</output>
 </div>
 </div>
-<p class="note" id="explain">매출의 25%가 남고 한 건에 1만 원이면 8건을 팔아야 해요.</p>
+<p class="note" id="explain"></p>
 <div class="actions">
-<button type="button" data-action="decline" disabled>연장 거절</button>
-<button type="button" data-action="extend" class="primary" disabled><svg class="icon" aria-hidden="true"><use href="#i-ok"/></svg> 자정까지 주문 받기</button>
-<button type="button" data-action="withdraw" hidden><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg> 연장 취소</button>
-<button type="button" data-action="soldout" hidden>재료 소진</button>
-<button type="button" id="retry" data-action="reset" hidden><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg> 처음부터 다시 해 보기</button>
+<button data-action="decline" disabled>그대로 마감</button>
+<button data-action="extend" class="primary" disabled><svg class="icon" aria-hidden="true"><use href="#i-open"/></svg> 한 시간 연장</button>
+<button data-action="withdraw" hidden><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg> 연장 취소</button>
+<button data-action="soldout" hidden>재료 소진</button>
+<button data-action="reset" hidden><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg> 처음부터 다시 해 보기</button>
 </div>
-<p class="note">요청은 3분 뒤 사라져요. 연장은 점주가 직접 정해요.</p>
+<details>
+<summary>12월 4일 금요일, 성수의 23시대 결제 건수는 22시대의 <strong>43%</strong>였어요.</summary>
+<p>성수카페거리 상권 전체에서 22시대엔 204건, 23시대엔 87건이었어요. 10분마다 집계한 결제 건수를 한 시간씩 더했어요.</p>
+<p>서울시 실시간 상권현황 · 2026년 12월 4일<br>신한카드 내국인 결제 표본</p>
+</details>
 </section>
 </div>
 </main>
-<footer>가상 식당과 예시 숫자로 시연해요. 실제 주문이나 방문은 없어요.</footer>
+<footer>달틈면옥은 가상의 식당이에요. 시각과 길, 비용은 예시예요.</footer>
 </div>
 </body>
 </html>

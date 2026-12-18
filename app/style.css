@@ -12,8 +12,8 @@ h1 .icon{width:30px;height:30px;color:var(--lime)}
 button,input{color:inherit;font:inherit;border:1px solid var(--edge);border-radius:10px;min-height:44px;background:transparent}
 button{font-weight:700;display:inline-flex;justify-content:center;align-items:center;gap:8px;padding:8px 16px;cursor:pointer;letter-spacing:-.02em}
 button:disabled{opacity:.55;cursor:not-allowed}
-.requested #request:disabled{opacity:1;cursor:not-allowed;background:var(--panel);color:var(--lime);border-color:var(--line)}
-button:focus-visible,input:focus-visible{outline:3px solid var(--bright);outline-offset:3px}
+#request:disabled{opacity:1;color:var(--lime)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--bright);outline-offset:3px}
 button:enabled:active{transform:scale(.985)}
 header,.when,.walk,.side,.actions,.diagram{display:flex;align-items:center}
 header{min-height:78px;gap:18px}
@@ -30,27 +30,35 @@ header button .icon{width:17px}
 .lit{opacity:.3;transition:opacity var(--speed)}
 .name,.open .sign{display:none}
 .open .name{display:inline}
-.open #blind{transform:translateY(-82px)}
-.open .lit{opacity:1}
+.extended #blind{transform:translateY(-82px)}
+.extended .lit{opacity:1}
 .open .street,.open .walk,strong,.open em{color:var(--lime)}
-.end .cafe,.end #walkRoute,.end .walk,.end .estimate,.end #explain,.end #owner .note,.end #guestNote{display:none}
-.show-route #track{stroke-dasharray:none;stroke-width:7px}
+body:not(.open) #walkRoute,.extended .estimate,.extended #explain,.end .estimate,.end #explain{display:none}
+.end #blind{transform:translateY(0)}
+.end .lit{opacity:.3}
+#track{stroke-width:6px;stroke-dasharray:6 14}
 #notice{color:var(--coral);padding-top:14px}
-.end .actions{margin-top:24px}
-#roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:30px 0 20px}
-section{display:flex;flex-direction:column;min-width:0;padding:0 7% 0 2%}
+#roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:18px 0 26px}
+section{min-width:0;padding:0 7% 0 2%}
 #owner{border-left:1px solid var(--line);padding:0 2% 0 7%}
-.side{gap:7px;font-weight:700;color:var(--secondary);margin-bottom:10px}
-h2{font-size:30px}
+.side{gap:7px;font-weight:700;color:var(--secondary);margin-bottom:4px;min-height:44px}
+.side button{margin-left:auto;padding:4px 0 4px 8px;border:0;color:var(--lime);font-size:15px}
+#count{font-weight:500;color:var(--lime);font-size:14px}
+h2{font-size:26px;line-height:1.3}
+#guestTitle{font-size:32px}
 em{color:var(--coral);font-style:normal}
-p{color:var(--secondary);margin-top:8px}
-.times,.estimate{margin-top:22px;border-block:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:6px;color:var(--secondary)}
-.times{padding:21px 0;margin-bottom:22px;font-size:17px}
-.times b{font-size:29px;vertical-align:middle;color:var(--ink)}
-#arrival{margin-right:4px}
-.times span{white-space:nowrap}
-#cutoff{margin-left:4px}
+p{color:var(--secondary);margin-top:10px}
+.times,.estimate{margin-top:16px;border-block:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:6px;color:var(--secondary)}
+.times{padding:14px 0;font-size:16px}
+.times b{display:block;font-size:30px;color:var(--ink);line-height:1.25;margin-top:4px;letter-spacing:-.02em}
+.times span{flex:1;text-align:center}
+.times span+span{border-left:1px solid var(--line)}
+#cutoff{color:var(--coral)}
 .open #cutoff{color:var(--lime)}
+#departures{display:flex;align-items:center;gap:6px;margin-top:14px}
+#departures span{font-size:14px;margin-right:4px;color:var(--secondary)}
+#departures button{flex:1;padding:6px}
+#departures button[aria-pressed=true]{background:var(--panel);border-color:var(--lime);color:var(--lime)}
 .estimate{padding:12px 0;font-size:15px}
 .cost div{display:flex;align-items:center;gap:6px;margin-top:4px}
 small{font-size:14px;color:var(--muted)}
@@ -60,15 +68,17 @@ output{display:block;font-size:25px;line-height:44px;margin-top:4px;font-weight:
 .note{font-size:14px;color:var(--muted);margin-top:12px}
 #explain{margin:8px 0 20px}
 [aria-invalid=true],.invalid{color:var(--coral)}
-.actions{gap:10px;margin-top:auto}
-.actions button{min-height:52px;flex:1}
+.actions{gap:10px;margin-top:16px}
+.actions button{min-height:50px;flex:1}
 .actions [data-action=decline]{flex:0 0 auto}
 .primary{background:var(--lime);color:var(--deep);border-color:var(--lime);font-size:17px}
-body:not(.requested) [data-action=extend]{background:transparent;color:var(--lime)}
-#route{margin-top:16px}
+#route{margin-top:14px}
 .diagram{gap:6px;color:var(--lime);font-weight:600}
 .diagram i{flex:1;border-top:2px dotted}
-#route p{font-size:14px}
+details{font-size:15px;color:var(--secondary);margin-top:10px}
+summary{text-wrap:balance;padding-block:8px;min-height:44px;cursor:pointer}
+summary::marker{color:var(--lime)}
+details p{font-size:14px;color:var(--muted);margin:6px 0}
 footer{padding:16px 0 24px;border-top:1px solid var(--line);text-align:center}
 @media(hover:hover){
  button:enabled:hover{color:var(--ink);background:var(--panel)}
@@ -78,12 +88,12 @@ footer{padding:16px 0 24px;border-top:1px solid var(--line);text-align:center}
 @media(min-width:901px) and (max-height:870px){
  header{min-height:62px}
  .shell{max-width:1020px}
- #roles{margin:21px 0 16px}
+ #roles{margin:10px 0 16px}
  .estimate,.times{margin-top:15px}
  #explain{margin-bottom:15px}
 }
 @media(max-width:1080px){
- h2{font-size:25px}.times b{font-size:24px}.times{font-size:16px}
+ h2{font-size:22px}#guestTitle{font-size:26px}.times b{font-size:26px}
  .when{font-size:16px}
  section{padding-right:5%}#owner{padding-left:5%}
 }
@@ -98,31 +108,40 @@ footer{padding:16px 0 24px;border-top:1px solid var(--line);text-align:center}
  .when b{margin-left:auto;border:0;padding:0}
  .walk{bottom:7%;font-size:14px;gap:4px;padding:3px 9px}
  .walk .icon{width:16px}
- #roles{display:block;margin:20px 0 22px}
+ #roles{display:block;margin:8px 0 18px}
  section,#owner{padding:0;border:0}
- #owner{margin-top:22px;border-top:1px solid var(--line);padding-top:10px}
- h2{font-size:26px}
- .times{padding:18px 0;margin:21px 0}
- .estimate{margin-top:18px}
- .primary{font-size:16px}
- footer{text-align:left}
+ #owner{margin-top:16px;border-top:1px solid var(--line);padding-top:6px}
+ .side{margin-bottom:2px}
+ #guestTitle{font-size:26px}
+ #ownerStatus{font-size:20px}
+ .times{padding:10px 0;font-size:14px}
+ .times,.estimate{margin-top:12px}
+ .estimate{padding:8px 0}
+ .primary{font-size:17px}
  .diagram{font-size:14px}
+ .actions{margin-top:12px}
+ #explain{margin:8px 0}
+ #description{font-size:15px}
+ footer{text-align:left}
 }
 @media(max-width:380px){
  .shell{padding:0 14px}
- header{gap:8px}
+ header{gap:8px;min-height:56px}
  header span,header button{font-size:13px}
  header button{gap:4px;padding-left:0}
  h1{font-size:18px}
- h2{font-size:23px}
+ #guestTitle{font-size:23px}
+ #ownerStatus{font-size:18px}
  .times,.estimate{font-size:14px}.times b,output{font-size:21px}
- .primary{padding-inline:6px;font-size:15px}
+ .primary{font-size:16px}
  input{max-width:105px}
  .actions{gap:6px}.actions button{padding-inline:9px}
+ .side button{font-size:14px}
+ #departures button{font-size:15px}
+ .when{font-size:14px}
+ .walk{font-size:13px;bottom:4%}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}button:enabled:active{transform:none}}
-
-#pair{margin-left:auto;padding:4px 0 4px 10px;border:0;color:var(--lime);font-size:15px}
 dialog{background:var(--panel);border:1px solid var(--line);border-radius:16px;color:var(--ink);text-align:center;margin:auto;padding:24px}
 dialog::backdrop{background:#04130fde}
 dialog h2{font-size:21px}
@@ -131,3 +150,15 @@ dialog button{margin-top:16px;width:100%}
 .guest-only #roles{display:block;max-width:540px;margin-inline:auto}
 .guest-only #guest{padding:0}
 .guest-only #owner,.guest-only #restart{display:none}
+
+@media(max-width:900px) and (max-height:760px){
+ header{min-height:48px}
+ .street{margin-top:-8px}
+ .when{padding-top:8px;z-index:1}
+ #roles{margin-top:2px}
+ .side{margin-bottom:0}
+ #owner{margin-top:8px;padding-top:2px}
+ .estimate,.times,.actions{margin-top:6px}
+ .estimate,.times{padding:6px 0}
+ #explain,#description{margin:6px 0}
+}

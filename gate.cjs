@@ -9,13 +9,13 @@ const concurrent = (n,fn) => Promise.all(Array.from({length:n},(_,i)=>fn(i)));
 function client(invite) {
   const key = invite || randomBytes(16).toString('hex');
   let state;
-  return async action => {
+  return async (action,at) => {
     const headers = {[invite ? 'X-Scene-Guest' : 'X-Scene-View']:key};
     const options = {headers, signal:AbortSignal.timeout(8000)};
     if (action) {
       options.method = 'POST';
       headers['Content-Type'] = 'application/json';
-      options.body = JSON.stringify({action,round:state.round,phase:state.phase});
+      options.body = JSON.stringify({action,at,round:state.round,phase:state.phase});
     }
     const result = await fetch(endpoint,options);
     assert.equal(result.status,200,action || 'read');
@@ -110,11 +110,37 @@ async function pairing() {
   assert.ok(Math.max(...Object.values(timings).flat())<=2000,'pair latency exceeds 2 s');
 }
 
+async function cutoff() {
+  const shop = client(), initial = await shop();
+  const guest = client(initial.invite);
+  const values = s => [s.start,s.arrival,s.cutoff,s.closing,s.late,s.listed];
+  assert.deepEqual(values(await guest()),['22:55','23:03','23:00','23:30',3,false]);
+  await shop('extend');
+  assert.deepEqual(values(await guest()),['22:55','23:03','00:00','00:30',-57,true]);
+  const routes = [];
+  for (const at of ['23:52','23:53','23:52']) {
+    await guest('depart',at);
+    const s = await shop();
+    assert.equal(s.start,at);
+    assert.equal(s.cutoff,'00:00');
+    assert.equal(s.phase,'extended');
+    routes.push(s.listed);
+  }
+  await shop('soldout');
+  const end = await guest();
+  assert.equal(end.extended,true);
+  assert.equal(end.cutoff,'00:00');
+  routes.push(end.listed);
+  console.log('late_min=3 spare_min=57 routes='+routes.map(Number).join(',')+' extended='+end.extended);
+  assert.deepEqual(routes,[true,false,true,false]);
+}
+
 async function main() {
   if (!process.argv[2]) throw Error('Usage: node gate.cjs <base-url>');
   endpoint = new URL('state',process.argv[2].replace(/\/?$/, '/'));
   await isolation();
   await pairing();
+  await cutoff();
   console.log('PASS');
 }
 main().catch(error=>{
