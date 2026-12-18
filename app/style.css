@@ -310,7 +310,7 @@ body:not(.guiding) #leg{display:none}
   box-shadow:0 2px 10px var(--shadow),inset 0 0 0 1px var(--line)
 }
 @media(max-width:1023px){
-  #owner #demandPanel{padding-bottom:52px;gap:min(12px,var(--gap))}
+  #owner #demandPanel{gap:min(12px,var(--gap))}
 }
 @media(min-width:1024px){
   #ownerHome{right:10px;bottom:10px}
@@ -407,21 +407,47 @@ footer{margin-top:auto;display:grid;justify-items:center}
 .report{display:flex;flex-direction:column;padding:16px 20px;min-height:0}
 #forecast{flex:3 1 0;container-type:inline-size}
 #scorecard{flex:0 0 auto}
-#scorecard table{width:100%;border-collapse:collapse;font-size:.875rem;line-height:1.35;margin-top:6px;text-align:right}
-#scorecard :is(th,td){padding:4px 0;white-space:nowrap}
-#scorecard th{font-weight:580;text-align:inherit}
-#scorecard th:first-child{text-align:left}
-#scorecard thead{font-size:.8125rem;color:var(--quiet)}
-#scorecard thead th:nth-child(3){width:36%}
-#scorecard td .finePrint{font-size:10px;white-space:nowrap}
-#scorecard :is(td,th)+td{padding-left:8px}
-@media(max-width:365px){
-  #scorecard table{font-size:.8125rem}
-  #scorecard :is(td,th)+td{padding-left:4px}
+#scoreRows{display:grid;align-content:space-evenly;flex:1;gap:4px;margin-top:4px}
+.scorePair{display:grid;row-gap:2px;font-size:.875rem}
+.scoreHead{display:flex;align-items:center;justify-content:space-between;min-height:24px}
+.scoreHead strong{font-weight:710}
+.scoreHead span{display:flex;gap:5px;align-items:center;padding:3px 8px;border-radius:20px;font-size:.75rem;line-height:16px}
+.quietPill{background:var(--sky);color:var(--quiet)}
+.errorPill{background:var(--tint);color:var(--brand);font-weight:710}
+.pending::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--quiet)}
+.scoreLine{display:grid;grid-template-columns:4.2em 42px 1fr;gap:6px;min-height:22px;font-size:.8125rem;text-align:left;color:var(--copy);border-radius:6px}
+.scoreLine.actual{color:var(--ink)}
+.scoreTrack,.scoreTrack .bar{display:block;height:10px;border-radius:10px}
+.scoreTrack{background:var(--sky)}
+.scoreTrack .bar{background:#fff7ea;border:1.5px solid #dfa350}
+.actual .bar{background:var(--lamp);border-color:transparent}
+.coverage{display:flex;gap:2px}
+.coverage i{width:5px;height:5px;border-radius:50%;border:1px solid var(--quiet)}
+.coverage i.full{background:var(--quiet)}
+.coverage i.half{background:linear-gradient(90deg,var(--quiet) 50%,transparent 50%)}
+@media(prefers-reduced-motion:no-preference){
+  .pending::before{animation:waiting 1.8s ease-in-out infinite alternate}
+  @keyframes waiting{to{opacity:.25}}
+  .scoreLine .bar{animation:fillRow 560ms var(--ease)}
 }
-#scorecard tbody tr{border-top:1px solid var(--line);font-weight:700}
-#scorecard td[colspan]{font-size:.8125rem;color:var(--quiet);font-weight:540}
-#scorecard td:last-child:not([colspan]){color:var(--brand)}
+@media(max-width:1023px){
+  #owner #demandPanel{overflow-y:auto;overscroll-behavior:contain;scroll-padding:8px;padding:2px 4px 8px;margin:0 -4px 52px}
+  #demandPanel #forecast{flex:none;min-height:212px}
+  #demandPanel #cliff{flex:none;min-height:154px}
+  #scoreRows{gap:10px}
+  .scorePair{row-gap:8px}
+  .scoreLine{min-height:44px}
+}
+@media(min-width:1024px){
+  #insights .scorePair{grid-template-columns:94px 1fr;align-items:center;row-gap:0}
+  #insights .scoreHead{grid-row:1/3;flex-direction:column;align-items:start;gap:2px;font-size:.8125rem}
+  #insights .scoreHead span{padding:2px 7px;font-size:.6875rem}
+  #insights .scoreLine{grid-column:2;min-height:21px;line-height:18px}
+  #insights .scoreLine:only-of-type{grid-row:1/3;min-height:40px}
+  #insights #scoreRows{gap:4px}
+  #demandPanel #scoreRows{gap:6px}
+  #demandPanel .scoreLine{min-height:24px;font-size:.875rem}
+}
 #cliff{flex:2 1 0}
 #cliff .entry{display:block}
 #retention{flex:1;min-height:0;margin-top:4px}
@@ -781,7 +807,7 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
   #insights #forecast{min-height:176px}
   #insights #cliff{min-height:124px}
   #connections,#menuManager{padding:14px 18px 10px}
-  #demandPanel{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr 1fr;min-height:430px}
+  #demandPanel{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(min-content,1.35fr) 1fr;min-height:430px}
   #outlook{grid-column:1/-1;grid-template-columns:auto auto 1fr;gap:20px;background:var(--tint);padding:20px var(--space);border-radius:var(--radius)}
   #outlook .meter{stroke:var(--paper)}
   #factors{grid-column:auto;margin-left:16px;gap:12px}
@@ -790,8 +816,6 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
   #demandPanel .report{padding:var(--space)}
   #demandPanel #forecast{grid-column:1;grid-row:2/4}
   #demandPanel #scorecard,#demandPanel #cliff{grid-column:2}
-  #demandPanel #scorecard table{height:100%;font-size:1rem}
-  #demandPanel #scorecard thead{font-size:.875rem}
   #demandPanel #columns{margin-block:24px}
   .chart{font-size:14px}
 }
@@ -986,12 +1010,7 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
   #orderHeading{font-size:.9375rem}
 }
 
-@media(max-height:780px), (min-width:1024px){
-  #scorecard :is(th,td){padding-block:2px}
-}
 @media(max-width:1023px) and (max-height:720px){
-  #scorecard table{margin-top:2px;font-size:.8125rem}
-  #scorecard :is(th,td){padding-block:1px}
   #cliff .entry{display:flex}
   #cliff .entry h2{font-size:.75rem}
 }

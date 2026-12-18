@@ -343,11 +343,8 @@
           <svg id="columns" class="chart plot" role="group"></svg>
         </section>
         <section id="scorecard" class="report" hidden>
-          <div class="entry"><h2 id="scoreTitle"></h2></div>
-          <table aria-labelledby="scoreTitle">
-            <thead><tr><th>시간대</th><th>예보</th><th>실측</th><th>오차</th></tr></thead>
-            <tbody id="scoreRows"></tbody>
-          </table>
+          <div class="entry"><h2 id="scoreTitle">오늘 밤 예보 성적</h2></div>
+          <div id="scoreRows" class="plot horizontal" role="group" aria-labelledby="scoreTitle"></div>
         </section>
         <section id="cliff" class="report" hidden>
           <div class="entry">

@@ -133,41 +133,63 @@ const demand = (() => {
   window.addEventListener('resize',dismiss);
   const cardSource = data => data.source.match(/상권현황\(([^,]+), ([^)]+)/).slice(1).join(' · ');
   const proofSource = data => data.fixed_at.slice(11,16)+' 시점 인증 · '+data.proof.method.match(/RFC \d+/)[0];
-  function scorecard({date,blocks,score}) {
-    const day = '일월화수목금토'[new Date(date).getUTCDay()];
-    get('scoreTitle').textContent = date.slice(5).replace('-','/')+'('+day+') 예보 성적표';
+  function averages(block,result,basis) {
+    const slots = basis?.last_week_slots[block.id] ?? result.expected_slots;
+    const mean = (n,count) => Math.round(n/count);
+    return ['예보 '+mean(block.forecast,slots),'실측 '+mean(block.actual,result.observed_slots),'지난주 '+mean(block.last_week,slots)];
+  }
+  function scorecard(data,basis) {
     const rows = get('scoreRows');
-    for (const block of blocks) {
-      const result = score?.[block.id];
-      const row = rows.insertRow();
-      const label = document.createElement('th');
-      label.scope = 'row';
-      label.textContent = block.label;
-      row.append(label);
-      row.insertCell().textContent = number(block.forecast)+'건';
-      const actual = row.insertCell();
-      if (!result) {
-        actual.colSpan = 2;
-        actual.textContent = '실측 대기';
-        continue;
-      }
-      const coverage = document.createElement('small');
-      coverage.className = 'finePrint';
-      coverage.textContent = result.expected_slots+'칸 중 '+result.observed_slots+'칸';
-      if (result.status === 'scored') {
-        actual.append(number(block.actual)+'건 ',coverage);
-        row.insertCell().textContent = result.error_pct+'%';
-      } else {
-        actual.colSpan = 2;
-        actual.append(result.status === 'no_forecast' ? '예보 없음 ' : '자료 부족 ',coverage);
-      }
+    const peak = Math.max(...data.blocks.flatMap(b=>[b.forecast,b.actual]));
+    const add = (parent,tag,cls,text) => {
+      const node = document.createElement(tag);
+      node.className = cls;
+      if (text!==undefined) node.textContent = text;
+      parent.append(node);
+      return node;
+    };
+    for (const block of data.blocks) {
+      const result = data.score?.[block.id];
+      const scored = result?.status==='scored';
+      const row = add(rows,'div','scorePair');
+      const title = add(row,'div','scoreHead');
+      add(title,'strong','',block.label);
+      const hour = Number(block.id.split('-')[1])%24;
+      const at = String(hour).padStart(2,'0')+':33';
+      const verdict = scored ? '오차 '+Math.round(result.error_pct)+'%' :
+        !result ? at+' 집계' : result.status==='no_forecast' ? '예보 없음' : '자료 부족';
+      add(title,'span',scored ? 'errorPill' : result ? 'quietPill' : 'quietPill pending',verdict);
+      const line = (label,name,count,detail) => {
+        const button = add(row,'button','scoreLine '+name);
+        button.type = 'button';
+        add(button,'span','',label+' '+number(count));
+        const marks = add(button,'span','coverage');
+        const track = add(button,'span','scoreTrack');
+        add(track,'span','bar').style.width = count/peak*100+'%';
+        attach(button,{title:block.label+' '+label,value:number(count)+'건',...detail});
+        return marks;
+      };
+      const past = '지난주 '+number(block.last_week)+'건';
+      line('예보','target',block.forecast,{
+        rows:[past,scored ? '오차 '+result.error_pct+'%' : data.category.split(' · ')[0]],
+        source:proofSource(data)
+      });
+      if (!scored) continue;
+      const {observed_slots:seen,expected_slots:total} = result;
+      const slots = total+'칸 중 '+seen+'칸 수집';
+      const marks = line('실측','actual',block.actual,{
+        rows:[basis ? basis.slot_minutes+'분 단위 '+slots : slots,
+          '칸당 평균 '+averages(block,result,basis).slice(0,2).join(' · ')],
+        source:cardSource(data)
+      });
+      const filled = seen/total*6;
+      for (let i=0;i<6;i++) add(marks,'i',i+1<=filled ? 'full' : i<filled ? 'half' : '');
     }
     get('scorecard').hidden = false;
   }
   function forecast(data) {
     const series = [['last_week','past','지난주'],['forecast','estimate','추정']];
     const {blocks} = data;
-    scorecard(data);
     get('fixedTime').querySelector('span').textContent = data.fixed_at.slice(11,16)+' 인증';
     const peak = Math.max(...blocks.flatMap(b => series.map(([key]) => b[key])));
     chart('columns',(node,w,h) => {
@@ -305,17 +327,16 @@ const demand = (() => {
       const record=prediction.track_record;
       row('지난 검증',record.cases+'회 중 '+record.closer_than_last_week+'회 근접 · 지난주와 비교');
       row('오차','예보와 실측의 차이 ÷ 실측');
+      row('집계','10분 단위 · 6칸 중 3칸 이상 · 15건 이상');
+      row('수집률','점 6개 = 전체 구간 · 채운 만큼 수집');
       for (const block of prediction.blocks) {
         const result = prediction.score?.[block.id];
         if (!result) continue;
         const {observed_slots,expected_slots} = result;
         row(block.label,'실측 '+expected_slots+'칸 중 '+observed_slots+'칸 · 지난주 '+block.last_week+'건');
         if (result.status==='scored') {
-          // 예보의 기준이 된 지난주 자정 이후 결제는 12칸 중 7칸이 공개됐다.
-          const baseSlots = block.id==='00-02' ? 7 : expected_slots;
-          const mean = (n,slots)=>Math.round(n/slots);
-          row('칸당 평균','예보 '+mean(block.forecast,baseSlots)+' · 실측 '+mean(block.actual,observed_slots)+
-            ' · 지난주 '+mean(block.last_week,baseSlots));
+          row('칸당 평균',averages(block,result,history?.forecast_basis).join(' · '));
+          row('오차',block.label+' · '+result.error_pct+'%');
         }
       }
       row('인증',prediction.date.slice(5).replace('-','/')+' '+prediction.fixed_at.slice(11,16)+' 배율과 근거 · DigiCert');
@@ -346,7 +367,10 @@ const demand = (() => {
       inputs = history.nudge;
       update(shop,target);
     }
-    if (prediction) forecast(prediction);
+    if (prediction) {
+      scorecard(prediction,history?.forecast_basis);
+      forecast(prediction);
+    }
     if (history) cliff(history);
     sources(prediction,history);
     get('noData').hidden = !!(prediction || history);

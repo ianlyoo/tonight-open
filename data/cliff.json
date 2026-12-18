@@ -4,6 +4,10 @@
     "to": "2026-12-18",
     "days": 21
   },
+  "forecast_basis": {
+    "slot_minutes": 10,
+    "last_week_slots": {"00-02": 7}
+  },
   "people_23h": [
     {
       "area": "성수",
