@@ -1,0 +1,53 @@
+{
+  "sample": false,
+  "area": "성수카페거리",
+  "date": "2026-12-18",
+  "category": "전체 업종 결제 · 신한카드 내국인 표본",
+  "fixed_at": "2026-12-18T18:03:06+09:00",
+  "proof": {
+    "method": "DigiCert RFC 3161 시점 확인",
+    "tokens": [
+      {
+        "block": "21-22",
+        "sha256": "d9fb85099fffe37b6b26642190e3b228c943a25a44feca6c522df44c73b3ac76"
+      },
+      {
+        "block": "22-24",
+        "sha256": "e57b6989658e5ece42ed8ede2e41e79e4f433ee1d9792a843937d9ac74d284b3"
+      },
+      {
+        "block": "00-02",
+        "sha256": "c6e1010f2665c2898d329bd8f76ef65810c04956372e815babdfe8d46467bdcd"
+      }
+    ]
+  },
+  "blocks": [
+    {
+      "id": "21-22",
+      "label": "밤 9시대",
+      "forecast": 362,
+      "last_week": 349,
+      "actual": null
+    },
+    {
+      "id": "22-24",
+      "label": "밤 10–12시",
+      "forecast": 299,
+      "last_week": 302,
+      "actual": null
+    },
+    {
+      "id": "00-02",
+      "label": "자정–새벽 2시",
+      "forecast": 54,
+      "last_week": 56,
+      "actual": null
+    }
+  ],
+  "score": null,
+  "track_record": {
+    "cases": 98,
+    "closer_than_last_week": 52
+  },
+  "source": "서울 열린데이터광장 · 서울시 실시간 도시데이터(OA-21285) · 실시간 상권현황(OA-22385, 신한카드 내국인 표본) · 서울시 문화행사 정보(OA-15486)"
+}

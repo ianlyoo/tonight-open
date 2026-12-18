@@ -210,6 +210,27 @@ test('walking across midnight changes eligibility without cancelling the extensi
   assert.equal(view(true,action(stale,'depart',{at:'22:55'})).listed,false);
   assert.equal(send('reset').start,'22:55');
 });
+test('the owner forecast is a static public record, never a sample or a room snapshot',async t=>{
+  const app=server();
+  await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve));
+  t.after(()=>app.close());
+  const response=await fetch('http://127.0.0.1:'+app.address().port+'/data/forecast.json');
+  assert.equal(response.status,200);
+  assert.match(response.headers.get('content-type'),/^application\/json/);
+  const data=await response.json();
+  assert.deepEqual(data,require('./data/forecast.json'));
+  assert.equal(data.sample,false);
+  assert.deepEqual(data.blocks.map(b=>b.id),['21-22','22-24','00-02']);
+  for (const b of data.blocks) {
+    assert(Number.isInteger(b.forecast) && Number.isInteger(b.last_week));
+    if (data.score?.[b.id]?.status==='scored') {
+      assert(Number.isInteger(b.actual));
+      assert(Number.isFinite(data.score[b.id].error_pct));
+    }
+  }
+  const readme=require('node:fs').readFileSync(require('node:path').join(__dirname,'README.md'),'utf8');
+  assert(readme.includes(data.source));
+});
 test('QR guests cannot control the shop or sign up, invalid orders are rejected at the HTTP boundary',async t=>{
   const app=server();
   await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve));

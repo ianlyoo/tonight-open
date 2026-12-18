@@ -195,6 +195,17 @@
         </div>
         <svg class="sign" viewBox="0 0 128 128" aria-hidden="true"><use href="#sign"/></svg>
       </header>
+      <button type="button" id="payments" aria-haspopup="dialog" aria-controls="forecastSheet" hidden>
+        <span class="forecastTitle">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <rect id="pastBar" x="2" width="7" rx="2" fill="var(--heavy)"/>
+            <rect id="forecastBar" x="11" width="7" rx="2" fill="var(--lamp)"/>
+          </svg>
+          <span id="forecastName">오늘 밤 성수 예보</span>
+        </span>
+        <span class="evidence"><span id="fixedTime"></span> 배율 고정 · 근거<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#chevron"/></svg></span>
+        <span class="forecastLine"><span id="forecastPeriod"></span> <strong id="prediction"></strong> <span id="cardComparison"></span></span>
+      </button>
       <section class="money" aria-label="선주문과 추가 비용">
         <div class="incoming" aria-live="polite">
           <div class="entry">
@@ -234,9 +245,6 @@
         </div>
       </div>
       <footer>
-        <button type="button" class="quiet" id="payments" aria-haspopup="dialog" aria-controls="sourceSheet">
-          12/4(금) 성수, 밤 11시대 결제는 10시대의 43% · <span>출처</span>
-        </button>
         <button type="button" class="quiet" id="pair" aria-haspopup="dialog" aria-controls="invite" disabled>
           <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v4M14 21h4M21 21h.1"/></svg>
           다른 폰으로 손님 화면 열기 (QR)
@@ -287,6 +295,25 @@
     <button type="button" class="stock" data-action="stock" hidden></button>
   </div>
 </template>
+<dialog id="forecastSheet" aria-labelledby="forecastTitle">
+  <div>
+    <header>
+      <h2 id="forecastTitle">오늘 밤 성수 예보</h2>
+      <button type="button" class="quiet" id="closeForecast">닫기</button>
+    </header>
+    <p id="forecastScope"></p>
+    <table aria-label="시간대별 결제 건수">
+      <thead><tr><th scope="col">시간대</th><th scope="col">예상</th><th scope="col">지난주</th><th scope="col">실제</th></tr></thead>
+      <tbody id="forecastRows"></tbody>
+    </table>
+    <p id="coverage">지난주 자정 이후는 10분 단위 12칸 중 7칸만 집계됐어요.</p>
+    <p id="proof"></p>
+    <p>인증 기록에는 ‘편의점’이라고 적혀 있지만, 지난주와 실제 결제 건수는 전체 업종을 합쳐요.</p>
+    <p id="record"></p>
+    <p id="reference">12월 4일 금요일 성수의 밤 11시대 결제는 87건으로, 10시대 204건의 약 43%였어요.</p>
+    <p class="credits"><span id="forecastSource"></span><br><span id="timestamp"></span></p>
+  </div>
+</dialog>
 <dialog id="sourceSheet" aria-labelledby="sourceTitle">
   <div>
     <header>

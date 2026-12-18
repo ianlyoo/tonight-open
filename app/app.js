@@ -14,7 +14,7 @@ const more = byId('moreSheet');
 const menu = byId('menuSheet');
 const invite = byId('invite');
 const source = byId('sourceSheet');
-let state, current, sending, timer, read, viewingResult;
+let state, current, sending, timer, read, viewingResult, forecast;
 
 // 가입한 유형은 그대로 두고, 한 휴대폰에서만 다른 쪽 화면을 둘러볼 수 있다.
 function workspace() {
@@ -24,6 +24,7 @@ function workspace() {
   const preview = !both && !guest;
   body.dataset.mode = both ? 'both' : owner ? 'owner' : 'guest';
   byId('owner').hidden = !owner;
+  if (owner) forecast ??= loadForecast();
   byId('guest').hidden = owner && !both;
   byId('board').hidden = !owner;
   byId('other').hidden = !preview;
@@ -48,11 +49,13 @@ function preview(event) {
 wide.addEventListener('change',workspace);
 byId('toGuest').onclick = byId('toOwner').onclick = byId('other').onclick = preview;
 byId('more').onclick = () => more.showModal();
-byId('payments').onclick = byId('source').onclick = () => {
+byId('source').onclick = () => {
   more.close();
   source.showModal();
 };
 byId('closeSource').onclick = () => source.close();
+byId('payments').onclick = () => byId('forecastSheet').showModal();
+byId('closeForecast').onclick = () => byId('forecastSheet').close();
 byId('close').onclick = () => invite.close();
 byId('closeMenu').onclick = () => menu.close();
 for (const dialog of document.querySelectorAll('dialog')) {
@@ -239,6 +242,83 @@ byId('next').onclick = () => {
   const next = (step+1) % routes[selected].legs.length;
   guide(next === 0 && selected !== primary ? -1 : next);
 };
+
+// 예보는 방의 선주문이나 본전 계산에 포함하지 않는다.
+async function loadForecast() {
+  let data;
+  try {
+    const response = await fetch('data/forecast.json');
+    if (!response.ok) return;
+    data = await response.json();
+  } catch {
+    // 정적 자료를 받지 못해도 가게의 선주문과 영업 결정은 그대로 쓸 수 있다.
+    return;
+  }
+  if (data.sample !== false) return;
+  const time = data.fixed_at.slice(11,16);
+  const day = data.date.slice(5).replace('-','/');
+  if (data.blocks.every(b => data.score?.[b.id])) {
+    byId('forecastName').textContent = day+' 성수 예보';
+    byId('forecastTitle').textContent = day+' 밤 성수 예보 결과';
+  }
+  byId('fixedTime').textContent = time;
+  const block = data.blocks.find(b => b.id === '22-24');
+  forecastCard(block,data.score?.[block.id]);
+  byId('forecastScope').textContent = data.area+' '+data.category;
+  for (const b of data.blocks) forecastRow(b,data.score?.[b.id]);
+  byId('coverage').hidden = data.blocks.find(b => b.id === '00-02').last_week == null;
+  byId('proof').textContent = day+' '+time+'에 예보 배율과 근거를 기록해 시각 인증을 받았어요. 지난 금요일 결제 건수에 행사, 예상 혼잡도와 날씨를 반영한 배율을 곱했어요.';
+  const record = data.track_record;
+  byId('record').textContent = '세 상권에서 '+record.cases+'번 비교했어요. '+record.closer_than_last_week+'번은 예보가 지난주 값보다 실제에 더 가까웠어요.';
+  byId('forecastSource').textContent = data.source;
+  byId('timestamp').textContent = data.proof.method;
+  byId('payments').hidden = false;
+}
+
+const paymentCount = n => n == null ? '–' : n.toLocaleString('ko-KR')+'건';
+
+function forecastCard(block,result) {
+  byId('forecastPeriod').textContent = block.label+' 표본 결제';
+  if (result?.status === 'scored') {
+    byId('prediction').textContent = '실제 '+paymentCount(block.actual);
+    byId('cardComparison').textContent = '· 오차 '+result.error_pct+'%';
+  } else {
+    byId('prediction').textContent = paymentCount(block.forecast)+' 예상';
+    byId('cardComparison').textContent = '· 지난주 '+paymentCount(block.last_week);
+  }
+  const peak = Math.max(1,block.forecast,block.last_week);
+  for (const [bar,value] of [['pastBar',block.last_week],['forecastBar',block.forecast]]) {
+    const h = 16 * value / peak;
+    byId(bar).setAttribute('height',h);
+    byId(bar).setAttribute('y',18-h);
+  }
+}
+
+function forecastRow(b,score) {
+  const rows = byId('forecastRows');
+  const row = rows.insertRow();
+  const heading = document.createElement('th');
+  heading.scope = 'row';
+  heading.textContent = b.label;
+  row.append(heading);
+  row.insertCell().textContent = paymentCount(b.forecast);
+  row.insertCell().textContent = paymentCount(b.last_week);
+  row.insertCell().textContent = b.actual != null ? paymentCount(b.actual) : score ? '자료 부족' : '집계 중';
+  if (!score) return;
+  const notes = [];
+  if (score.status === 'scored') {
+    const comparison = {forecast:'예보가 더 가까웠어요',last_week:'지난주 값이 더 가까웠어요',tie:'차이가 같았어요'};
+    notes.push('오차 '+score.error_pct+'%',comparison[score.closer]);
+  }
+  if (score.observed_slots < score.expected_slots) {
+    notes.push('10분 단위 '+score.expected_slots+'칸 중 '+score.observed_slots+'칸 집계');
+  }
+  if (notes.length) {
+    const detail = rows.insertRow().insertCell();
+    detail.colSpan = 4;
+    detail.textContent = notes.join(' · ');
+  }
+}
 
 // 비용은 사장님 화면에서만 계산한다.
 const cost = byId('cost');

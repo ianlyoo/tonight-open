@@ -4,7 +4,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {validInput,guestCan} = require('./night.cjs');
 const rooms = require('./rooms.cjs');
-const types = {'/':'text/html','/tokens.css':'text/css','/style.css':'text/css','/seongsu.woff2':'font/woff2','/qrcode.js':'text/javascript','/app.js':'text/javascript'};
+const files = {
+  '/':['app/index.html','text/html'],
+  '/tokens.css':['app/tokens.css','text/css'],
+  '/style.css':['app/style.css','text/css'],
+  '/seongsu.woff2':['app/seongsu.woff2','font/woff2'],
+  '/qrcode.js':['app/qrcode.js','text/javascript'],
+  '/app.js':['app/app.js','text/javascript'],
+  '/data/forecast.json':['data/forecast.json','application/json']
+};
 function server(now) {
   const sessions = rooms(now);
   const sweep = setInterval(sessions.expire,60_000).unref();
@@ -20,9 +28,9 @@ function server(now) {
     }
     try {
       const route = req.url.split('?')[0];
-      if (['GET','HEAD'].includes(req.method) && Object.hasOwn(types,route)) {
-        const name = route === '/' ? 'index.html' : route.slice(1);
-        return send(200,fs.readFileSync(path.join(__dirname,'app',name)),types[route]);
+      if (['GET','HEAD'].includes(req.method) && Object.hasOwn(files,route)) {
+        const [name,type] = files[route];
+        return send(200,fs.readFileSync(path.join(__dirname,name)),type);
       }
       if (route !== '/state') return send(404);
       if (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin') return send(403);
