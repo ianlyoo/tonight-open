@@ -10,6 +10,8 @@ const files = {
   '/style.css':['app/style.css','text/css'],
   '/seongsu.woff2':['app/seongsu.woff2','font/woff2'],
   '/qrcode.js':['app/qrcode.js','text/javascript'],
+  '/map.js':['app/map.js','text/javascript'],
+  '/map.css':['app/map.css','text/css'],
   '/app.js':['app/app.js','text/javascript'],
   '/estimate.js':['estimate.cjs','text/javascript'],
   '/demand.js':['app/demand.js','text/javascript'],
@@ -33,7 +35,12 @@ function server(now) {
       const route = req.url.split('?')[0];
       if (['GET','HEAD'].includes(req.method) && Object.hasOwn(files,route)) {
         const [name,type] = files[route];
-        return send(200,fs.readFileSync(path.join(__dirname,name)),type);
+        const file = fs.readFileSync(path.join(__dirname,name));
+        if (route === '/') {
+          const map = fs.readFileSync(path.join(__dirname,'app/map.html'),'utf8');
+          return send(200,file.toString().replace('<!-- guest-map -->',()=>map),type);
+        }
+        return send(200,file,type);
       }
       if (route !== '/state') return send(404);
       if (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin') return send(403);
