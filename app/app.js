@@ -25,20 +25,19 @@ function setDisabled(button, disabled, pending = false) {
 const city = byId('city');
 const map = city.parentElement;
 const terrain = byId('terrain');
-const scale = map.querySelector('.scale');
 const sheet = document.querySelector('.store');
 const labels = [...city.querySelectorAll('[data-xy]')].map(node => {
   const [x, y, angle] = node.dataset.xy.split(',').map(Number);
   return {node, x, y, angle, street:node.tagName === 'text'};
 });
 const streets = labels.filter(label => label.street);
-const obstacles = map.querySelectorAll('.pin,.station,.locate,.zoom,.scale,.attr');
+const obstacles = map.querySelectorAll('.pin,.station,.zoom,.attr');
 let zoom = 1, dx = 0, dy = 0, drag;
 
 function placeMap() {
   const w = map.clientWidth, h = map.clientHeight;
   if (!w || !h) return;
-  const portrait = h > w * 1.12;
+  const portrait = h > w * 1.32;
   const compact = h < 240;
   // 지도가 낮으면 경로를 가로로 눕혀 출발지 아래에 이름을 놓을 자리를 둔다.
   const short = h < 164;
@@ -62,12 +61,7 @@ function placeMap() {
     const left = cx + (x*cos-y*sin)*k, top = cy + (x*sin+y*cos)*k;
     node.setAttribute('transform', 'translate('+left+' '+top+') rotate('+(tilt < -90 ? tilt+180 : tilt)+')');
   }
-  const range = k > 2 ? 25 : k > 1 ? 50 : 100;
-  scale.textContent = range+' m';
-  scale.style.setProperty('--meters', k*range+'px');
   const bounds = city.getBoundingClientRect();
-  const origin = city.querySelector('.origin').getBoundingClientRect();
-  scale.classList.toggle('top', origin.bottom > bounds.bottom-37 && origin.left < bounds.left+k*range+24);
 
   // 핀과 조작부가 우선이고, 남는 자리에만 도로명을 표시한다.
   const bottom = Math.min(bounds.bottom-4, sheet.getBoundingClientRect().top-4);
@@ -95,7 +89,7 @@ function center() {
 }
 new ResizeObserver(placeMap).observe(map);
 document.fonts.ready.then(placeMap);
-byId('locate').onclick = center;
+city.ondblclick = center;
 byId('plus').onclick = () => {
   zoom = Math.min(zoom*1.3, 2.4);
   placeMap();
@@ -129,19 +123,20 @@ function guide(index) {
   step = index;
   const on = step >= 0;
   body.classList.toggle('guiding', on);
-  byId('request').hidden = byId('hours').hidden = on;
-  byId('next').hidden = byId('directions').hidden = !on;
-  byId('guide').querySelector('span').textContent = on ? '안내 종료' : '길 안내';
+  byId('hours').hidden = on || !!body.dataset.connection;
+  byId('next').hidden = byId('directions').parentElement.hidden = !on;
+  byId('guide').hidden = on || body.dataset.phase !== 'extended';
   if (on) {
     const [street, end] = legs[step];
     const start = step ? legs[step-1][1] : 0;
-    byId('directions').textContent = (step+1)+' / '+legs.length+'  ·  '+street+' 따라 '+(end-start)+'m';
-    byId('next').textContent = step === legs.length-1 ? '다시 보기' : '다음 구간';
+    byId('directions').textContent = (step+1)+'/'+legs.length+' · '+street+' 따라 '+(end-start)+'m';
+    byId('next').textContent = step === legs.length-1 ? '첫 구간부터 다시 걷기' : '다음 구간';
     byId('leg').setAttribute('stroke-dasharray', '0 '+start+' '+(end-start)+' 600');
     center();
   }
 }
-byId('guide').onclick = () => guide(step < 0 ? 0 : -1);
+byId('guide').onclick = () => guide(0);
+byId('stop').onclick = () => guide(-1);
 byId('next').onclick = () => guide((step+1) % legs.length);
 
 // 비용은 이 화면의 계산에만 쓰고 전송하지 않는다.
@@ -150,11 +145,18 @@ function calculate() {
   const raw = cost.value.trim();
   const valid = /^(?:\d{1,6}|\d{1,3},\d{3})$/.test(raw);
   cost.setAttribute('aria-invalid', !valid);
-  cost.closest('.money').classList.toggle('invalid', !valid);
+  const result = byId('result');
+  if (!valid) {
+    result.textContent = /^\d+$/.test(raw) ? '100만 원 미만으로 적어 주세요' : '금액을 숫자로 적어 주세요';
+    return false;
+  }
   const sales = Number(raw.replace(',','')) * 4;
-  byId('sales').textContent = valid ? sales.toLocaleString('ko-KR')+'원' : '입력 확인';
-  byId('units').textContent = valid ? '1만 원 × '+Math.ceil(sales/10000)+'그릇' : '0원부터 999,999원까지';
-  return valid;
+  const bowls = Math.ceil(sales/10000);
+  const price = sales % 10000 ? sales.toLocaleString('ko-KR')+'원' : sales/10000+'만 원';
+  if (!sales) result.textContent = '더 팔지 않아도 돼요';
+  else if (sales % 10000) result.textContent = '본전 '+price+' · 최소 '+bowls+'그릇';
+  else result.textContent = bowls+'그릇('+price+') 팔면 본전';
+  return true;
 }
 cost.closest('.field').onclick = () => cost.focus();
 cost.onfocus = () => {
@@ -202,11 +204,11 @@ byId('pair').onclick = () => {
   invite.showModal();
   if (window.qrcode) return drawQR(state.invite);
   qr.hidden = true;
-  byId('qrStatus').textContent = 'QR 코드를 준비하고 있어요.';
+  byId('qrStatus').textContent = 'QR을 준비하고 있어요.';
   const script = document.createElement('script');
   script.src = 'qrcode.js';
   script.onload = () => { if (invite.open) drawQR(state.invite); };
-  script.onerror = () => byId('qrStatus').textContent = 'QR 코드를 불러오지 못했어요. 손님 QR을 다시 열어 주세요.';
+  script.onerror = () => byId('qrStatus').textContent = 'QR이 안 떴어요. ‘손님 폰 연결’을 다시 눌러 주세요.';
   document.head.append(script);
 };
 byId('close').onclick = () => invite.close();
@@ -218,13 +220,29 @@ byId('combined').onclick = byId('cancelPair').onclick = () => {
 
 const buttons = [...document.querySelectorAll('button[data-action]')];
 const choices = buttons.filter(b => b.dataset.action === 'depart');
-const endings = {declined:'그대로 마감', withdrawn:'연장 취소', soldout:'재료 소진'};
+const endings = {
+  declined:['오늘은 밤 11시에 주문을 마쳐요', '예정대로 닫아요', '주문 마감'],
+  withdrawn:['사장님이 연장을 취소했어요', '연장을 취소했어요', '주문 마감'],
+  soldout:['재료가 다 떨어졌어요', '오늘 주문은 끝났어요', '재료 소진']
+};
 let state, sending, timer, read;
 
-function hours(arrival, cutoff, closing) {
-  byId('arrival').textContent = arrival;
-  byId('ownerCut').textContent = byId('cutoff').textContent = cutoff;
-  byId('ownerClose').textContent = byId('closing').textContent = closing;
+function showActions(phase) {
+  const regular = phase === 'regular', extended = phase === 'extended';
+  byId('request').hidden = !regular;
+  byId('departures').hidden = !extended;
+  document.querySelector('.money').hidden = document.querySelector('.controls').hidden = !regular && !extended;
+  for (const button of document.querySelectorAll('.controls button')) {
+    const {action} = button.dataset;
+    button.hidden = action === 'extend' || action === 'decline' ? !regular : !extended;
+  }
+}
+
+function showRequest(count) {
+  byId('ownerTitle').textContent = count ? '사장님,' : '달틈면옥 사장님';
+  byId('ownerStatus').hidden = !!count;
+  byId('count').hidden = !count;
+  byId('count').textContent = count ? '손님 '+count+'명이 연장을 부탁했어요' : '';
 }
 
 function render(s) {
@@ -234,56 +252,44 @@ function render(s) {
     calculate();
     if (invite.open && window.qrcode) drawQR(s.invite);
   }
-  if (!s.listed || fresh) guide(-1);
-  if (fresh || s.phase !== state.phase || s.start !== state.start) center();
+  const recenter = fresh || s.phase !== state.phase || s.start !== state.start;
   state = s;
   delete body.dataset.connection;
   body.dataset.phase = s.phase;
   body.dataset.ready = s.listed;
-  const end = endings[s.phase], regular = s.phase === 'regular', active = s.phase === 'extended';
-  hours(s.arrival, s.cutoff, s.closing);
+  const end = endings[s.phase], regular = s.phase === 'regular';
+  byId('start').textContent = s.start;
   byId('walk').textContent = s.walk+'분';
+  byId('arrival').textContent = s.arrival;
+  byId('ownerCut').textContent = byId('cutoff').textContent = s.cutoff;
+  byId('ownerClose').textContent = byId('closing').textContent = s.closing;
   for (const button of choices) button.setAttribute('aria-pressed', button.dataset.at === s.start);
 
-  const verdict = s.listed ? '주문 가능' : '주문 불가';
-  byId('verdict').textContent = verdict;
-  byId('tagText').textContent = s.phase === 'soldout' ? end : verdict;
-  byId('delta').hidden = false;
-  byId('delta').textContent = end || (s.late > 0 ? '마감 '+s.late+'분 후 도착'
-    : s.late === 0 ? '주문 마감에 맞춰 도착' : '마감까지 '+(-s.late)+'분 여유');
-  byId('request').textContent = regular ? (s.mine ? '요청 보냄' : '연장 요청') : active ? '연장 완료' : '요청 종료';
-  if (regular && s.mine) {
-    const lifetime = document.createElement('small');
-    lifetime.textContent = s.minutes+'분간 유효';
-    byId('request').append(lifetime);
-  }
-  const waiting = regular && s.count > 0;
-  byId('ownerStatus').textContent = waiting ? '연장 요청 '+s.count+'건'
-    : end || (active ? s.cutoff+'까지 연장 중' : s.cutoff+' 주문 마감');
-  byId('ownerStatus').parentElement.classList.toggle('waiting', waiting);
-  byId('count').textContent = s.count+'건';
-  for (const b of document.querySelectorAll('.controls button')) {
-    const action = b.dataset.action;
-    b.hidden = action === 'reset' ? !end : (action === 'withdraw' || action === 'soldout') ? !active : !regular;
-  }
+  byId('verdict').textContent = end ? end[0] : s.late > 0 ? '주문 마감보다 '+s.late+'분 늦어요'
+    : s.late === 0 ? '딱 맞춰 도착해요' : (-s.late)+'분 여유 있어요';
+  byId('delta').hidden = !s.listed;
+  byId('delta').textContent = s.listed ? ' · 주문 가능' : '';
+  byId('tagText').textContent = end ? end[2] : s.listed ? '주문 가능' : '늦어요';
+  byId('request').textContent = s.mine ? '부탁했어요' : '연장 부탁하기';
+  byId('ownerStatus').textContent = end ? end[1] : regular ? s.cutoff+' 주문 마감' : '자정까지 주문받아요';
+  showRequest(regular ? s.count : 0);
+  showActions(s.phase);
+  if (fresh || !s.listed || step < 0) guide(-1);
+  if (recenter) center();
 }
 
 function unavailable(reason) {
   invite.close();
-  guide(-1);
   body.dataset.connection = reason;
   delete body.dataset.phase;
   delete body.dataset.ready;
-  hours('--:--', '--:--', '--:--');
-  byId('verdict').textContent = reason === 'expired' ? '연결이 끝났어요' : '연결이 끊겼어요';
-  byId('delta').hidden = false;
-  byId('delta').textContent = reason === 'expired' ? '새 손님 QR을 찍어 주세요' : '다시 연결 중';
-  byId('tagText').textContent = '확인 불가';
-  byId('request').textContent = '연장 요청';
-  byId('ownerStatus').textContent = '다시 연결 중';
-  byId('ownerStatus').parentElement.classList.remove('waiting');
-  byId('count').textContent = '--';
-  for (const b of choices) b.removeAttribute('aria-pressed');
+  guide(-1);
+  showActions(null);
+  byId('verdict').textContent = reason === 'expired' ? '새 QR을 찍어 다시 연결해 주세요' : '연결이 끊겨서 다시 연결하고 있어요';
+  byId('delta').hidden = true;
+  byId('tagText').textContent = '잠시만요';
+  byId('ownerStatus').textContent = '다시 연결하고 있어요';
+  showRequest(0);
 }
 
 function updateButtons() {

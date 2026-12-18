@@ -9,19 +9,18 @@
   --face:"Seongsu Sans","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --pad:16px;
   --row-gap:12px;
-  --columns:minmax(0,2fr) minmax(0,3fr);
   --top:env(safe-area-inset-top,0px);
   --bottom:env(safe-area-inset-bottom,0px);
   --ink:#17232c; --copy:#4e5c65; --quiet:#617078;
   --brand:#007766; --pressed:#00564a; --tint:#e4f5ef; --sky:#edf2f4;
-  --bad:#bb3939; --bad-bg:#fff0ef; --gray-pill:#e7ebef;
-  --line:#dee5e8; --heavy:#c8d2d7; --field-line:#83919a; --paper:#fff; --console:#f6f8fa;
+  --bad:#bb3939; --bad-bg:#fff0ef;
+  --line:#dee5e8; --heavy:#c8d2d7; --paper:#fff; --console:#f6f8fa;
   --muted:#edf0f3; --inactive:#96a3ad; --outline:#005fcb;
   --clear:transparent; --shade:rgb(23 35 44 / .42);
-  --shadow:rgb(27 44 51 / .14); --wash:rgb(255 255 255 / .91);
+  --shadow:rgb(27 44 51 / .14);
   --map:#eff1ef; --building:#dfe3e3; --building-line:#d5dada;
   --road:var(--paper);
   --tracks:#a7d2bc; --rails:#f0fff7; --station:#348260;
-  --street:#566672; --minor:#747f89; --dash:#75818f;
+  --street:#566672; --dash:#75818f;
   --danger-pin:#c73d3c;
 }
