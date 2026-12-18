@@ -29,10 +29,12 @@
     },
     {
       "category": "일식/중식/양식",
+      "observed_days": 2,
       "pct": 9
     },
     {
       "category": "제과/커피/패스트푸드",
+      "observed_days": 2,
       "pct": 3
     },
     {
@@ -44,6 +46,11 @@
       "pct": 28
     }
   ],
+  "korean_payments": {
+    "22": {"count": 391, "slots": 67},
+    "23": {"count": 129, "slots": 27},
+    "00": {"count": 18, "slots": 3}
+  },
   "nudge": {
     "engine": "forecast/estimate.cjs",
     "spec": "forecast/ESTIMATE.md",

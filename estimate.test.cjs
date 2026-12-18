@@ -68,6 +68,10 @@ const live = { ...inputs, preorders: 1, keepByHour };
 test('hourly ratios use the same 22:00 denominator', () => {
   assert.deepEqual(keepByHour, { '23': 129 / 391, '00': 18 / 391 });
   assert.equal(keepByHour['23'], inputs.keep);
+  const counts = cliff.korean_payments;
+  for (const hour of ['23','00']) {
+    assert.equal(keepByHour[hour],counts[hour].count / counts['22'].count);
+  }
 });
 
 test('eight last-order choices and default compatibility', () => {

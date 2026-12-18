@@ -323,7 +323,7 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 #sourceSheet span{white-space:nowrap}
 .credits{padding-top:12px;border-top:1px solid var(--line);font-size:.8125rem;line-height:20px;color:var(--quiet)}
 #sources{margin:8px 0 16px;display:grid;grid-template-columns:max-content 1fr;font-size:.875rem;line-height:19px}
-#sources dt,#sources dd{margin:0;padding-block:6px;border-top:1px solid var(--line)}
+#sources dt,#sources dd{margin:0;padding-block:4px;border-top:1px solid var(--line)}
 #sources dt{padding-right:12px;color:var(--quiet)}
 #sources dd{white-space:pre-line;font-weight:600}
 #qr{display:block;width:min(100%,34dvh);aspect-ratio:1;margin:0 auto 16px;image-rendering:pixelated;border-radius:6px}
@@ -526,7 +526,6 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 }
 @media(max-height:800px){
   #moreSheet{margin-top:calc(48px + var(--top))}
-  #sources dt,#sources dd{padding-block:4px}
   .dish{min-height:80px}
 }
 @media(max-height:670px){
