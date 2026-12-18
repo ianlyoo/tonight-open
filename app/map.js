@@ -44,7 +44,7 @@ function createGuestMap(send) {
     rating:(a,b)=>b.rating-a.rating || byDistance(a,b)
   };
   root.querySelector('.wideLegend').replaceChildren(...[...root.querySelector('.phoneLegend').children].map(span=>span.cloneNode(true)));
-  const saved = new Set(history.state?.saved || []), arrived = new Set();
+  const saved = new Set(history.state?.saved || []);
   const shared = new URLSearchParams(location.hash.slice(1)).get('shop');
   const categories = ['전체','연장 오픈','타임세일','찜','한식','카페·디저트','분식·만두','주점·야식'];
   const states = {closed:'주문 마감',extended:'연장 오픈',open:'영업 중'};
@@ -53,6 +53,8 @@ function createGuestMap(send) {
   const latestOrder = () => model.orders[0];
   const shop = () => model.shops.find(s=>s.id === selected);
   const receipt = () => model.orders.find(o=>o.id === orderId && o.shopId === selected);
+  const canCancel = order => !order?.arrived && ['requested','confirmed'].includes(order?.status);
+  const tooLate = s => minutes(s.arrival)>minutes(model.times.at(-1).at);
   const price = item => Math.round(item.price*(100-item.salePct)/100);
   const available = item => item.soldOut ? 0 : Math.min(item.stock ?? 99,99);
   let model, selected, orderId, pane, matches, toastTimer, paying = false;
@@ -460,7 +462,7 @@ function createGuestMap(send) {
       if (wasHidden && !pin.hidden) move(pin,[{opacity:0},{opacity:1}]);
       if (active && !pinTime.hidden) {
         const finished=model.ownerShopId===s.id && endings[model.phase];
-        const label=finished ? finished[2] : s.state==='closed' ?
+        const label=finished ? finished[2] : tooLate(s) ? '오늘 마감' : s.state==='closed' ?
           s.lastOrder+' 주문 마감 · 연장 요청' : s.lastOrder+'까지 '+states[s.state];
         if (pinTime.parentNode!==pin || previousLabel!==label) {
           pinTime.textContent=label;
@@ -1063,32 +1065,34 @@ function createGuestMap(send) {
   viewport?.addEventListener('resize',fitInput);
   viewport?.addEventListener('scroll',fitInput);
   const partyOptions = byId('partySize');
+  let partyChosen;
   const option = group => group.querySelector('[aria-pressed=true]');
   const requested = () => [...requests.querySelectorAll('[aria-pressed=true]')].map(chip=>chip.textContent);
   for (const group of [dining,partyOptions]) {
     const choices=group.querySelectorAll('button');
     for (const choice of choices) choice.onclick=()=>{
+      if (group===partyOptions) partyChosen=true;
       slideChoice(group,choice);
     };
   }
   for (const chip of requests.children) chip.onclick = () => {
     chip.setAttribute('aria-pressed',chip.getAttribute('aria-pressed')!=='true');
   };
-  const buy=byId('buy'), payNow=byId('payNow'), agree=byId('payAgree'), methods=byId('methods');
+  const buy=byId('buy'), payNow=byId('payNow'), methods=byId('methods');
   function drawBill() {
     const {items,total,subtotal}=basket(direct);
     byId('paySummary').textContent=items.map(i=>shop().menu.find(m=>m.id===i.menuId).name+' × '+i.qty).join(' · ');
     const bill = byId('bill');
     bill.replaceChildren(billLine('주문 금액',won(subtotal)));
     if (subtotal>total) bill.append(billLine('타임세일 할인','−'+won(subtotal-total)));
-    if (!paying) payNow.textContent=won(total)+' 결제하기';
+    if (!paying) payNow.textContent='동의하고 '+won(total)+' 결제하기';
   }
   function resetCart() {
     cart.clear();
     direct=null;
     memo.value='';
     dining.firstElementChild.click();
-    partyOptions.querySelector('[data-party="2"]').click();
+    partyChosen=false;
     expandRequests(false);
     for (const chip of requests.children) chip.setAttribute('aria-pressed','false');
     byId('cartNotice').hidden=true;
@@ -1099,8 +1103,10 @@ function createGuestMap(send) {
       toast('앞선 주문을 확인 중이에요');
       return;
     }
-    agree.checked=false;
-    agree.onchange();
+    if (!partyChosen) {
+      const size=basket(only).count===1 ? 1 : 2;
+      slideChoice(partyOptions,partyOptions.querySelector('[data-party="'+size+'"]'));
+    }
     choosePayment(methods.firstElementChild);
     direct=only;
     pane='pay';
@@ -1121,12 +1127,8 @@ function createGuestMap(send) {
     const rect=buy.getBoundingClientRect();
     if (e.clientX<rect.left || e.clientX>rect.right || e.clientY<rect.top || e.clientY>rect.bottom) back();
   };
-  agree.onchange=()=>payNow.setAttribute('aria-disabled',!agree.checked);
-  payNow.onclick=()=>{
-    if (!agree.checked) return agree.focus();
-    pay(payNow);
-  };
   byId('cartBar').onclick=()=>checkout();
+  payNow.onclick=()=>pay(payNow);
   async function pay(button) {
     if (paying) return;
     const input = {action:'preorder',shopId:selected,items:basket(direct).items,
@@ -1187,9 +1189,9 @@ function createGuestMap(send) {
   function drawReceipt(order) {
     const confirmed = order.status === 'confirmed', waiting = order.status === 'requested';
     const closed = !confirmed && !waiting;
-    byId('cancelOrder').hidden = closed;
+    byId('cancelOrder').hidden = !canCancel(order);
     if (cancelSheet.open) {
-      if (closed || cancelSheet.dataset.order!==order.id) cancelSheet.close();
+      if (!canCancel(order) || cancelSheet.dataset.order!==order.id) cancelSheet.close();
       else refundTerms(order);
     }
     changeText(byId('orderTitle'),confirmed ? '선주문 확정' : waiting ? '선주문 접수 완료' :
@@ -1204,7 +1206,7 @@ function createGuestMap(send) {
     if (order.requests.length || order.memo) byId('orderDetails').append(element('p','orderComment',[...order.requests,order.memo].filter(Boolean).join(' · ')));
     const refund=byId('refund');
     refund.hidden=confirmed;
-    refund.textContent=waiting ? '미연장 시 자동 환불' : '';
+    refund.textContent=waiting ? (shop().listed ? '미수락 시 자동 환불' : '미연장 시 자동 환불') : '';
     if (closed) {
       const reason=order.declineReason;
       if (reason && reason!=='손님 취소') refund.append(element('p','cancelReason',reason));
@@ -1212,7 +1214,8 @@ function createGuestMap(send) {
         billLine('가게 정산',won(order.keptAmount)));
     }
     byId('tracker').hidden = closed;
-    const currentStep = confirmed ? (arrived.has(order.id) ? 3 : 2) : 1;
+    const currentStep = confirmed ? (order.arrived ? 3 : 2) : 1;
+    byId('tracker').children[2].textContent=(waiting ? !shop().listed : order.extended) ? '연장 확정·조리' : '주문 확정·조리';
     byId('tracker').lastElementChild.textContent = order.mode==='takeout' ? '도착 수령' : '도착 식사';
     [...byId('tracker').children].forEach((node,i)=>{
       node.classList.toggle('done',i<=currentStep);
@@ -1260,38 +1263,44 @@ function createGuestMap(send) {
   function drawCard() {
     const s = shop(), order = receipt(), active = model.ownerShopId === s.id;
     const exact = active && model.phase === 'extended';
-    const ready = active ? model.listed : s.state !== 'closed';
+    const ready = s.listed;
     const confirmed = order?.status === 'confirmed', waiting = order?.status === 'requested';
     const closed = active && !!endings[model.phase];
-    const guided = step>=0 && ready;
+    if (order?.arrived || !ready) step=-1;
+    const guided = step>=0;
     byId('savedActions').hidden = !!order || guided;
     updateHeart(byId('bookmark'),s);
     byId('shopName').textContent = s.name;
     byId('category').textContent = s.category;
     byId('shopCard').dataset.state = s.state;
-    changeText(byId('badge'),!order && !closed && s.state==='closed' ? '마감 · 선주문으로 연장 요청' :
+    changeText(byId('badge'),!closed && tooLate(s) ? '오늘 마감' : !order && !closed && s.state==='closed' ? '마감 · 선주문으로 연장 요청' :
       (closed ? endings[model.phase][2] : states[s.state])+' · '+s.lastOrder+(s.state==='closed' ? '' : ' 마감'));
     byId('walk').textContent = s.walkMin+'분';
     byId('receipt').hidden = !order || guided;
     byId('toOwner').hidden = true;
     if (order) drawReceipt(order);
     if (!order) byId('replay').hidden=true;
-    byId('timing').hidden = order?.refunded || !active || waiting || guided || (!exact && s.id !== 'daltteum' && !closed);
+    byId('timing').hidden = order?.arrived || order?.refunded || !active || waiting || guided || (!exact && s.id !== 'daltteum' && !closed);
     byId('hours').hidden = !!order || closed;
     for (const key of ['arrival','cutoff','closing']) byId(key).textContent = model[key];
     changeText(byId('verdict'),model.phase==='declined' && active ? '오늘은 주문을 마쳤어요' : closed ? endings[model.phase][0] :
       model.late>0 ? '주문 마감보다 '+model.late+'분 늦어요' : !model.late ? '딱 맞춰 도착해요' : -model.late+'분 여유 있어요',true);
-    byId('departures').hidden = order?.refunded || !exact || waiting || guided;
+    byId('departures').hidden = order?.arrived || order?.refunded || !exact || waiting || guided;
     [...byId('departures').querySelectorAll('[data-at],button')].forEach((button,i)=>{
-      button.textContent = button.dataset.at = model.starts[i] || '';
-      button.hidden = !model.starts[i];
-      button.setAttribute('aria-pressed',button.dataset.at === model.start);
+      const at=model.starts[i];
+      button.hidden=!at;
+      if (!at) {delete button.dataset.at;return;}
+      const late=minutes(at)+s.walkMin-minutes(s.lastOrder);
+      const label=!late ? '딱 맞춰' : late===1 ? '1분 늦게' : i===0 ? '지금 출발' : '선택 시각';
+      button.dataset.at=at;
+      button.replaceChildren(element('span','',at),element('small','',label));
+      button.setAttribute('aria-pressed',at===model.start);
     });
-    const showMenu=!order && !guided && !(closed && model.phase==='soldout');
+    const showMenu=!order && !guided && !tooLate(s) && !(closed && model.phase==='soldout');
     byId('basket').hidden=!showMenu;
     if (showMenu) drawBasket();
     root.classList.toggle('hasMenu',showMenu);
-    byId('routeActions').hidden = !confirmed || guided;
+    byId('routeActions').hidden = !confirmed || order?.arrived || guided;
     byId('guide').disabled = !ready || !routes[s.id];
     byId('again').hidden = active && !model.canOrder;
     body.classList.toggle('guiding',guided);
@@ -1308,12 +1317,10 @@ function createGuestMap(send) {
   }
   byId('guide').onclick = () => {step=0;camera=liveCamera();redraw();};
   byId('stop').onclick = () => {step=-1;redraw();};
-  byId('next').onclick = () => {
+  byId('next').onclick = e => {
+    if (step+1 >= (routes[selected].legs?.length || 1))
+      return send(e.currentTarget,{action:'arrive',orderId});
     step++;
-    if (step >= (routes[selected].legs?.length || 1)) {
-      arrived.add(orderId);
-      step=-1;
-    }
     redraw();
   };
   const traced=byId('traced'), walkLine=byId('walkLine');
@@ -1402,7 +1409,7 @@ function createGuestMap(send) {
           if (!showingShop() || selected!==view.place) select(view.place);
           if (view.page==='card' && pane==='pay') back();
           if (view.page==='pay' && pane!=='pay' && !receipt() && basket(view.only).count) checkout(view.only);
-          if (view.page==='refund' && (pane==='pay' || ['requested','confirmed'].includes(receipt()?.status))) showRefund(receipt());
+          if (view.page==='refund' && (pane==='pay' || canCancel(receipt()))) showRefund(receipt());
           if (view.page==='share') shareSheet.showModal();
         }
       } finally { restoring=false; }
@@ -1465,11 +1472,10 @@ function createGuestMap(send) {
       byId('pins').replaceChildren();
       byId('mapToast').hidden=true;
       resetFilter();
-      arrived.clear();
       const linked = !before?.role && model.role==='guest' && model.shops.some(s=>s.id===shared);
       selected = linked ? shared : model.ownerShopId;
       orderId = latestOrder()?.shopId===selected ? latestOrder().id : null;
-      pane = linked || orderId ? 'card' : 'map';
+      pane = linked || guest || orderId ? 'card' : 'map';
       step=-1;
       resetCart();
       center();
