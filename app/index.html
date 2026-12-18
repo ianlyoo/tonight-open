@@ -312,22 +312,23 @@
           </div>
           <div class="chartMeta">
             <span>전체 업종 · 결제 건수</span>
-            <div class="key"><span class="past">지난주</span><span class="estimate">추정</span><span class="actual" hidden>실제</span></div>
+            <div class="key"><span class="past">지난주</span><span class="estimate">추정</span></div>
           </div>
           <svg id="columns" class="chart" role="img"></svg>
-          <p id="record"></p>
+        </section>
+        <section id="scorecard" class="report" hidden>
+          <div class="entry"><h2 id="scoreTitle"></h2></div>
+          <table aria-labelledby="scoreTitle">
+            <thead><tr><th>시간대</th><th>예보</th><th>실측</th><th>오차</th></tr></thead>
+            <tbody id="scoreRows"></tbody>
+          </table>
         </section>
         <section id="cliff" class="report" hidden>
           <div class="entry">
-            <h2>성수 밤 11시 결제</h2>
+            <h2>성수 22시대 → 23시대</h2>
             <span id="period"></span>
           </div>
           <svg id="retention" class="chart" role="img"></svg>
-          <div class="entry">
-            <h2>밤 11시 생활인구</h2>
-            <span id="peoplePeriod"></span>
-          </div>
-          <svg id="people" class="chart" role="img"></svg>
         </section>
         <p id="noData" hidden>지금은 예측 자료가 없어요</p>
         <button type="button" class="quiet" id="dataSource" aria-haspopup="dialog" aria-controls="sourceSheet">

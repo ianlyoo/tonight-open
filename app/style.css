@@ -258,9 +258,21 @@ footer{margin-top:auto;display:grid;justify-items:center}
 #factors span{background:var(--sky);color:var(--quiet);border-radius:10px;padding-block:5px;text-align:center;font-size:.75rem;line-height:17px}
 #factors strong{display:block;color:var(--ink);font-weight:690;font-size:.875rem;line-height:19px}
 .report{display:flex;flex-direction:column;padding:16px 20px;min-height:0}
-#forecast{flex:46 0 0}
-#cliff{flex:54 0 0}
-.report .entry>span,.chartMeta,#record,#noData{font-size:.8125rem;line-height:20px;color:var(--quiet)}
+#forecast{flex:3 1 0}
+#scorecard{flex:0 0 auto}
+#scorecard table{width:100%;border-collapse:collapse;font-size:.875rem;line-height:1.35;margin-top:6px;text-align:right}
+#scorecard :is(th,td){padding:4px 0;white-space:nowrap}
+#scorecard th{font-weight:580;text-align:inherit}
+#scorecard th:first-child{text-align:left;width:35%}
+#scorecard thead{font-size:.8125rem;color:var(--quiet)}
+#scorecard thead th:not(:first-child){width:21%}
+#scorecard tbody tr{border-top:1px solid var(--line);font-weight:700}
+#scorecard td[colspan]{font-size:.8125rem;color:var(--quiet);font-weight:540}
+#scorecard td:last-child:not([colspan]){color:var(--brand)}
+#cliff{flex:2 1 0}
+#cliff .entry{display:block}
+#retention{flex:1;min-height:0;margin-top:4px}
+.report .entry>span,.chartMeta,#noData{font-size:.8125rem;line-height:20px;color:var(--quiet)}
 .report .entry .seal{display:flex;align-items:center;gap:4px;font-weight:640;background:var(--tint);border-radius:10px;padding:4px 8px;color:var(--brand)}
 .seal svg{width:16px;height:16px}
 .chartMeta{margin-top:4px}
@@ -269,22 +281,17 @@ footer{margin-top:auto;display:grid;justify-items:center}
 .key span::before{content:"";width:9px;height:9px;border-radius:3px;background:var(--color)}
 .past{--color:var(--heavy)}
 .estimate{--color:var(--lamp)}
-.actual{--color:var(--ink)}
 .chart{display:block;width:100%;font-weight:580;letter-spacing:-.025em;font-size:13px}
 .chart text{fill:var(--copy)}
 .chart .count{font-weight:720;font-size:14px}
 .chart .estimate.count,.chart text.focus{fill:var(--brand);font-weight:780}
-.chart .actual.count,.chart .time{fill:var(--ink);font-weight:720}
+.chart .time{fill:var(--ink);font-weight:720}
 .chart .bar{fill:var(--color)}
 .chart .trackBg{fill:var(--sky)}
 .chart .bar.standard{fill:var(--heavy)}
 .chart .bar.focus{fill:var(--lamp)}
 .chart .value{font-weight:690;font-size:14px}
 #columns{flex:1;min-height:0;margin-block:8px}
-#record{padding-top:8px;border-top:1px solid var(--line)}
-#retention{flex:3;min-height:0;margin-block:4px 10px}
-#cliff .entry:nth-of-type(2){border-top:1px solid var(--line);padding-top:10px}
-#people{flex:1;min-height:0;margin-top:4px}
 #dataSource{align-self:center;gap:2px;color:var(--quiet)}
 #demandPanel:has(#outlook:not([hidden])) #dataSource{position:absolute;top:8px;right:0}
 #noData{padding:24px;text-align:center}
@@ -435,7 +442,7 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
   .expected h2{font-size:.8125rem}
   #outlook{padding-inline:0;column-gap:8px}
   #factors{gap:3px}
-  .report .entry>span,.chartMeta,#record{font-size:.75rem}
+  .report .entry>span,.chartMeta{font-size:.75rem}
   .key{gap:6px}
   .report{padding-inline:12px}
 }
@@ -446,9 +453,7 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
   #factors span{padding-block:3px}
   .report{padding:12px 16px}
   #columns{margin-block:4px}
-  #cliff .entry:nth-of-type(2),#record{padding-top:6px}
   #retention{margin-block:2px 6px}
-  #people{margin-top:0}
 }
 @container (max-height:780px) or ((max-width:899px) and (max-height:800px)){
   .panes{--gap:12px;--action-height:52px}
@@ -461,7 +466,6 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
   #orderNote{margin-top:0}
   .report{padding-block:10px}
   .report .entry h2{font-size:1rem;line-height:24px}
-  #cliff .entry:nth-of-type(2),#record{padding-top:4px}
   #retention{margin-block:0 4px}
   #range{font-size:1.125rem}
   .chartMeta{margin-top:2px}
@@ -483,8 +487,6 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
   .expected h2{font-size:.8125rem;line-height:18px}
   #factors{gap:4px}
   #factors span{line-height:16px;padding:2px 0}
-  #forecast{flex-grow:45}
-  #cliff{flex-grow:55}
   #demandPanel:has(#outlook:not([hidden])) #dataSource{top:0}
 }
 @container (max-height:620px){
@@ -497,7 +499,6 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
   .lineItem{min-height:30px}
   #owner .segment button,#payments{min-height:44px}
   .report{padding:6px 12px}
-  #cliff .entry:nth-of-type(2),#record{padding-top:2px}
   #retention{margin:0}
   .report .entry .seal{padding-block:2px}
   .report .entry h2{line-height:20px}
@@ -551,21 +552,25 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
   #closingTimes button{font-size:1.0625rem}
   #insights{display:flex;flex-direction:column;gap:var(--gap);position:relative}
   #insights .report{padding:14px 18px}
-  #insights #forecast{min-height:210px}
-  #insights #cliff{min-height:244px}
-  #insights #dataSource{position:absolute;top:0;right:10px;font-size:.8125rem}
-  #insights .seal{margin-right:58px}
+  #insights #forecast{min-height:176px}
+  #insights #cliff{min-height:124px}
+  #insights #dataSource{position:absolute;top:0;right:8px;font-size:.8125rem}
+  #insights .seal{margin-right:48px}
   #connections,#menuManager{padding:14px 18px 10px}
-  #demandPanel{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;min-height:430px}
+  #demandPanel{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr 1fr;min-height:430px}
   #outlook{grid-column:1/-1;grid-template-columns:auto auto 1fr;gap:20px;background:var(--tint);padding:20px var(--space);border-radius:var(--radius)}
   #outlook .meter{stroke:var(--paper)}
   #factors{grid-column:auto;margin-inline:16px 64px;gap:12px}
   #factors span{background:transparent}
   #factors strong{font-size:1.125rem;margin-top:6px}
-  #demandPanel .report{padding:var(--space);grid-row:2}
+  #demandPanel .report{padding:var(--space)}
+  #demandPanel #forecast{grid-column:1;grid-row:2/4}
+  #demandPanel #scorecard,#demandPanel #cliff{grid-column:2}
+  #demandPanel #scorecard table{height:100%;font-size:1rem}
+  #demandPanel #scorecard thead{font-size:.875rem}
   #demandPanel #dataSource{position:absolute;top:0;right:0}
   #demandPanel:has(#outlook:not([hidden])) #dataSource{top:28px;right:18px}
-  #demandPanel:has(#outlook[hidden]){grid-template-rows:44px 1fr}
+  #demandPanel:has(#outlook[hidden]){grid-template-rows:44px 1fr 1fr}
   #demandPanel #columns{margin-block:24px}
   .chart{font-size:14px}
 }
@@ -576,7 +581,7 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
   #connections,#menuManager{padding-block:12px 6px}
   #connections h2{margin:0}
   #connections button{min-height:44px}
-  #insights #forecast{min-height:208px}
+  #insights #forecast{min-height:168px}
   #insights .report{padding:10px 16px}
   .orderDesk{gap:8px}
 }
@@ -755,4 +760,14 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 @media(max-width:359px){
   #toolbar{gap:2px}
   #orderHeading{font-size:.9375rem}
+}
+
+@media(max-height:780px), (min-width:1024px){
+  #scorecard :is(th,td){padding-block:2px}
+}
+@media(max-width:1023px) and (max-height:720px){
+  #scorecard table{margin-top:2px;font-size:.8125rem}
+  #scorecard :is(th,td){padding-block:1px}
+  #cliff .entry{display:flex}
+  #cliff .entry h2,#cliff #period{font-size:.75rem}
 }

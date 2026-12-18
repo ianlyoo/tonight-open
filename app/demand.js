@@ -12,7 +12,7 @@ const demand = (() => {
     const manage = wide.matches && overview;
     const demandHost = charts ? get('insights') : get('demandPanel');
     if (get('forecast').parentNode !== demandHost) {
-      for (const id of ['forecast','cliff','dataSource']) demandHost.append(get(id));
+      for (const id of ['forecast','scorecard','cliff','dataSource']) demandHost.append(get(id));
     }
     const menuHost = manage ? get('ordersPanel') : get('menuPanel');
     if (get('management').parentNode !== menuHost) menuHost.append(get('management'));
@@ -63,22 +63,40 @@ const demand = (() => {
     }).observe(node);
   }
   const number = n => n.toLocaleString('ko-KR');
-  function forecast(data) {
-    const {blocks,score,track_record:record} = data;
-    const series = [['last_week','past','지난주'],['forecast','estimate','추정']];
-    if (blocks.some(b => b.actual != null)) {
-      series.push(['actual','actual','실제']);
-      document.querySelector('.key .actual').hidden = false;
+  function scorecard({date,blocks,score}) {
+    const day = '일월화수목금토'[new Date(date).getUTCDay()];
+    get('scoreTitle').textContent = date.slice(5).replace('-','/')+'('+day+') 예보 성적표';
+    const rows = get('scoreRows');
+    for (const block of blocks) {
+      const result = score?.[block.id];
+      const row = rows.insertRow();
+      const label = document.createElement('th');
+      label.scope = 'row';
+      label.textContent = block.label;
+      row.append(label);
+      row.insertCell().textContent = number(block.forecast)+'건';
+      if (result?.status === 'scored') {
+        row.insertCell().textContent = number(block.actual)+'건';
+        row.insertCell().textContent = result.error_pct+'%';
+      } else {
+        const status = row.insertCell();
+        status.colSpan = 2;
+        status.textContent = !result ? '실측 대기' : result.status === 'no_forecast' ? '예보 없음' : '자료 부족';
+      }
     }
-    if (blocks.every(b => score?.[b.id])) get('forecastTitle').textContent = data.date.slice(5).replace('-','/')+' 성수 예보 결과';
-    get('fixedTime').querySelector('span').textContent = data.fixed_at.slice(11,16)+' 배율 인증';
-    get('record').textContent = '세 상권 '+record.cases+'회 중 '+record.closer_than_last_week+'회는 지난주보다 근접';
+    get('scorecard').hidden = false;
+  }
+  function forecast(data) {
+    const series = [['last_week','past','지난주'],['forecast','estimate','추정']];
+    const {blocks} = data;
+    scorecard(data);
+    get('fixedTime').querySelector('span').textContent = data.fixed_at.slice(11,16)+' 시점 인증 예보';
     const peak = Math.max(...blocks.flatMap(b => series.map(([key]) => b[key])));
     chart('columns',(node,w,h) => {
       const group = w / blocks.length;
       const step = Math.min(36,(group-6)/series.length);
       const width = Math.round(step*.78);
-      const base = h - (score ? 48 : 28);
+      const base = h - 26;
       svg(node,'path',{d:'M0 '+base+'H'+w,stroke:'var(--line)'});
       return blocks.map((block,index) => {
         const center = group*(index+.5);
@@ -93,30 +111,22 @@ const demand = (() => {
           desc.push(name+' '+value+'건');
         });
         label(node,center,base+20,block.label,'time');
-        const result = score?.[block.id];
-        if (score) {
-          const text = !result ? '집계 중' : result.status === 'scored' ? '오차 '+result.error_pct+'%' :
-            result.status === 'no_forecast' ? '예보 없음' : '자료 부족';
-          label(node,center,base+39,text,'error');
-          desc.push(text);
-        }
         return desc.join(' ');
       });
     });
     get('forecast').hidden = false;
   }
 
-  function bars(id,rows,max) {
-    chart(id,(node,w,h) => {
+  function bars(rows) {
+    chart('retention',(node,w,h) => {
       const step = h/rows.length;
-      const start = id === 'people' ? 56 : 124;
-      const end = w - (id === 'people' ? 74 : 44);
+      const start = 56, end = w - 46;
       return rows.map(({name,value,unit,highlight},i) => {
         const y = Math.round(step*(i+.5));
         const style = highlight ? 'focus' : 'standard';
         label(node,0,y+5,name,style,'start');
         svg(node,'rect',{x:start,y:y-5,width:end-start,height:10,rx:5,class:'trackBg'});
-        svg(node,'rect',{x:start,y:y-5,width:(end-start)*value/max,height:10,rx:5,class:'bar '+style});
+        svg(node,'rect',{x:start,y:y-5,width:(end-start)*value/100,height:10,rx:5,class:'bar '+style});
         const text = number(value)+unit;
         label(node,w,y+5,text,'value '+style,'end');
         return name+' '+text;
@@ -153,18 +163,10 @@ const demand = (() => {
   }
 
   function cliff(data) {
-    const period = data.window;
-    const limited = data.keep_22_to_23.filter(row=>row.observed_days);
-    get('period').textContent = '22시 대비'+(limited.length ? ' · *'+limited[0].observed_days+'일만 관측' : '');
-    get('peoplePeriod').textContent = period.days+'일 평균 · 추정';
-    const categories = data.keep_22_to_23.map(({category,pct,observed_days}) => ({
-      name:category+(observed_days ? '*' : ''),value:pct,unit:'%',highlight:category === '한식'
-    }));
-    bars('retention',categories,Math.max(100,...categories.map(row => row.value)));
-    const places = data.people_23h.filter(p => ['성수','광화문'].includes(p.area)).map(({area,value}) => ({
-      name:area,value,unit:'명',highlight:area === '성수'
-    }));
-    bars('people',places,Math.max(...places.map(row => row.value)));
+    const pay = data.korean_payments;
+    get('period').textContent = '공개 결제 · 한식 '+pay['22'].slots+'칸→'+pay['23'].slots+'칸';
+    bars(data.keep_22_to_23.filter(row=>['편의점','한식'].includes(row.category))
+      .map(({category,pct})=>({name:category,value:pct,unit:'%',highlight:category==='한식'})));
     get('cliff').hidden = false;
   }
 
@@ -200,11 +202,18 @@ const demand = (() => {
       last.setUTCDate(last.getUTCDate()-1);
       row('관측',start+'–'+last.toISOString().slice(5,10).replace('-','/')+' · '+range.days+'일 · 10분 단위');
       row('결제','해당 시간 공개 건수 ÷ 22시대 공개 건수');
-      row('인구','밤 11시대 추정 범위 중간값 평균');
+      for (const {category,pct,observed_days} of history.keep_22_to_23) {
+        row(category,pct+'%'+(observed_days ? ' · '+observed_days+'일만 관측' : ''));
+      }
+      row('생활인구','23시대 추정 범위 중간값 평균');
+      for (const {area,value} of history.people_23h) row(area,number(value)+'명 · 추정');
     }
     if (prediction) {
       row('상권',prediction.area+' · 전체 업종');
       row('기준','지난주 × 행사·혼잡도·날씨');
+      const record=prediction.track_record;
+      row('지난 검증',record.cases+'회 중 '+record.closer_than_last_week+'회 근접 · 지난주와 비교');
+      row('오차','예보와 실측의 차이 ÷ 실측');
       for (const block of prediction.blocks) {
         const result = prediction.score?.[block.id];
         if (!result) continue;
