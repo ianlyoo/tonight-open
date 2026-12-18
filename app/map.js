@@ -19,7 +19,17 @@ function createGuestMap(send) {
     hanip:{path:'M100,459 130,437 154,383 175,326 295,373 331,258 337,264 387,281 545,341 558,315'},
     bamsal:{path:'M100,459 130,437 154,383 237,158 242,145 260,95'},
     gyeoul:{path:'M100,459 135,517 97,557'},
-    neujeun:{path:'M100,459 130,437 154,383 277,430 389,471 490,509 541,543'}
+    neujeun:{path:'M100,459 130,437 154,383 277,430 389,471 490,509 541,543'},
+    gyeotbul:{path:'M100,459 56,367 64,345 29,333 35,311 20,247 28,239 59,156 9,126 -50,105 -209,54',legs:[['성수이로7길',125],['연무장길',251],['연무장5길',351],['성수일로6길',639]]},
+    soupjar:{path:'M100,459 56,367 64,345 29,333 35,311 20,247 28,239 78,104 -13,68 -174,14 -187,16 -202,10 -208,1 -507,-119',legs:[['성수이로7길',125],['연무장길',251],['연무장5길',406],['골목길',1036]]},
+    saekki:{path:'M100,459 56,367 64,345 29,333 35,311 20,247 28,239 78,104 -13,68 -174,14 -187,16 -202,10 -208,1 -522,-125 -691,-197',legs:[['성수이로7길',125],['연무장길',251],['연무장5길',406],['골목길',1236]]},
+    twinoven:{path:'M100,459 56,367 64,345 -236,237',legs:[['성수이로7길',125],['연무장길',444]]},
+    cheotdal:{path:'M100,459 -127,462',legs:[['성수일로4길',227]]},
+    mulgyul:{path:'M100,459 130,437 154,383 389,471 363,552 583,639',legs:[['성수일로4길',96],['연무장길',347],['성수이로14길',432],['성수이로16길',669]]},
+    bandalpan:{path:'M100,459 135,517 -72,720',legs:[['성수이로7길',68],['골목길',358]]},
+    sonagi:{path:'M100,459 130,437 154,383 277,430 331,449 230,757',legs:[['성수일로4길',96],['연무장길',285],['성수이로',609]]},
+    neulin:{path:'M100,459 130,437 154,383 215,215 331,258 337,264 379,278 382,270 397,275 408,243 413,237 416,236 461,252 464,244 573,285 581,267 598,217 725,264',legs:[['성수일로4길',96],['연무장7길',275],['성수일로6길',452],['골목길',569],['연무장11길',577],['아차산로',694],['연무장13길',706],['아차산로11길',766],['성수이로22길',901]]},
+    deulpan:{path:'M100,459 130,437 154,383 233,165 237,158 138,120 161,54 196,-37 228,-129',legs:[['성수일로4길',96],['연무장7길',336],['아차산로',442],['아차산로7길',707]]}
   };
   const desktop = matchMedia('(min-width:1024px)');
   const sort = byId('sort'), cancelSheet = byId('cancelSheet');
@@ -45,7 +55,7 @@ function createGuestMap(send) {
   const receipt = () => model.orders.find(o=>o.id === orderId && o.shopId === selected);
   const price = item => Math.round(item.price*(100-item.salePct)/100);
   const available = item => item.soldOut ? 0 : Math.min(item.stock ?? 99,99);
-  let model, selected, orderId, pane, matches, area, toastTimer, paying = false;
+  let model, selected, orderId, pane, matches, toastTimer, paying = false;
   let filter = '전체', step = -1;
   function element(tag,cls,text) {
     const node = document.createElement(tag);
@@ -81,7 +91,6 @@ function createGuestMap(send) {
   function results() {
     const query = simplify(search.value);
     return model.shops.filter(s=>{
-      if (area && !area.has(s.id)) return false;
       if (filter === '타임세일' && !s.sale) return false;
       if (filter === '연장 오픈' && s.state !== 'extended') return false;
       if (filter==='찜' && !saved.has(s.id)) return false;
@@ -92,10 +101,10 @@ function createGuestMap(send) {
   function resetFilter() {
     search.value = '';
     filter = '전체';
-    area = null;
     byId('filters').scrollLeft = 0;
   }
   function applyFilter(list=false) {
+    if (showingShop()) camera=browseCamera;
     step = -1;
     pane = list ? 'list' : 'map';
     redraw();
@@ -103,8 +112,7 @@ function createGuestMap(send) {
   categories.forEach(category=>{
     const chip = button('filter',category,()=>{
       filter = category;
-      if (filter==='전체') area=null;
-      if (!area) center();
+      center();
       chip.scrollIntoView({block:'nearest',inline:'nearest'});
       applyFilter(pane === 'list');
     });
@@ -118,24 +126,25 @@ function createGuestMap(send) {
     applyFilter(true);
     tray.scrollTop=0;
   };
-  search.oninput = () => applyFilter(true);
+  search.oninput = () => {center();applyFilter(true);};
   search.onkeydown = e => {
     if (e.key === 'Enter' && !e.isComposing) {search.blur(); applyFilter(true);}
   };
   byId('find').onclick = () => applyFilter(true);
-  byId('clearQuery').onclick = () => { search.value = ''; applyFilter(); search.focus(); };
+  byId('clearQuery').onclick = () => { search.value = ''; center(); applyFilter(); search.focus(); };
   byId('clearFilters').onclick = () => {resetFilter(); center(); applyFilter();};
   byId('showList').onclick = () => applyFilter(true);
   byId('viewMap').onclick = byId('hideShop').onclick = () => applyFilter();
   function openShop(id,order) {
     search.blur();
+    if (!showingShop()) browseCamera=camera;
     selected = id;
     orderId = order?.id;
     byId('orderDetails').hidden = true;
     byId('receiptSummary').setAttribute('aria-expanded','false');
     step = -1;
     pane = 'card';
-    center();
+    center(true);
     redraw();
   }
   function latest() {
@@ -210,13 +219,10 @@ function createGuestMap(send) {
     byId('myOrder').hidden = !latestOrder() || !!search.value;
     byId('find').hidden = !!search.value || !byId('myOrder').hidden;
     for (const chip of byId('filters').children) chip.setAttribute('aria-pressed',chip.dataset.category === filter);
-    byId('results').textContent = (area ? '현재 지도 내 ' : '성수동 ')+matches.length+'곳';
-    byId('showList').hidden = !matches.length || (pane!=='map' && !(pane==='card' && !receipt()));
-    byId('noMatches').hidden = !!matches.length;
-    byId('emptyTitle').textContent = filter==='찜' && !saved.size ? '아직 찜한 가게가 없어요' :
-      search.value ? '검색 결과가 없어요' : '조건에 맞는 가게가 없어요';
-    byId('shopRows').replaceChildren(...matches.map(storeRow));
+    rowKey=null;
+    byId('showList').hidden = pane!=='map' && !(pane==='card' && !receipt());
     const ids = new Set(matches.map(s=>s.id));
+    if (showingShop() && !ids.has(selected)) matches=[shop(),...matches];
     for (const s of model.shops) {
       let pin = pins.get(s.id);
       if (!pin) {
@@ -236,187 +242,196 @@ function createGuestMap(send) {
     }
   }
 
-  // 거리와 방향은 도로 좌표에만 적용한다. 글자와 간판은 확대해도 같은 크기다.
+  // 지도의 중심은 회전된 미터 좌표, 배율은 1m당 화면 픽셀이다.
   const labels = [...city.querySelectorAll('[data-xy]')].map(node=>{
     const [x,y,angle] = node.dataset.xy.split(',').map(Number);
-    return {node,x,y,angle};
+    return {node,x,y,angle,station:node.classList.contains('station')};
   });
-  const visible = new Set();
-  let dx=0, dy=0, zoom=1, moved=false;
+  const from = byId('origin');
   const showingShop = () => ['card','menu','pay'].includes(pane);
   const clamp = (value,min,max) => Math.max(min,Math.min(value,max));
+  const origin = {x:100,y:459}, hero = {x:461,y:252};
+  const maxScale=3.6;
+  let moved=false, camera, browseCamera, projection, rowKey, openHeight=120;
+  function updateList(visible) {
+    if (showingShop()) return;
+    const shops = matches.filter(s=>visible.has(s.id));
+    const key = shops.map(s=>s.id).join('.');
+    if (rowKey===key) return;
+    rowKey=key;
+    byId('results').textContent = '현재 지도 내 '+shops.length+'곳';
+    byId('noMatches').hidden=!!shops.length;
+    byId('emptyTitle').textContent = filter==='찜' && !saved.size ? '아직 찜한 가게가 없어요' :
+      search.value ? '검색 결과가 없어요' : '이 근처에는 가게가 없어요';
+    byId('showList').hidden = !shops.length || pane!=='map';
+    byId('shopRows').replaceChildren(...shops.map(storeRow));
+  }
   function placeMap() {
-    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const w=canvas.clientWidth, h=canvas.clientHeight;
     if (!model || !matches || !w || !h) return;
-    const rect = canvas.getBoundingClientRect();
-    const trayTop = tray.offsetTop;
-    const top = desktop.matches ? 0 : byId('mapHead').getBoundingClientRect().bottom-rect.top;
-    const bottom = desktop.matches ? h : trayTop;
-    canvas.style.setProperty('--covered',Math.max(0,h-bottom)+'px');
-    const height = bottom-top;
-    const overview = desktop.matches || pane==='map' || pane==='list';
-    const short = height<225 && !overview;
-    const bearing = short ? 17 : w>680 || overview ? -14 : -24;
-    const angle = bearing*Math.PI/180;
-    const cos = Math.cos(angle), sin = Math.sin(angle);
-    const fit = desktop.matches ? Math.min((w-140)/580,(height-140)/540) :
-      overview ? Math.min(w/430,(height-72)/560) : Math.min(w/520,(height-32)/560);
-    const filtered = overview && !area && !desktop.matches && matches.length &&
-      (filter!=='전체' || simplify(search.value));
-    let mid = desktop.matches ? [324,336] : overview ? [321,330] : [329,321];
-    let fitScale = Math.min(Math.max(fit,short ? .36 : .46),1.6);
-    if (filtered) {
-      const coords = matches.map(s=>[s.x*cos-s.y*sin,s.x*sin+s.y*cos]);
-      if (matches.length>1) coords.push([100*cos-459*sin,100*sin+459*cos]);
-      const ranges = [0,1].map(i=>{
-        const values = coords.map(point=>point[i]);
-        return [Math.min(...values),Math.max(...values)];
-      });
-      const [[l,r],[t,b]] = ranges;
-      fitScale = Math.max(.4,Math.min(fitScale,(w-100)/(r-l || 1),(height-150)/(b-t || 1)));
-      mid = [((l+r)*cos+(t+b)*sin)/2,((t+b)*cos-(l+r)*sin)/2];
-    }
-    const scale = fitScale*zoom;
-    const project = (x,y) => [(x*cos-y*sin)*scale,(x*sin+y*cos)*scale];
-    const origin = project(100,459), target = project(shop().x,shop().y);
-    const framing = pane === 'card' || (desktop.matches && showingShop());
-    const [mx,my] = project(...mid);
-    let cx = w/2-mx, cy = top+height/2-my;
-    if (framing) {
-      cx = clamp(cx,52-target[0],w-56-target[0]);
-      cy = clamp(cy,top+83-target[1],bottom-(short?32:64)-target[1]);
-      if (short && zoom===1) {
-        cx = clamp(w/2-(target[0]+origin[0])/2,50-target[0],w-50-target[0]);
-        cy = clamp((top+bottom+50-origin[1]-target[1])/2,top+78-target[1],bottom-30-target[1]);
-      }
-    }
-    cx += dx;
-    cy += dy;
+    const wide=desktop.matches, browsing=!showingShop();
+    const rect=canvas.getBoundingClientRect();
+    const top=wide ? 0 : byId('mapHead').offsetHeight;
+    if (pane==='map' && !wide && byId('noMatches').hidden) openHeight=tray.offsetHeight;
+    const bottom=wide ? h : pane==='list' ? h-openHeight : tray.offsetTop;
+    const height=bottom-top;
+    canvas.style.setProperty('--covered',h-bottom+'px');
+    const short=height<225 && !browsing && !wide;
+    const bearing=short ? 17 : wide || browsing ? -14 : -24;
+    const radians=bearing*Math.PI/180, cos=Math.cos(radians), sin=Math.sin(radians);
+    const project = p=>[p.x*cos-p.y*sin,p.x*sin+p.y*cos];
+    const start=project(origin);
+    const target=project(browsing ? hero : shop());
+    const filtered=browsing && (filter!=='전체' || simplify(search.value)) && matches.length;
+    const points=filtered ? matches.map(project) : [start,target];
+    const xs=points.map(p=>p[0]), ys=points.map(p=>p[1]);
+    const left=Math.min(...xs), right=Math.max(...xs), high=Math.min(...ys), low=Math.max(...ys);
+    const midX=w/2, midY=(top+bottom)/2+(browsing ? -6 : Math.min(22,height*.09));
+    const fit=Math.min((w-(wide ? 170 : 104))/(right-left || 1),(height-(short ? 104 : 132))/(low-high || 1));
+    const home=wide ? Math.min(w/865,height/705) : Math.min(w/480,height/625);
+    const initialScale=browsing ? filtered ? Math.min(fit,Math.max(home,1.08)) : home : Math.min(fit,wide ? 1.16 : .84);
+    // 확대해도 외곽의 빈 여백만 화면에 남지 않도록 도로가 있는 구간 안에서 움직인다.
+    const minScale=Math.min(wide ? .52 : .4,Math.max(initialScale,(w-48)/1550));
+    const k=clamp(camera?.scale ?? initialScale,minScale,maxScale);
+    const u=clamp(camera?.u ?? (left+right)/2,-720,890);
+    const west=clamp((-u-180)/520,0,1), east=clamp((u-420)/440,0,1);
+    const v=clamp(camera?.v ?? (high+low)/2,-248+164*west+318*east,748-738*west-218*east);
+    const cx=midX-u*k, cy=midY-v*k;
+    projection={u,v,scale:k,minScale,midX:midX+rect.left,midY:midY+rect.top};
+    const point = p=>{
+      const [x,y]=project(p);
+      return [cx+x*k,cy+y*k];
+    };
     city.setAttribute('viewBox','0 0 '+w+' '+h);
-    terrain.setAttribute('transform','translate('+cx+' '+cy+') rotate('+bearing+') scale('+scale+')');
-    terrain.style.setProperty('--pixel',1/scale+'px');
-    for (const {node,x,y,angle} of labels) {
-      const [u,v] = project(x,y);
-      let tilt = node.tagName === 'text' ? angle+bearing : 0;
-      if (tilt < -90) tilt += 180;
-      node.setAttribute('transform','translate('+(cx+u)+' '+(cy+v)+') rotate('+tilt+')');
-    }
-    const occupied = [];
-    const busy = box => occupied.some(r=>box.left<r.right+4 && box.right>r.left-4 && box.top<r.bottom+4 && box.bottom>r.top-4);
+    terrain.setAttribute('transform','translate('+cx+' '+cy+') rotate('+bearing+') scale('+k+')');
+    terrain.style.setProperty('--pixel',1/k+'px');
+    const occupied=[];
+    const box=(x1,y1,x2,y2)=>({x1,y1,x2,y2});
+    const busy=r=>occupied.some(f=>r.x1<f.x2+4 && r.x2>f.x1-4 && r.y1<f.y2+3 && r.y2>f.y1-3);
+    const inside=r=>r.x1>=3 && r.y1>=top+2 && r.x2<=w-3 && r.y2<=bottom-3;
     for (const control of canvas.querySelectorAll('.mapTools,.attr,.floating,.wideLegend')) {
-      if (control.offsetWidth) occupied.push(control.getBoundingClientRect());
+      if (!control.offsetWidth) continue;
+      const r=control.getBoundingClientRect();
+      occupied.push(box(r.left-rect.left,r.top-rect.top,r.right-rect.left,r.bottom-rect.top));
     }
-    const station = city.querySelector('.station');
-    const stop = station.getBoundingClientRect();
-    const stationVisible = overview && !busy(stop) && stop.top>top+rect.top && stop.bottom<rect.top+bottom;
-    station.style.visibility = stationVisible ? 'visible' : 'hidden';
-    if (stationVisible) occupied.push(stop);
-    const from = byId('origin');
-    for (const text of from.querySelectorAll('text')) text.style.visibility = 'visible';
-    const startBox = from.getBoundingClientRect();
-    if (short || busy(startBox) || cx+origin[0] < 0 || cy+origin[1] > bottom-24) {
-      for (const text of from.querySelectorAll('text')) text.style.visibility = 'hidden';
-    } else occupied.push(startBox);
-    visible.clear();
-    const priority = s => s.id === selected ? 3 : s.state === 'extended' ? 2 : s.state === 'open' ? 1 : 0;
-    for (const s of [...model.shops].sort((a,b)=>priority(b)-priority(a))) {
-      const pin = pins.get(s.id);
-      if (!pin || pin.hidden) continue;
-      const [u,v] = project(s.x,s.y);
-      const x=cx+u,y=cy+v;
-      pin.style.left = x+'px';
-      pin.style.top = y+'px';
-      if (x>=17 && x<=w-17 && y>=top+10 && y<=bottom-18) visible.add(s.id);
-      pin.classList.remove('minimal');
-      let box = pin.getBoundingClientRect();
-      const active = s.id === selected && framing;
-      if (!active && (busy(box) || box.left<rect.left || box.right>rect.right)) {
-        pin.classList.add('minimal');
-        box = pin.getBoundingClientRect();
-      }
-      const clipped = x<17 || x>w-17 || y<top+10 || y>bottom-18;
-      pin.style.visibility = !active && (short || busy(box) || clipped) ? 'hidden' : 'visible';
-      if (pin.style.visibility === 'visible') occupied.push(box);
+    const [ox,oy]=point(origin);
+    from.setAttribute('transform','translate('+ox+' '+oy+')');
+    const label=[
+      box(ox-15,oy-12,ox+111,oy+(browsing ? 11 : 29)),
+      box(ox-111,oy-12,ox+15,oy+(browsing ? 11 : 29))
+    ].find(r=>inside(r) && !busy(r));
+    const full=!short && label;
+    for (const text of from.querySelectorAll('text')) {
+      text.style.visibility=full ? 'visible' : 'hidden';
+      const right=label && label.x1===ox-15;
+      text.style.textAnchor=right ? 'start' : 'end';
+      text.setAttribute('x',right ? '18' : '-18');
     }
-    for (const {node} of labels.filter(l=>l.node!==from && (!stationVisible || l.node!==station)).reverse()) {
-      const box = node.getBoundingClientRect();
-      const skip = box.top < rect.top+top || box.bottom > rect.top+bottom || box.left < rect.left || box.right > rect.right || busy(box);
-      node.style.visibility = skip ? 'hidden' : 'visible';
-      if (!skip) occupied.push(box);
+    occupied.push(full ? label : box(ox-12,oy-12,ox+12,oy+12));
+    const streets=[];
+    for (const l of labels) {
+      if (l.node===from) continue;
+      const [x,y]=point(l);
+      let tilt=l.station ? 0 : l.angle+bearing;
+      if (tilt < -90) tilt+=180;
+      l.node.setAttribute('transform','translate('+x+' '+y+') rotate('+tilt+')');
+      const angle=tilt*Math.PI/180, length=l.node.textContent.trim().length*6;
+      const rx=Math.abs(Math.cos(angle))*length+6, ry=Math.abs(Math.sin(angle))*length+7;
+      const bounds=l.station ? box(x-12,y-12,x+15+length*1.8,y+12) : box(x-rx,y-ry,x+rx,y+ry);
+      if (!inside(bounds) || short || (k<.68 && l.node.classList.contains('minor'))) l.node.style.visibility='hidden';
+      else streets.push({l,bounds});
     }
-    if (!desktop.matches && pane === 'map' && matches.length) {
-      byId('results').textContent = '현재 지도 내 '+visible.size+'곳';
+    function showLabel({l,bounds}) {
+      const show=!busy(bounds);
+      l.node.style.visibility=show ? 'visible' : 'hidden';
+      if (show) occupied.push(bounds);
     }
-    byId('minus').disabled = zoom<=.82;
-    byId('plus').disabled = zoom>=2.8;
+    const stationsFirst=browsing && k>.54;
+    if (stationsFirst) streets.filter(s=>s.l.station).forEach(showLabel);
+    const visible=new Set();
+    const priority=s=>s.id===selected && !browsing ? 4 : s.id==='daltteum' ? 3 : s.state==='extended' ? 2 : 1;
+    for (const s of [...matches].sort((a,b)=>priority(b)-priority(a))) {
+      const pin=pins.get(s.id);
+      const [x,y]=point(s);
+      const active=s.id===selected && !browsing;
+      const clipped=x<8 || x>w-8 || y<top+12 || y>bottom-10;
+      if (!clipped) visible.add(s.id);
+      const half=Math.max(23,s.name.length*(wide?7:6.1)+(active ? 13 : 6));
+      const big=active ? box(x-half,y-78,x+half,y) : box(x-half,y-(wide?46:41),x+half,y+17);
+      const compact=!active && (!inside(big) || busy(big) || (k<.5 && priority(s)===1));
+      const bounds=compact ? box(x-14,y-22,x+14,y+10) : big;
+      const skip=clipped || (!active && (short || busy(bounds)));
+      pin.style.visibility=skip ? 'hidden' : 'visible';
+      if (skip) continue;
+      pin.classList.toggle('minimal',compact);
+      pin.style.left=x+'px';
+      pin.style.top=y+'px';
+      occupied.push(bounds);
+    }
+    streets.filter(s=>!stationsFirst || !s.l.station).forEach(showLabel);
+    byId('minus').disabled=k<=minScale;
+    byId('plus').disabled=k>=maxScale;
+    updateList(visible);
   }
-  function center(here=false) {
-    zoom = 1;
-    dx = dy = 0;
-    byId('inArea').hidden = true;
-    placeMap();
-    if (here && canvas.clientWidth) {
-      const point = byId('origin').getCTM();
-      const visibleHeight = desktop.matches ? canvas.clientHeight : tray.offsetTop+byId('mapHead').offsetHeight;
-      dx = canvas.clientWidth/2-point.e;
-      dy = visibleHeight/2-point.f;
-      placeMap();
-      byId('inArea').hidden = false;
-    }
+  function center(keepMap=false) {
+    camera=null;
+    if (!keepMap) browseCamera=null;
+    byId('inArea').hidden=true;
   }
-  function magnify(multiplier) {
-    zoom = clamp(zoom*multiplier,.82,2.8);
-    byId('inArea').hidden = false;
-    placeMap();
+  let frame;
+  function panTo(anchor,x,y,scale) {
+    const k=clamp(scale,anchor.minScale,maxScale);
+    const {midX,midY}=anchor;
+    camera={
+      u:anchor.u+(anchor.x-midX)/anchor.scale-(x-midX)/k,
+      v:anchor.v+(anchor.y-midY)/anchor.scale-(y-midY)/k,
+      scale:k
+    };
+    byId('inArea').hidden=desktop.matches || pane!=='map';
+    if (!frame) frame=requestAnimationFrame(()=>{frame=0;placeMap();});
+  }
+  function magnify(multiplier,x=projection.midX,y=projection.midY) {
+    panTo({...projection,x,y},x,y,projection.scale*multiplier);
   }
   new ResizeObserver(placeMap).observe(canvas);
   new ResizeObserver(placeMap).observe(tray);
   document.fonts.ready.then(placeMap);
-  byId('locate').onclick = () => {area=null; applyFilter(); center(true);};
-  byId('plus').onclick = () => magnify(1.28);
-  byId('minus').onclick = () => magnify(1/1.28);
-  byId('inArea').onclick = () => {
-    area=null;
-    drawResults();
-    placeMap();
-    area=new Set(visible);
-    byId('inArea').hidden=true;
-    applyFilter(true);
+  byId('locate').onclick=()=>{resetFilter();center();applyFilter();};
+  byId('plus').onclick=()=>magnify(1.28);
+  byId('minus').onclick=()=>magnify(1/1.28);
+  byId('inArea').onclick=()=>applyFilter(true);
+  canvas.onwheel=e=>{
+    e.preventDefault();
+    magnify(Math.exp(-clamp(e.deltaY,-170,170)*.002),e.clientX,e.clientY);
   };
-  canvas.onwheel = e => {e.preventDefault(); magnify(e.deltaY<0 ? 1.12 : 1/1.12);};
-  const fingers = new Map();
-  let drag, frame;
+  const fingers=new Map();
+  let drag;
   function gesture() {
-    const [a,b] = fingers.values();
+    const [a,b]=fingers.values();
     if (!a) return null;
     if (!b) return {x:a.x,y:a.y,distance:0};
     return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,distance:Math.hypot(b.x-a.x,b.y-a.y)};
   }
   function anchor() {
     const point=gesture();
-    drag = point && {...point,dx,dy,zoom};
+    drag=point && {...projection,...point};
   }
-  canvas.onpointerdown = e => {
+  canvas.onpointerdown=e=>{
     if (e.target.closest('.mapTools,.floating') || paying) return;
     (e.target.closest('[data-shop]') || canvas).setPointerCapture(e.pointerId);
     fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     moved=fingers.size>1;
     anchor();
   };
-  canvas.onpointermove = e => {
+  canvas.onpointermove=e=>{
     if (!fingers.has(e.pointerId)) return;
     fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     const point=gesture();
     if (!moved && Math.hypot(point.x-drag.x,point.y-drag.y)<5) return;
     moved=true;
-    if (drag.distance) zoom=clamp(drag.zoom*point.distance/drag.distance,.82,2.8);
-    const w=canvas.clientWidth*zoom/2, h=canvas.clientHeight*zoom/3;
-    dx=clamp(drag.dx+point.x-drag.x,-w,w);
-    dy=clamp(drag.dy+point.y-drag.y,-h,h);
-    byId('inArea').hidden=false;
-    if (!frame) frame=requestAnimationFrame(()=>{frame=0; placeMap();});
+    panTo(drag,point.x,point.y,drag.distance ? drag.scale*point.distance/drag.distance : drag.scale);
   };
-  canvas.onlostpointercapture = e => {
+  canvas.onlostpointercapture=e=>{
     fingers.delete(e.pointerId);
     anchor();
   };
@@ -452,11 +467,22 @@ function createGuestMap(send) {
     }
     return {items,count,total,subtotal};
   }
+  const largePhotos=new Set(root.dataset.large.split(' ').filter(Boolean));
   function food(meal) {
     const tile = element('span','dishTile');
     const type = meal.id;
     tile.dataset.food = type;
-    tile.append(icon(type,'illustration',48));
+    const fallback = () => tile.replaceChildren(icon(type,'illustration',48));
+    if (photos.has(type)) {
+      const image = foodThumbnail(type);
+      image.onerror=fallback;
+      image.loading='lazy';
+      if (largePhotos.has(type)) {
+        image.sizes='(min-width: 1024px) 150px, 34vw';
+        image.srcset='food/'+type+'.webp 400w, food/800/'+type+'.webp 800w';
+      }
+      tile.append(image);
+    } else fallback();
     return tile;
   }
   function mealRow(item) {
@@ -675,7 +701,7 @@ function createGuestMap(send) {
     }
     body.dataset.ready = ready;
   }
-  byId('guide').onclick = () => {step=0;center();redraw();};
+  byId('guide').onclick = () => {step=0;center(true);redraw();};
   byId('stop').onclick = () => {step=-1;redraw();};
   byId('next').onclick = () => {
     step++;
@@ -691,6 +717,7 @@ function createGuestMap(send) {
     root.dataset.pane = pane;
     root.classList.toggle('hasReceipt',pane==='card' && !!receipt());
     const buying = pane === 'menu' || pane === 'pay';
+    canvas.inert = !desktop.matches && pane==='list';
     byId('browse').hidden = showingShop();
     byId('shopCard').hidden = pane !== 'card';
     byId('buy').hidden = !buying;
@@ -736,9 +763,7 @@ function createGuestMap(send) {
       pane = linked || orderId ? 'card' : 'map';
       step=-1;
       cart.clear();
-      dx=dy=0;
-      zoom=1;
-      byId('inArea').hidden=true;
+      center();
     } else {
       for (const order of model.orders) {
         const old = before.orders.find(o=>o.id===order.id);
