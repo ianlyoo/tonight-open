@@ -1115,7 +1115,7 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
 .point[aria-expanded] text{fill:var(--brand)}
 #chartTip{
   position:fixed;z-index:8;left:0;top:0;pointer-events:none;
-  width:min(260px,calc(100vw - 24px));padding:14px 16px;
+  width:min(288px,calc(100vw - 24px));padding:14px 16px;
   border-radius:18px;background:#30271f;color:#fffdf8;
   box-shadow:0 5px 18px #2d1c1233,0 1px 3px #2d1c1226;
   font-size:.875rem;line-height:20px;font-weight:580
@@ -1227,4 +1227,69 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
 @media(prefers-reduced-motion:no-preference){
   .series .inView .trend{animation:traceLine 780ms var(--ease) both}
   @keyframes traceLine{from{clip-path:inset(-6px 100% -6px -6px)}to{clip-path:inset(-6px)}}
+}
+
+#signals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:none}
+#signals button{
+  min-width:0;border-radius:16px;color:var(--copy);background:var(--paper);
+  box-shadow:inset 0 0 0 1px var(--line);gap:7px;font-size:.9375rem;font-weight:680
+}
+#signals svg{width:18px;height:18px;flex:none;color:var(--brand)}
+#signals [aria-expanded],#eventInfo[aria-expanded]{color:var(--brand)}
+#tipExcluded{margin-top:6px;padding-top:6px;border-top:1px solid #ffffff30;font-size:.75rem;color:#ddd2c9}
+#tipExcluded b{display:block;color:#ffc366}
+#chartTip:has(#tipExcluded:not([hidden])) #tipValue{font-size:1rem;line-height:24px;margin-block:4px}
+#tipSource{line-height:1.5;text-wrap:balance}
+.series>.key{color:var(--copy);font-size:.8125rem;margin-top:5px}
+#ageBars text,.series #visitBars text{font-size:13px}
+#ageBars .mirrored{transform-origin:center top}
+#railBars .value{font-size:13px}
+#splits{display:grid;flex:1;align-content:space-evenly;gap:12px;margin-top:12px}
+.split{display:grid;grid-template-columns:74px 1fr;align-items:center;gap:8px}
+.split strong{font-weight:660;font-size:.875rem}
+.split>div{display:flex;gap:8px;position:relative}
+.split button{flex:1;justify-content:start;align-items:start;min-height:44px;padding-block:2px 14px;font-size:.8125rem;color:var(--copy)}
+.split button+button{justify-content:end}
+.split .bar{position:absolute;left:0;bottom:2px;height:10px;background:var(--lamp);border-radius:8px 0 0 8px}
+.split button+button .bar{left:auto;right:0;background:#587788;border-radius:0 8px 8px 0}
+.split.horizontal .point .bar{transform-origin:center}
+#ticketCard .plot,#eventCard .plot{display:flex;flex:1;align-items:center}
+#ticketBand{display:grid;width:100%;padding:14px 0;justify-content:stretch;text-align:center;font-size:.875rem;font-weight:560;color:var(--copy)}
+#ticketValue{font-size:1.375rem;line-height:32px;color:var(--ink);font-weight:810}
+#ticketBounds{display:flex;justify-content:space-between;font-size:.8125rem}
+#ticketBand .band{position:relative;display:block;height:14px;background:var(--tint);border-radius:12px;margin:12px}
+.band::before{content:"";position:absolute;left:var(--median);top:-7px;transform:translateX(-50%);height:28px;width:5px;border-radius:10px;background:var(--brand)}
+#eventInfo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;width:100%;padding:18px 0;text-align:left}
+#eventInfo strong{font-size:1.0625rem;line-height:1.5}
+#eventInfo span{grid-row:2;color:var(--quiet);font-size:.875rem;font-weight:540}
+#eventInfo svg{grid-area:1/2/3}
+@media(prefers-reduced-motion:no-preference){
+  #visitBars .bar,#ageBars .bar,#railBars .bar{animation-name:fillColumn}
+  #railBars .bar{transform-origin:center bottom}
+  .split.horizontal .point[aria-expanded] .bar{scale:1 1.08}
+  .split .bar,.band{animation:fillRow 540ms var(--ease)}
+  #signals button[aria-expanded]{scale:1.025}
+}
+@media(max-width:1023px){
+  #demandPanel #ageCard{height:300px}
+  #demandPanel #visitCard{height:276px}
+  #profileCard,#ticketCard,#eventCard{flex:none}
+  #signals button{font-size:.8125rem;gap:4px;white-space:nowrap}
+  #signals svg{width:16px;height:16px}
+  #signals #weather svg{display:none}
+  #ageBars text,#visitBars text{font-size:12px}
+  #railBars .value{font-size:11px}
+  .split{grid-template-columns:64px 1fr}
+  .split strong{font-size:.8125rem}
+}
+@media(max-width:359px){
+  #signals svg{display:none}
+  #signals button{font-size:.75rem}
+  #topics [data-topic]{font-size:.75rem}
+}
+@media(min-width:1024px){
+  #signals{grid-column:1/-1}
+  #demandPanel[data-topic=today]:has(#signals:not([hidden])){grid-template-rows:48px minmax(238px,1fr) minmax(264px,1fr)}
+  #demandPanel[data-topic=area]{grid-template-rows:minmax(200px,1fr) minmax(200px,1fr)}
+  #railCard{grid-row:1/3}
 }

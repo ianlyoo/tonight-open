@@ -97,10 +97,25 @@ const demand = (() => {
     activePoint = null;
     tip.hidden = true;
   }
+  function positionTip(point) {
+    const box = point.getBoundingClientRect();
+    const x = box.left + box.width/2;
+    const left = Math.max(12,Math.min(innerWidth-12-tip.offsetWidth,x-tip.offsetWidth/2));
+    const floor = Math.min(innerHeight-10,get('ownerHome').getBoundingClientRect().top-8);
+    const ceiling = (panel.contains(point) ? panel : get('ownerTabs')).getBoundingClientRect();
+    const top = panel.contains(point) ? ceiling.top : ceiling.bottom+6;
+    if (box.bottom<top || box.top>floor) return dismiss();
+    const below = box.top-top < floor-box.bottom;
+    const preferred = below ? box.bottom+10 : box.top-tip.offsetHeight-10;
+    tip.style.left = left+'px';
+    tip.style.top = Math.max(top,Math.min(preferred,floor-tip.offsetHeight))+'px';
+    tip.style.setProperty('--arrow',Math.max(16,Math.min(tip.offsetWidth-16,x-left))+'px');
+    tip.classList.toggle('below',below);
+  }
   function attach(point,detail) {
-    const {title,value,rows,source} = detail;
+    const {title,value,rows,source,excluded} = detail;
     point.classList.add('point');
-    point.setAttribute('aria-label',[title,value,...rows,source].join(', '));
+    point.setAttribute('aria-label',[title,value,...rows,excluded && '예보 미반영 '+excluded,source].filter(Boolean).join(', '));
     point.setAttribute('aria-controls',tip.id);
     function show() {
       if (activePoint===point) return;
@@ -114,20 +129,11 @@ const demand = (() => {
         line.textContent = text;
         return line;
       }));
+      get('tipExcluded').hidden = !excluded;
+      get('tipExcluded').querySelector('span').textContent = excluded || '';
       get('tipSource').textContent = source;
       tip.hidden = false;
-      const box = point.getBoundingClientRect();
-      const x = box.left + box.width/2;
-      const left = Math.max(12,Math.min(innerWidth-12-tip.offsetWidth,x-tip.offsetWidth/2));
-      const floor = Math.min(innerHeight-10,get('ownerHome').getBoundingClientRect().top-8);
-      const ceiling = (panel.contains(point) ? panel : get('ownerTabs')).getBoundingClientRect();
-      const top = panel.contains(point) ? ceiling.top : ceiling.bottom+6;
-      const below = box.top-top < floor-box.bottom;
-      const preferred = below ? box.bottom+10 : box.top-tip.offsetHeight-10;
-      tip.style.left = left+'px';
-      tip.style.top = Math.max(top,Math.min(preferred,floor-tip.offsetHeight))+'px';
-      tip.style.setProperty('--arrow',Math.max(16,Math.min(tip.offsetWidth-16,x-left))+'px');
-      tip.classList.toggle('below',below);
+      positionTip(point);
     }
     point.onpointerenter = event => { if (event.pointerType==='mouse') show(); };
     point.onpointerleave = event => { if (event.pointerType==='mouse' && activePoint===point) dismiss(); };
@@ -151,7 +157,10 @@ const demand = (() => {
     if (!activePoint?.contains(event.target)) dismiss();
   },true);
   document.addEventListener('keydown',event=>{ if (event.key==='Escape') dismiss(); });
-  document.addEventListener('scroll',dismiss,true);
+  document.addEventListener('scroll',()=>{
+    if (activePoint && activePoint===document.activeElement) positionTip(activePoint);
+    else dismiss();
+  },true);
   window.addEventListener('resize',dismiss);
   const cardSource = data => data.source.match(/상권현황\(([^,]+), ([^)]+)/).slice(1).join(' · ');
   const proofSource = data => data.fixed_at.slice(11,16)+' 시점 인증 · '+data.proof.method.match(/RFC \d+/)[0];
@@ -425,7 +434,7 @@ const demand = (() => {
     });
   }
 
-  function hourly(data,prediction) {
+  function hourly(data,prediction,extra,history) {
     const pay = data.payments_by_hour, people = data.people_by_hour;
     const {fri_sat:weekend,sun_thu:weekday} = pay.groups;
     const grain = data.payments_grain.slot_minutes;
@@ -443,7 +452,25 @@ const demand = (() => {
       };
     }));
     get('hourCard').hidden = false;
-    if (focus.usable) {
+    const visitors = extra?.gap_visitors;
+    if (visitors?.usable && history?.visitors_22h) {
+      get('gapCard').querySelector('h2').textContent = '방문객은 남고, 결제는 준다';
+      get('gapKey').textContent = '방문객 추정';
+      const rows = pay.all_nights.filter(r=>r.hour>=visitors.base_hour && r.hour<=visitors.hour);
+      lines('gapLines',rows.map(row=>{
+        const highlight = row.hour===visitors.hour;
+        const index = highlight ? visitors.all.visitors_index :
+          row.hour===visitors.base_hour ? row.index : history.visitors_22h.index;
+        const basis = '밤 '+(visitors.base_hour-12)+'시=100 · 방문객=인구×비거주 비율';
+        return {
+          title:row.label.slice(0,2)+'시',focus:highlight,values:[index,row.index],
+          detail:{title:row.label+' 방문객 추정과 결제',value:index+' / '+row.index,
+            rows:[basis+(highlight ? ' · '+visitors.nights_total+'일 중 '+visitors.nights_held+'일 같은 방향' : '')],
+            source:'OA-21285 인구 추정 · OA-22385 신한카드 내국인 표본'}
+        };
+      }));
+      get('gapCard').hidden = false;
+    } else if (focus.usable) {
       const rows = pay.all_nights.filter(r=>r.hour>=pay.base_hour && r.hour<=focus.hour);
       lines('gapLines',rows.map(row=>{
         const persons = people.all_nights.find(r=>r.hour===row.hour);
@@ -484,7 +511,7 @@ const demand = (() => {
     get('weekCard').hidden = false;
   }
 
-  function sources(prediction,history,facts) {
+  function sources(prediction,history,facts,extra) {
     const list = get('sources');
     function row(key,value) {
       const dt = document.createElement('dt');
@@ -559,13 +586,25 @@ const demand = (() => {
       row('표본 적음','자정 이후 공개 칸 부족 · 결제 과대 추정 가능');
       row('요일','요일별 3일 · 일요일 밤 11시는 2일');
       const gap = facts.gap.hours.find(d=>d.hour===23);
-      if (gap.usable) {
+      if (gap.usable && !extra?.gap_visitors?.usable) {
         row('밤 9시 대비','인구와 결제 각각 밤 9시 평균 = 100');
         row('밤 11시',gap.nights_total+'일 중 '+gap.nights_held+'일 사람 지수가 더 높음');
       }
       row('인구','OA-21285 · 시간대별 추정 중간값 평균 · 거주자 포함');
     }
-    if (prediction || history || facts) {
+    if (extra) {
+      if (extra.gap_visitors.usable) {
+        row('방문객 추정','OA-21285 · 인구 중간값 × 비거주 비율');
+        row('밤 9시 대비','방문객과 결제 각각 밤 9시 평균 = 100');
+        row('밤 11시',extra.gap_visitors.nights_total+'일 중 '+extra.gap_visitors.nights_held+'일 방문객 지수가 더 높음');
+      }
+      if (extra.profile_people.usable) row('연령·성별','OA-21285 · 거주자 포함 · 60대와 70세 이상 합산');
+      if (extra.profile_payments.usable) row('결제 비율','OA-22385 · 공개 칸 평균 · 건수·금액 기준 미표기');
+      if (extra.ticket.usable) row('건당 금액','OA-22385 · 금액 중간값 ÷ 건수 · 가운데 50% 범위');
+      if (extra.tonight_signals) row('예보 입력','OA-21285 인구·날씨·행사 · OA-15486 문화행사');
+      if (extra.subway.usable) row('지하철','OA-12252(기획안 표기) · 2026년 10월 합계 ÷ 31 · 승하차 구분 없음');
+    }
+    if (prediction || history || facts || extra) {
       row('표본','신한카드 내국인 · 미공개 구간 있음');
       row('서울시','도시데이터 OA-21285 · 상권 OA-22385'+
         (prediction ? '\n문화행사 OA-15486' : ''));
@@ -584,7 +623,9 @@ const demand = (() => {
     }
   }
   async function build() {
-    const [prediction,history,facts] = await Promise.all([read('forecast'),read('cliff'),read('hourly')]);
+    const [prediction,history,facts,extra] = await Promise.all([
+      read('forecast'),read('cliff'),read('hourly'),read('insights')
+    ]);
     if (prediction && history) {
       historyData = history;
       inputs = history.nudge;
@@ -598,9 +639,10 @@ const demand = (() => {
       cliff(history);
       people(history);
     }
-    if (facts) hourly(facts,prediction);
-    sources(prediction,history,facts);
-    get('noData').hidden = !!(prediction || history || facts);
+    if (facts) hourly(facts,prediction,extra,history);
+    if (extra) showInsights(extra,{get,attach,chart,point,svg,label,number});
+    sources(prediction,history,facts,extra);
+    get('noData').hidden = !!(prediction || history || facts || extra);
   }
   let ready;
   return {update,load:() => ready ??= build(),reset:() => select(tabs[0],false)};

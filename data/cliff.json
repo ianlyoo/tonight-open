@@ -8,6 +8,7 @@
     "slot_minutes": 10,
     "last_week_slots": {"00-02": 7}
   },
+  "visitors_22h": {"points": 125, "mean": 6458.84, "index": 67},
   "people_23h": [
     {
       "area": "성수",

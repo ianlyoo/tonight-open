@@ -15,6 +15,8 @@ const files = {
   '/map.css':['app/map.css','text/css'],
   '/app.js':['app/app.js','text/javascript'],
   '/estimate.js':['estimate.cjs','text/javascript'],
+  '/insights.js':['app/insights.js','text/javascript'],
+  '/data/insights.json':['data/insights.json','application/json'],
   '/demand.js':['app/demand.js','text/javascript'],
   '/data/cliff.json':['data/cliff.json','application/json'],
   '/data/hourly.json':['data/hourly.json','application/json'],

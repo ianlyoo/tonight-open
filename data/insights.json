@@ -1,0 +1,693 @@
+{
+ "window": {
+  "from": "2026-11-27",
+  "to": "2026-12-18",
+  "nights": 21,
+  "to_excluded": true,
+  "night_rule": "00시대·01시대는 전날 밤에 포함",
+  "late_hours": "21·22·23시대"
+ },
+ "area": "성수카페거리 POI068",
+ "visitors": {
+  "usable": true,
+  "unit": "인구 중 비거주자·거주자 비율(%), 응답 시점 평균",
+  "source": "OA-21285 · 서울시 실시간 인구 추정",
+  "hours": [
+   {
+    "hour": 18,
+    "label": "18시대",
+    "non_resident_pct": 69.1,
+    "resident_pct": 30.9,
+    "nights": 21,
+    "nights_total": 21,
+    "points": 124,
+    "missing": 0
+   },
+   {
+    "hour": 19,
+    "label": "19시대",
+    "non_resident_pct": 62.6,
+    "resident_pct": 37.4,
+    "nights": 20,
+    "nights_total": 21,
+    "points": 120,
+    "missing": 0
+   },
+   {
+    "hour": 20,
+    "label": "20시대",
+    "non_resident_pct": 58.6,
+    "resident_pct": 41.4,
+    "nights": 21,
+    "nights_total": 21,
+    "points": 120,
+    "missing": 0
+   },
+   {
+    "hour": 21,
+    "label": "21시대",
+    "non_resident_pct": 53.5,
+    "resident_pct": 46.5,
+    "nights": 21,
+    "nights_total": 21,
+    "points": 126,
+    "missing": 0
+   },
+   {
+    "hour": 22,
+    "label": "22시대",
+    "non_resident_pct": 43.7,
+    "resident_pct": 56.3,
+    "nights": 21,
+    "nights_total": 21,
+    "points": 125,
+    "missing": 0
+   },
+   {
+    "hour": 23,
+    "label": "23시대",
+    "non_resident_pct": 33.0,
+    "resident_pct": 67.0,
+    "nights": 21,
+    "nights_total": 21,
+    "points": 125,
+    "missing": 0
+   },
+   {
+    "hour": 0,
+    "label": "00시대",
+    "non_resident_pct": 34.3,
+    "resident_pct": 65.8,
+    "nights": 21,
+    "nights_total": 21,
+    "points": 126,
+    "missing": 0
+   },
+   {
+    "hour": 1,
+    "label": "01시대",
+    "non_resident_pct": 28.5,
+    "resident_pct": 71.5,
+    "nights": 21,
+    "nights_total": 21,
+    "points": 126,
+    "missing": 0
+   }
+  ],
+  "field_behaviour": [
+   {
+    "hour": 18,
+    "distinct_values": 79,
+    "repeat_share_pct": 3.9,
+    "min": 53.9,
+    "max": 80.0
+   },
+   {
+    "hour": 19,
+    "distinct_values": 83,
+    "repeat_share_pct": 7.0,
+    "min": 50.1,
+    "max": 77.6
+   },
+   {
+    "hour": 20,
+    "distinct_values": 88,
+    "repeat_share_pct": 3.0,
+    "min": 43.9,
+    "max": 73.7
+   },
+   {
+    "hour": 21,
+    "distinct_values": 90,
+    "repeat_share_pct": 1.0,
+    "min": 41.5,
+    "max": 68.0
+   },
+   {
+    "hour": 22,
+    "distinct_values": 102,
+    "repeat_share_pct": 0.0,
+    "min": 30.6,
+    "max": 59.3
+   },
+   {
+    "hour": 23,
+    "distinct_values": 93,
+    "repeat_share_pct": 1.0,
+    "min": 23.1,
+    "max": 47.8
+   },
+   {
+    "hour": 0,
+    "distinct_values": 84,
+    "repeat_share_pct": 2.9,
+    "min": 26.4,
+    "max": 44.1
+   },
+   {
+    "hour": 1,
+    "distinct_values": 76,
+    "repeat_share_pct": 1.0,
+    "min": 23.3,
+    "max": 37.1
+   }
+  ]
+ },
+ "gap_visitors": {
+  "hour": 23,
+  "base_hour": 21,
+  "all": {
+   "visitors_index": 43,
+   "payments_index": 21,
+   "visitors_21": 9697,
+   "visitors_23": 4130
+  },
+  "fri_sat": {
+   "visitors_index": 44,
+   "payments_index": 23,
+   "visitors_21": 11433,
+   "visitors_23": 5024
+  },
+  "sun_thu": {
+   "visitors_index": 42,
+   "payments_index": 20,
+   "visitors_21": 9002,
+   "visitors_23": 3769
+  },
+  "nights_held": 20,
+  "nights_total": 21,
+  "nights_failed": 0,
+  "nights_untestable": 1,
+  "usable": true,
+  "min_margin": 11,
+  "by_night": [
+   {
+    "night": "2026-11-27",
+    "weekday": "금",
+    "verdict": "held",
+    "visitors_index": 44,
+    "payments_index": 26
+   },
+   {
+    "night": "2026-11-28",
+    "weekday": "토",
+    "verdict": "held",
+    "visitors_index": 40,
+    "payments_index": 19
+   },
+   {
+    "night": "2026-11-29",
+    "weekday": "일",
+    "verdict": "held",
+    "visitors_index": 40,
+    "payments_index": 10
+   },
+   {
+    "night": "2026-11-30",
+    "weekday": "월",
+    "verdict": "held",
+    "visitors_index": 42,
+    "payments_index": 19
+   },
+   {
+    "night": "2026-12-01",
+    "weekday": "화",
+    "verdict": "held",
+    "visitors_index": 43,
+    "payments_index": 25
+   },
+   {
+    "night": "2026-12-02",
+    "weekday": "수",
+    "verdict": "held",
+    "visitors_index": 42,
+    "payments_index": 14
+   },
+   {
+    "night": "2026-12-03",
+    "weekday": "목",
+    "verdict": "held",
+    "visitors_index": 37,
+    "payments_index": 20
+   },
+   {
+    "night": "2026-12-04",
+    "weekday": "금",
+    "verdict": "held",
+    "visitors_index": 42,
+    "payments_index": 21
+   },
+   {
+    "night": "2026-12-05",
+    "weekday": "토",
+    "verdict": "held",
+    "visitors_index": 49,
+    "payments_index": 25
+   },
+   {
+    "night": "2026-12-06",
+    "weekday": "일",
+    "verdict": "held",
+    "visitors_index": 42,
+    "payments_index": 25
+   },
+   {
+    "night": "2026-12-07",
+    "weekday": "월",
+    "verdict": "held",
+    "visitors_index": 45,
+    "payments_index": 24
+   },
+   {
+    "night": "2026-12-08",
+    "weekday": "화",
+    "verdict": "held",
+    "visitors_index": 46,
+    "payments_index": 18
+   },
+   {
+    "night": "2026-12-09",
+    "weekday": "수",
+    "verdict": "held",
+    "visitors_index": 40,
+    "payments_index": 23
+   },
+   {
+    "night": "2026-12-10",
+    "weekday": "목",
+    "verdict": "held",
+    "visitors_index": 42,
+    "payments_index": 18
+   },
+   {
+    "night": "2026-12-11",
+    "weekday": "금",
+    "verdict": "held",
+    "visitors_index": 47,
+    "payments_index": 23
+   },
+   {
+    "night": "2026-12-12",
+    "weekday": "토",
+    "verdict": "held",
+    "visitors_index": 42,
+    "payments_index": 21
+   },
+   {
+    "night": "2026-12-13",
+    "weekday": "일",
+    "verdict": "untestable",
+    "visitors_index": null,
+    "payments_index": null
+   },
+   {
+    "night": "2026-12-14",
+    "weekday": "월",
+    "verdict": "held",
+    "visitors_index": 44,
+    "payments_index": 22
+   },
+   {
+    "night": "2026-12-15",
+    "weekday": "화",
+    "verdict": "held",
+    "visitors_index": 42,
+    "payments_index": 18
+   },
+   {
+    "night": "2026-12-16",
+    "weekday": "수",
+    "verdict": "held",
+    "visitors_index": 40,
+    "payments_index": 29
+   },
+   {
+    "night": "2026-12-17",
+    "weekday": "목",
+    "verdict": "held",
+    "visitors_index": 44,
+    "payments_index": 16
+   }
+  ],
+  "rule": "방문객 = 인구 범위 중간값 × 비거주자 비율. 21시대=100. 방문객 지수 > 결제 지수인 밤이 17일 이상이면 usable",
+  "payments_rule": "결제는 hourly.json과 같다(10분 칸 6개 중 3개 이상)"
+ },
+ "profile_people": {
+  "usable": true,
+  "unit": "인구 연령대·성별 비율(%), 21~23시대 응답 시점 평균",
+  "source": "OA-21285 · 서울시 실시간 인구 추정",
+  "by_hour": {
+   "21": {
+    "age_pct": {
+     "0": 1.4,
+     "10": 6.4,
+     "20": 29.0,
+     "30": 20.4,
+     "40": 13.3,
+     "50": 12.9,
+     "60": 9.7,
+     "70": 6.9
+    },
+    "sex_pct": {
+     "male": 48.7,
+     "female": 51.3
+    },
+    "points": 126
+   },
+   "22": {
+    "age_pct": {
+     "0": 1.7,
+     "10": 5.5,
+     "20": 25.4,
+     "30": 19.9,
+     "40": 13.9,
+     "50": 14.2,
+     "60": 11.2,
+     "70": 8.3
+    },
+    "sex_pct": {
+     "male": 50.3,
+     "female": 49.7
+    },
+    "points": 125
+   },
+   "23": {
+    "age_pct": {
+     "0": 2.0,
+     "10": 5.0,
+     "20": 21.5,
+     "30": 19.3,
+     "40": 14.3,
+     "50": 15.5,
+     "60": 12.8,
+     "70": 9.7
+    },
+    "sex_pct": {
+     "male": 52.0,
+     "female": 48.0
+    },
+    "points": 125
+   },
+   "21-23": {
+    "age_pct": {
+     "0": 1.7,
+     "10": 5.6,
+     "20": 25.3,
+     "30": 19.8,
+     "40": 13.8,
+     "50": 14.2,
+     "60": 11.2,
+     "70": 8.3
+    },
+    "sex_pct": {
+     "male": 50.3,
+     "female": 49.7
+    },
+    "points": 376
+   }
+  }
+ },
+ "profile_payments": {
+  "usable": true,
+  "source": "OA-22385 · 신한카드 내국인 표본",
+  "by_hour": {
+   "21": {
+    "age_pct": {
+     "10": 2.5,
+     "20": 35.5,
+     "30": 28.6,
+     "40": 14.6,
+     "50": 12.8,
+     "60": 6.0
+    },
+    "sex_pct": {
+     "male": 48.1,
+     "female": 51.9
+    },
+    "kind_pct": {
+     "personal": 80.6,
+     "corporate": 19.4
+    },
+    "slots": 118
+   },
+   "22": {
+    "age_pct": {
+     "10": 2.4,
+     "20": 35.0,
+     "30": 31.8,
+     "40": 13.0,
+     "50": 13.1,
+     "60": 4.7
+    },
+    "sex_pct": {
+     "male": 51.1,
+     "female": 48.9
+    },
+    "kind_pct": {
+     "personal": 85.5,
+     "corporate": 14.5
+    },
+    "slots": 116
+   },
+   "23": {
+    "age_pct": {
+     "10": 2.8,
+     "20": 27.4,
+     "30": 37.3,
+     "40": 12.9,
+     "50": 13.4,
+     "60": 6.2
+    },
+    "sex_pct": {
+     "male": 61.2,
+     "female": 38.8
+    },
+    "kind_pct": {
+     "personal": 89.5,
+     "corporate": 10.5
+    },
+    "slots": 93
+   },
+   "21-23": {
+    "age_pct": {
+     "10": 2.6,
+     "20": 33.0,
+     "30": 32.2,
+     "40": 13.5,
+     "50": 13.1,
+     "60": 5.6
+    },
+    "sex_pct": {
+     "male": 52.9,
+     "female": 47.1
+    },
+    "kind_pct": {
+     "personal": 84.9,
+     "corporate": 15.1
+    },
+    "slots": 327
+   }
+  },
+  "count_test": {
+   "slots": 327,
+   "female_share_times_count_whole": 19
+  },
+  "basis": "서울시 페이지에 정의 없음. 항목명 CMRCL_{연령}_RATE · CMRCL_MALE/FEMALE_RATE · CMRCL_PERSONAL/CORPORATION_RATE 그대로 표기",
+  "unit": "공개된 10분 칸의 비율을 단순 평균(%)"
+ },
+ "ticket": {
+  "usable": true,
+  "source": "OA-22385 · 신한카드 내국인 표본",
+  "slots": 327,
+  "median": 29600,
+  "q1": 17900,
+  "q3": 41500,
+  "range_width_won": {
+   "10000": 54,
+   "50000": 145,
+   "100000": 128
+  },
+  "range_halfwidth_pct_median": 4.3,
+  "per_payment_low_median": 28600,
+  "per_payment_high_median": 31000,
+  "demo_ticket": 24400,
+  "demo_percentile": 37,
+  "unit": "원/건: 10분 칸의 결제금액 범위 중간값 ÷ 결제 건수, 21~23시대 칸의 분포"
+ },
+ "tonight_signals": {
+  "date": "2026-12-18",
+  "snapshot": {
+   "id": 9088,
+   "collected_at": "2026-12-18T18:03:02+09:00"
+  },
+  "weather": {
+   "temp_c": 1.2,
+   "precipitation": "-",
+   "precip_type": "없음",
+   "sunset": "17:16",
+   "weather_time": "2026-12-18 18:00"
+  },
+  "crowd": {
+   "time": "2026-12-18 23:00",
+   "level": "여유",
+   "min": 16000,
+   "max": 18000,
+   "source": "OA-21285 FCST_PPLTN"
+  },
+  "events_counted": [
+   {
+    "title": "[성동문화재단] 크리스마스 발레 [호두까기 인형]",
+    "place": "소월아트홀",
+    "period": "2026-12-18~2026-12-19",
+    "time": "12.18.(금) 19:30 / 12.19.(토) 15:00",
+    "source": "OA-15486",
+    "cultural_events_id": 427
+   }
+  ],
+  "events_seen_excluded": [
+   {
+    "title": "[성동문화재단] 성수아뜰리에 연말기획전시 《겨울， 서로의 온기가 되는 풍경》",
+    "place": "스탈릿 성수 3층 성수아뜰리에 (성수역 4번 출구 외부 연결통로)",
+    "period": "2026-12-10~2026-12-31",
+    "source": "OA-21285 EVENT_STTS",
+    "rule": "기간 14일 초과 상설 행사라 제외"
+   }
+  ],
+  "not_in_forecast": [
+   {
+    "title": "[성동문화재단] 성수아뜰리에 연말기획전시 《겨울, 서로의 온기가 되는 풍경》",
+    "place": "스탈릿 성수 3층 성수아뜰리에 (성수역 4번 출구 외부 연결통로)",
+    "period": "2026-12-10~2026-12-31",
+    "time": "10:00~18:00 (일·월·공휴일 휴관)",
+    "source": "OA-15486",
+    "cultural_events_id": 446
+   }
+  ],
+  "air": {
+   "time": "2026-12-18 18:00",
+   "index": "보통",
+   "index_value": "59.0",
+   "pm10": "32",
+   "pm25": "19",
+   "used_by_forecast": false,
+   "source": "OA-21285 WEATHER_STTS, 예보가 쓴 같은 스냅숏"
+  },
+  "blocks": [
+   {
+    "block": "21-22",
+    "frozen_at": "2026-12-18T18:03:05+09:00",
+    "tsa_time_utc": "Dec 18 09:03:05 2026 GMT",
+    "signal": "FLAT",
+    "expected_ratio": 1.037,
+    "multipliers": {
+     "event": 1.08,
+     "people": 0.96,
+     "weather": 1.0
+    },
+    "reason_event": "단기·야간 행사 1건(OA-21285 0 + OA-15486 1 · 상설 1건 제외, 계수 ×1.08)",
+    "reason_people": "23:00 예측 16,000~18,000명(여유, OA-21285 FCST_PPLTN · 계수 ×0.96)",
+    "reason_weather": "기온 1.2°C(강수 없음) · 일몰 17:16 (OA-21285 · 계수 ×1.00)"
+   },
+   {
+    "block": "22-24",
+    "frozen_at": "2026-12-18T18:03:05+09:00",
+    "tsa_time_utc": "Dec 18 09:03:06 2026 GMT",
+    "signal": "FLAT",
+    "expected_ratio": 0.989,
+    "multipliers": {
+     "event": 1.03,
+     "people": 0.96,
+     "weather": 1.0
+    },
+    "reason_event": "단기·야간 행사 1건(OA-21285 0 + OA-15486 1 · 상설 1건 제외, 계수 ×1.03)",
+    "reason_people": "23:00 예측 16,000~18,000명(여유, OA-21285 FCST_PPLTN · 계수 ×0.96)",
+    "reason_weather": "기온 1.2°C(강수 없음) · 일몰 17:16 (OA-21285 · 계수 ×1.00)"
+   },
+   {
+    "block": "00-02",
+    "frozen_at": "2026-12-18T18:03:06+09:00",
+    "tsa_time_utc": "Dec 18 09:03:06 2026 GMT",
+    "signal": "FLAT",
+    "expected_ratio": 0.96,
+    "multipliers": {
+     "event": 1.0,
+     "people": 0.96,
+     "weather": 1.0
+    },
+    "reason_event": "자정 이후 종료 확인 행사 0건 (OA-21285 EVENT_STTS · 소건수 비표출 주의 구간)",
+    "reason_people": "23:00 예측 16,000~18,000명(여유, OA-21285 FCST_PPLTN · 계수 ×0.96)",
+    "reason_weather": "기온 1.2°C(강수 없음) · 일몰 17:16 (OA-21285 · 계수 ×1.00)"
+   }
+  ]
+ },
+ "subway": {
+  "usable": true,
+  "split_usable": false,
+  "split_reason": "표에 승차·하차 구분이 없고 20시대 열도 없다(h21~h01만)",
+  "stations": [
+   {
+    "station": "성수",
+    "line": "2호선",
+    "ym": "202610",
+    "monthly_total": {
+     "21": 147098,
+     "22": 95249,
+     "23": 35503,
+     "00": 9546,
+     "01": 1008
+    },
+    "per_day": {
+     "21": 4745,
+     "22": 3073,
+     "23": 1145,
+     "00": 308,
+     "01": 33
+    },
+    "index": {
+     "21": 100,
+     "22": 65,
+     "23": 24,
+     "00": 6,
+     "01": 1
+    },
+    "night_21_02": 288404,
+    "all_day": 3775906,
+    "all_day_per_day": 121803,
+    "night_share_pct": 7.6
+   },
+   {
+    "station": "뚝섬",
+    "line": "2호선",
+    "ym": "202610",
+    "monthly_total": {
+     "21": 58613,
+     "22": 38168,
+     "23": 17382,
+     "00": 3946,
+     "01": 76
+    },
+    "per_day": {
+     "21": 1891,
+     "22": 1231,
+     "23": 561,
+     "00": 127,
+     "01": 2
+    },
+    "index": {
+     "21": 100,
+     "22": 65,
+     "23": 30,
+     "00": 7,
+     "01": 0
+    },
+    "night_21_02": 118185,
+    "all_day": 1563749,
+    "all_day_per_day": 50444,
+    "night_share_pct": 7.6
+   }
+  ],
+  "what": "subway_baselines는 수집기가 data/subway_night_202610.json을 그대로 넣은 표. ym=202610 한 달, 역·호선별 시간대 인원. 하루 평균이 아닌 월 합계(성수 all_day 3,775,906명).",
+  "dataset": "표와 수집기 코드에는 데이터셋 번호가 없다. 출품 기획안 p.2가 «OA-12252, 2026-10»으로 적는다",
+  "per_day_rule": "10월 31일로 나눈 값"
+ }
+}

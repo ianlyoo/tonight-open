@@ -367,6 +367,27 @@ test('the owner forecast is a static public record, never a sample or a room sna
   assert.equal(gap.all.people_index,index(facts.people_by_hour));
   assert.equal(gap.all.payments_index,index(pay));
   assert.equal(facts.by_weekday.hours.find(d=>d.hour===gap.hour).days.length,7);
+  const extra=await fetch(new URL('insights.json',response.url));
+  assert.match(extra.headers.get('content-type'),/^application\/json/);
+  const insights=await extra.json();
+  assert.deepEqual(insights,require('./data/insights.json'));
+  assert(!insights.sample);
+  const visitors=insights.gap_visitors;
+  assert(visitors.usable && visitors.nights_held>=17);
+  assert.equal(Math.round(cliff.visitors_22h.mean/visitors.all.visitors_21*100),cliff.visitors_22h.index);
+  assert.equal(visitors.all.payments_index,index(pay));
+  for (const v of insights.visitors.hours) assert(Math.abs(v.resident_pct+v.non_resident_pct-100)<.2);
+  const {q1,median,q3}=insights.ticket;
+  assert(q1<median && median<q3);
+  for (const b of insights.tonight_signals.blocks) {
+    assert(data.blocks.some(f=>f.id===b.block));
+    assert.equal(b.frozen_at.slice(0,16),data.fixed_at.slice(0,16));
+  }
+  assert.equal(insights.subway.split_usable,false);
+  for (const s of insights.subway.stations) {
+    for(const [h,n] of Object.entries(s.monthly_total)) assert.equal(s.per_day[h],Math.round(n/31));
+  }
+  for (const id of ['OA-21285','OA-22385','OA-15486','OA-12252']) assert(readme.includes(id));
 });
 test('QR guests cannot control the shop or sign up, invalid orders are rejected at the HTTP boundary',async t=>{
   const app=server();
