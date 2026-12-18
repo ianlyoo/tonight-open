@@ -88,7 +88,7 @@ body[data-mode=welcome]{
 [data-mode=welcome] .panes{position:relative}
 #nightStory{display:none}
 [data-mode=welcome] #nightStory{
-  display:grid;position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);width:min(88%,348px);
+  display:grid;position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);width:min(88%,348px);
   gap:12px;pointer-events:none;font-size:1rem;line-height:22px;font-weight:670;letter-spacing:-.03em
 }
 #nightStory>div{display:flex;align-items:center;gap:8px;transform-origin:left bottom}
@@ -99,6 +99,43 @@ body[data-mode=welcome]{
 #nightStory .request span{border-radius:18px 18px 4px 18px;background:#ffe7bf}
 #nightStory .open span{background:var(--lamp)}
 #nightStory .open .sign{filter:drop-shadow(0 0 14px #ffb437cf)}
+#nightPoster{
+  display:grid;justify-items:center;gap:5px;padding:18px 10px 14px;margin-top:8px;position:relative;
+  color:#fffaf1;border-radius:22px;background:linear-gradient(125deg,#302934fa,#201f2bfa);
+  border:1px solid #ffca7b70;box-shadow:0 8px 26px #100d1980,inset 0 0 22px #ffbe460d
+}
+#nightPoster small{color:#ddd6d3;font-size:.84em;font-weight:540}
+#nightPoster strong{font-size:1.64em;font-weight:860;line-height:1.24;letter-spacing:-.045em}
+#nightPoster b{display:flex;align-items:center;gap:6px;margin-top:4px;font-weight:850;font-size:1.08em;color:var(--lamp)}
+#nightPoster b .sign{width:30px;filter:drop-shadow(0 0 8px #ffb43785)}
+@media(prefers-reduced-motion:reduce){
+  [data-mode=welcome] #pins .shopPin:not([data-state=extended]){--light:var(--lamp);--ink:#251e19;--closed:none;--open:inline;opacity:1}
+}
+@media(max-height:680px){
+  #nightPoster{margin-top:2px;padding:10px 6px;gap:1px}
+  #nightPoster b{margin-top:2px}
+  #nightPoster b .sign{width:24px}
+}
+@media(prefers-reduced-motion:no-preference){
+  [data-mode=welcome] #nightPoster{animation:posterUp 600ms 4.8s var(--ease) both}
+  #nightPoster::before{
+    content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 32px #ffb53a80;
+    animation:posterGlow 1.2s 4.8s ease-in-out both
+  }
+  [data-mode=welcome] #pins .shopPin:not([data-state=extended]){
+    animation:lightUp 600ms calc(4.8s + var(--lag,0ms)) var(--ease) forwards
+  }
+  #pins .shopPin:nth-child(5n+1){--lag:120ms}
+  #pins .shopPin:nth-child(5n+2){--lag:240ms}
+  #pins .shopPin:nth-child(5n+3){--lag:360ms}
+  #pins .shopPin:nth-child(5n+4){--lag:480ms}
+  @keyframes posterUp{from{opacity:0;transform:translateY(16px)}}
+  @keyframes posterGlow{0%{opacity:0}40%{opacity:1}100%{opacity:.25}}
+  @keyframes lightUp{
+    0%{opacity:.6}
+    100%{--light:var(--lamp);--ink:#251e19;--closed:none;--open:inline;opacity:1}
+  }
+}
 @media(prefers-reduced-motion:no-preference){
   [data-mode=welcome] #pins .sign,#nightStory .sign{
     transform-origin:50% 7%;animation:sway 5s ease-in-out infinite alternate
