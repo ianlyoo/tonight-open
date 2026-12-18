@@ -150,8 +150,9 @@
 .dishTile .illustration{width:68%;height:auto;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .mealInfo h3{font-size:1.0625rem;font-weight:690;line-height:24px}
 .mealInfo .sale{margin-top:4px}
-.mealInfo s{font-size:.8125rem;color:var(--quiet);margin-left:4px}
-.mealInfo b{display:block;font-weight:630;line-height:24px}
+.mealPrice{display:flex;align-items:baseline;gap:6px;line-height:24px}
+.mealPrice s{font-size:.8125rem;color:var(--quiet)}
+.mealPrice b{font-weight:630}
 .stepper{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:24px}
 .stepper button{font-size:1.25rem;width:36px;min-height:40px;font-weight:560}
 .stepper output{min-width:20px;text-align:center;font-weight:680}
@@ -320,8 +321,8 @@
   .shopRow .thumbnails{margin-top:8px}
   .shopRow .intro{font-size:.875rem}
   #samples{display:flex;margin-top:20px}
-  .sample{flex:1;display:grid;gap:4px;font-size:.875rem}
-  .sample .dishTile{flex:none;aspect-ratio:1.25}
+  .sample{flex:1;display:grid;align-content:start;gap:4px;font-size:.875rem;min-width:0}
+  .sample .dishTile{flex:none}
   .sample b{font-weight:680}
   #guest #shopCard{padding-top:12px;gap:12px}
   #guest #verdict{font-size:1.25rem}
@@ -418,14 +419,11 @@ body[data-connection=loading]::before{
 }
 
 /* 카드와 목록은 같은 가게의 세 접시를 보여 준다. */
-#guest .dishTile{overflow:hidden}
-#guest .dishTile img.food{width:100%;height:100%;object-fit:cover;display:block;min-height:0;border-radius:0}
-#guest .thumbnails .dishTile{min-width:0}
-#guest .thumbnails .dishTile:has(img){aspect-ratio:4/3}
-#guest .meal .dishTile:has(img){width:76px;aspect-ratio:4/3}
-#guest .meal .dishTile:has(img) img{position:absolute;inset:0}
-#guest .dishTile:has(img){position:relative}
-#guest .thumbnails .dishTile img{position:absolute;inset:0}
+#guest .dishTile{position:relative;overflow:hidden}
+#guest .dishTile img.food{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0}
+#guest .thumbnails .dishTile{min-width:0;aspect-ratio:4/3}
+.sample .dishTile{width:100%;aspect-ratio:4/3}
+#guest .meal .dishTile{width:76px;aspect-ratio:4/3}
 #guest .shopPin.minimal .sign{width:27px;height:27px}
 #guest #pins .shopPin.minimal{min-width:30px;min-height:32px}
 #guest[data-pane=map] #tray{min-height:120px}
@@ -433,9 +431,8 @@ body[data-connection=loading]::before{
 @media(max-width:1023px){
   #guest #samples:has(img){display:flex;gap:6px;width:100%;margin:8px 0 0}
   .sample{flex:1;min-width:0}
-  .sample .dishTile{width:100%;aspect-ratio:4/3}
   .sample>:not(.dishTile){display:none}
 }
 @media(max-width:369px){
-  #guest .meal .dishTile:has(img){width:54px}
+  #guest .meal .dishTile{width:54px}
 }

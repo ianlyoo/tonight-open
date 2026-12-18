@@ -491,11 +491,13 @@ function createGuestMap(send) {
     const info = element('div','mealInfo');
     const heading = element('h3','',item.name);
     info.append(heading);
+    const amount = element('div','mealPrice');
+    amount.append(element('b','',won(price(item))));
     if (item.salePct) {
       info.append(element('span','sale','타임세일 −'+item.salePct+'%'));
-      info.append(element('s','',won(item.price)));
+      amount.append(element('s','',won(item.price)));
     }
-    info.append(element('b','',won(price(item))));
+    info.append(amount);
     if (available(item)>0 && item.stock<=3) info.append(element('small','stockLeft','남은 '+item.stock+'접시'));
     row.append(food(item),info);
     if (!available(item)) {
