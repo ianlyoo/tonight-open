@@ -6,6 +6,7 @@ const {validInput,guestCan} = require('./night.cjs');
 const rooms = require('./rooms.cjs');
 const files = {
   '/':['app/index.html','text/html'],
+  '/toss.png':['app/toss.png','image/png'],
   '/tokens.css':['app/tokens.css','text/css'],
   '/style.css':['app/style.css','text/css'],
   '/seongsu.woff2':['app/seongsu.woff2','font/woff2'],
