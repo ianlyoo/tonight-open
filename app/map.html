@@ -269,6 +269,32 @@
   <button id="guestHome" type="button" aria-label="홈">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
   </button>
+  <dialog id="orderHistory" class="guestSheet" aria-labelledby="guestHistoryTitle">
+    <header>
+      <h2 id="guestHistoryTitle" tabindex="-1" autofocus>내 주문</h2>
+      <button id="closeOrderHistory" class="dismiss" aria-label="내 주문 닫기"><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button>
+    </header>
+    <div id="historyRows"></div>
+  </dialog>
+  <dialog id="guestSources" class="guestSheet" aria-labelledby="guestSourcesTitle">
+    <header>
+      <h2 id="guestSourcesTitle" tabindex="-1" autofocus>출처</h2>
+      <button id="closeGuestSources" class="dismiss" aria-label="출처 닫기"><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button>
+    </header>
+    <dl>
+      <div><dt>가게·메뉴·평점</dt><dd>시연용 예시</dd></div>
+      <div><dt>메뉴 사진</dt><dd>AI 생성 이미지</dd></div>
+      <div><dt>위치·도보 경로</dt><dd>성수동 예시</dd></div>
+    </dl>
+    <p>지도 © OpenStreetMap contributors · ODbL</p>
+    <h3>서울 열린데이터광장</h3>
+    <dl>
+      <div><dt>실시간 도시데이터</dt><dd>OA-21285</dd></div>
+      <div><dt>실시간 상권현황</dt><dd>OA-22385</dd></div>
+      <div><dt>문화행사 정보</dt><dd>OA-15486</dd></div>
+      <div><dt>성수·뚝섬역 이용 인원</dt><dd>2026년 10월</dd></div>
+    </dl>
+  </dialog>
   <dialog id="shareSheet" aria-labelledby="shareTitle">
     <h2 id="shareTitle" tabindex="-1" autofocus>가게 링크</h2>
     <input id="shopLink" readonly aria-label="복사할 링크">

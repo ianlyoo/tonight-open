@@ -157,7 +157,8 @@ function createGuestMap(send) {
     if (lastPanel===key) return;
     lastPanel=key;
     const node=byId(showingShop() ? 'shopCard' : 'browse');
-    move(node,[{opacity:0,transform:desktop.matches?'translateX(-10px)':'translateY(8px)'},{opacity:1,transform:'none'}],pane==='list'?520:580);
+    const start=desktop.matches?'translateX(-10px)':'translateY(8px)';
+    move(node,[{opacity:receipt() ? 1 : 0,transform:start},{opacity:1,transform:'none'}],pane==='list'?520:580);
   }
   const filters=byId('filters'), timeFilter=byId('timeFilter');
   const pinTime=element('span','pinTime');
@@ -193,7 +194,7 @@ function createGuestMap(send) {
   }
   function searchButtons() {
     byId('clearQuery').hidden=!search.value;
-    byId('myOrder').hidden=!latestOrder() || !!search.value;
+    byId('myOrder').hidden=!latestOrder() || (!!search.value && !showingShop());
     byId('find').hidden=!!search.value || !byId('myOrder').hidden;
   }
   function chooseHit(s) {
@@ -344,7 +345,41 @@ function createGuestMap(send) {
     resetFilter();
     openShop(model.ownerShopId,latestOrder());
   }
-  byId('myOrder').onclick = latest;
+  const historySheet=byId('orderHistory'), sources=byId('guestSources');
+  function itemSummary({items}) {
+    const [first,...others]=items;
+    const name=first.name+(first.qty>1 ? ' × '+first.qty : '');
+    return others.length ? name+' 외 '+others.reduce((n,i)=>n+i.qty,0)+'개' : name;
+  }
+  function drawHistory() {
+    const rows=byId('historyRows');
+    const focus=document.activeElement?.dataset.receiptId;
+    const orders=[...model.orders].sort((a,b)=>Number(canCancel(b))-Number(canCancel(a)));
+    rows.replaceChildren(...orders.map(order=>{
+      const store=model.shops.find(s=>s.id===order.shopId);
+      const row=button('orderRow','',()=>{
+        historySheet.close();
+        resetFilter();
+        openShop(store.id,order);
+      });
+      row.dataset.receiptId=order.id;
+      row.dataset.live=canCancel(order);
+      const state=order.arrived ? '도착 완료' : order.status==='requested' ? '접수' :
+        order.status==='confirmed' ? '확정' : order.declineReason==='손님 취소' ? '취소' : '자동 환불';
+      row.append(element('b','',store.name),element('em','',state),
+        element('small','',itemSummary(order)+' · '+won(order.total)+' · #'+order.id),icon('chevron','icon'));
+      return row;
+    }));
+    if (focus) rows.querySelector('[data-receipt-id="'+focus+'"]')?.focus({preventScroll:true});
+  }
+  function showHistory() {
+    if (model.orders.length===1) return latest();
+    drawHistory();
+    historySheet.showModal();
+  }
+  byId('myOrder').onclick=showHistory;
+  byId('closeOrderHistory').onclick=()=>historySheet.close();
+  byId('closeGuestSources').onclick=()=>sources.close();
   function select(id) {
     const order = model.orders.find(o=>o.shopId === id && ['requested','confirmed'].includes(o.status));
     openShop(id,order);
@@ -613,7 +648,7 @@ function createGuestMap(send) {
       const y=control.offsetTop;
       occupied.push(box(r.left-rect.left,y,r.right-rect.left,y+control.offsetHeight));
     }
-    const busy=r=>occupied.some(f=>r.x1<f.x2+4 && r.x2>f.x1-4 && r.y1<f.y2+3 && r.y2>f.y1-3);
+    const busy=(r,areas=occupied)=>areas.some(f=>r.x1<f.x2+4 && r.x2>f.x1-4 && r.y1<f.y2+3 && r.y2>f.y1-3);
     let bubbleWidth=pinTime.offsetWidth;
     const bubbleCenter=x=>clamp(x,bubbleWidth/2+8,w-bubbleWidth/2-8);
     const highlighted=browsing ? previewId : selected;
@@ -682,29 +717,32 @@ function createGuestMap(send) {
         occupied.push(box(c-bubbleWidth/2,y-headspace,c+bubbleWidth/2,base-pin.offsetHeight));
       }
     }
-    const placements=[];
-    for (const dy of [0,-21,21,-40,40,-58,58]) {
-      for (const direction of [1,-1]) {
-        const x=ox+direction*(dy ? 4 : 18);
-        const r=box(direction===1?x:x-80,oy+dy-9,direction===1?x+80:x,oy+dy+9);
-        if (inside(r) && !busy(r)) placements.push({r,direction,dy,x:x-ox});
+    function placeOriginLabel() {
+      const placements=[];
+      for (const dy of [0,-21,21,-40,40,-58,58]) {
+        for (const direction of [1,-1]) {
+          const x=ox+direction*(dy ? 4 : 18);
+          const r=box(direction===1?x:x-80,oy+dy-9,direction===1?x+80:x,oy+dy+9);
+          if (inside(r) && !busy(r)) placements.push({r,direction,dy,x:x-ox});
+        }
       }
-    }
-    const label=placements[0];
-    const texts=from.querySelectorAll('text');
-    for (const [index,text] of texts.entries()) {
-      let show=!!label;
-      if (index && show) {
-        const extra={...label.r,y1:label.r.y2,y2:label.r.y2+19};
-        show=!short && !label.dy && inside(extra) && !busy(extra);
-        if (show) occupied.push(extra);
+      const label=placements[0];
+      const texts=from.querySelectorAll('text');
+      for (const [index,text] of texts.entries()) {
+        let show=!!label;
+        if (index && show) {
+          const extra={...label.r,y1:label.r.y2,y2:label.r.y2+19};
+          show=!short && !label.dy && inside(extra) && !busy(extra);
+          if (show) occupied.push(extra);
+        }
+        text.style.visibility=show ? 'visible' : 'hidden';
+        text.style.textAnchor=label?.direction===1 ? 'start' : 'end';
+        text.setAttribute('x',label?.x || -18);
+        text.setAttribute('y',(label?.dy || 0)+(index?24:5));
       }
-      text.style.visibility=show ? 'visible' : 'hidden';
-      text.style.textAnchor=label?.direction===1 ? 'start' : 'end';
-      text.setAttribute('x',label?.x || -18);
-      text.setAttribute('y',(label?.dy || 0)+(index?24:5));
+      if (label) occupied.push(label.r);
     }
-    if (label) occupied.push(label.r);
+    if (!filtered) placeOriginLabel();
     occupied.push(box(ox-12,oy-12,ox+12,oy+12));
     // 다른 간판이 도보 경로의 꺾이는 곳에 올라오지 않게 한다.
     if (root.classList.contains('hasRoute')) {
@@ -743,6 +781,23 @@ function createGuestMap(send) {
     const stationsFirst=browsing && !filtered && !previewId && k>.54;
     if (stationsFirst) streets.filter(s=>s.l.station).forEach(showLabel);
     const visible=new Set();
+    // 필터로 고른 가게를 먼저 놓고, 빈자리에 출발지 이름과 도로명을 넣는다.
+    const compactBox=(x,y)=>filtered ? box(x-16,y-25,x+16,y+7) : box(x-22,y-31,x+22,y+14);
+    const reserved=new Map();
+    if (filtered) for (const s of matches) reserved.set(s.id,compactBox(...point(s)));
+    function nearestSpace(x,y) {
+      const fits=r=>inside(r) && !busy(r);
+      if (fits(compactBox(x,y))) return [x,y];
+      // 가까운 가게가 겹칠 때에는 이름을 줄이고 가장 가까운 빈칸으로 간판만 옮긴다.
+      for (let radius=4;radius<=120;radius+=4) {
+        for (let i=0;i<16;i++) {
+          const angle=i*Math.PI/8;
+          const a=x+radius*Math.cos(angle), b=y+radius*Math.sin(angle);
+          if (fits(compactBox(a,b))) return [a,b];
+        }
+      }
+      return [x,y];
+    }
     const priority=s=>s.id===highlighted ? 4 : s.id==='daltteum' ? 3 : s.state==='extended' ? 2 : 1;
     for (const s of [...matches].sort((a,b)=>priority(b)-priority(a))) {
       const pin=pins.get(s.id);
@@ -755,10 +810,12 @@ function createGuestMap(send) {
         x+=labelX;
         y+=labelY;
       }
+      reserved.delete(s.id);
       const big=active ? box(x-half,y-78,x+half,y) : box(x-half,y-(wide?46:41),x+half,y+17);
-      const compact=!active && (!inside(big) || busy(big) || (k<.5 && priority(s)===1));
-      const bounds=compact ? box(x-22,y-31,x+22,y+14) : big;
-      const skip=clipped || (!active && (short || busy(bounds)));
+      const compact=!active && (!inside(big) || busy(big) || (filtered ? busy(big,[...reserved.values()]) : k<.5 && priority(s)===1));
+      if (compact && filtered && !clipped) [x,y]=nearestSpace(x,y);
+      const bounds=compact ? compactBox(x,y) : big;
+      const skip=clipped || (!active && !filtered && (short || busy(bounds)));
       pin.style.visibility=skip ? 'hidden' : 'visible';
       if (skip) continue;
       pin.classList.toggle('minimal',compact);
@@ -772,6 +829,7 @@ function createGuestMap(send) {
         if (browsing) occupied.push(box(center-bubbleWidth/2,y-headspace,center+bubbleWidth/2,y-76));
       }
     }
+    if (filtered) placeOriginLabel();
     streets.filter(s=>!stationsFirst || !s.l.station).forEach(showLabel);
     if (retarget) {
       if (direct===true) stopGlide();
@@ -1072,6 +1130,7 @@ function createGuestMap(send) {
     const choices=group.querySelectorAll('button');
     for (const choice of choices) choice.onclick=()=>{
       if (group===partyOptions) partyChosen=true;
+      if (group===dining) partyOptions.hidden=choice.dataset.modeChoice==='takeout';
       slideChoice(group,choice);
     };
   }
@@ -1107,6 +1166,11 @@ function createGuestMap(send) {
       const size=basket(only).count===1 ? 1 : 2;
       slideChoice(partyOptions,partyOptions.querySelector('[data-party="'+size+'"]'));
     }
+    const cafe=shop().category==='카페·디저트';
+    const noodles=shop().menu.some(item=>/국수|소면|온면/.test(item.name));
+    const requestsForShop=cafe ? ['얼음 적게','시럽 따로','포크 필요'] :
+      ['덜 맵게',noodles ? '면 따로' : '소스 따로','일회용품 X'];
+    [...requests.children].forEach((chip,i)=>chip.textContent=requestsForShop[i]);
     choosePayment(methods.firstElementChild);
     direct=only;
     pane='pay';
@@ -1197,11 +1261,10 @@ function createGuestMap(send) {
     changeText(byId('orderTitle'),confirmed ? '선주문 확정' : waiting ? '선주문 접수 완료' :
       order.declineReason==='손님 취소' ? '주문 취소 완료' : '선주문 자동 환불');
     byId('orderNumber').textContent = '#'+order.id;
-    const count = order.items.reduce((a,i)=>a+i.qty,0);
-    byId('orderNote').textContent = order.items[0].name+(count>1 ? ' 외 '+(count-1)+'개' : '')+' · '+won(order.total)+' · '+payments[order.pay];
+    byId('orderNote').textContent = itemSummary(order)+' · '+won(order.total)+' · '+payments[order.pay];
     const mode = order.mode==='takeout' ? '포장' : '매장 식사';
     byId('orderDetails').replaceChildren(...order.items.map(i=>billLine(i.name+' × '+i.qty,won(i.price*i.qty))),
-      billLine(mode+' · '+party(order.partySize),payments[order.pay]));
+      billLine(order.mode==='takeout' ? mode : mode+' · '+party(order.partySize),payments[order.pay]));
     byId('orderDetails').append(element('p','example','시연용 모의 결제 · 실제 과금 없음'));
     if (order.requests.length || order.memo) byId('orderDetails').append(element('p','orderComment',[...order.requests,order.memo].filter(Boolean).join(' · ')));
     const refund=byId('refund');
@@ -1375,6 +1438,8 @@ function createGuestMap(send) {
       if (pane==='pay') pages.push('pay');
       if (cancelSheet.open) pages.push('refund');
       if (shareSheet.open) pages.push('share');
+      if (historySheet.open) pages.push('orders');
+      if (sources.open) pages.push('sources');
     }
     const previous=history.state?.mapView;
     const depth=previous?.depth || 0;
@@ -1385,9 +1450,10 @@ function createGuestMap(send) {
       return;
     }
     const state={...history.state,saved:[...saved]};
-    const entry=i=>({...state,mapView:{depth:i,page:pages[i-1],place:selected,only:direct}});
+    const entry=i=>({...state,mapView:{depth:i,page:pages[i-1],place:selected,only:direct,orderId}});
     if (depth===pages.length) {
-      const sameView=!depth || (previous.page===pages[depth-1] && previous.place===selected && previous.only===direct);
+      const sameView=!depth || (previous.page===pages[depth-1] && previous.place===selected &&
+        previous.only===direct && previous.orderId===orderId);
       if (sameView && (history.state?.saved || []).join()===state.saved.join()) return;
       history.replaceState(depth ? entry(depth) : state,'');
     } else {
@@ -1402,11 +1468,14 @@ function createGuestMap(send) {
       restoring=true;
       try {
         dismissSearch();
-        if (shareSheet.open) shareSheet.close();
-        if (cancelSheet.open) cancelSheet.close();
-        if (!view || view.page==='list') applyFilter(view?.page==='list');
+        for (const sheet of [shareSheet,cancelSheet,historySheet,sources]) if (sheet.open) sheet.close();
+        if (view?.page==='orders') showHistory();
+        else if (view?.page==='sources') sources.showModal();
+        else if (!view || view.page==='list') applyFilter(view?.page==='list');
         else if (model.shops.some(s=>s.id===view.place)) {
-          if (!showingShop() || selected!==view.place) select(view.place);
+          const order=model.orders.find(o=>o.id===view.orderId && o.shopId===view.place);
+          if (order && (!showingShop() || orderId!==order.id)) openShop(view.place,order);
+          else if (!showingShop() || selected!==view.place) select(view.place);
           if (view.page==='card' && pane==='pay') back();
           if (view.page==='pay' && pane!=='pay' && !receipt() && basket(view.only).count) checkout(view.only);
           if (view.page==='refund' && (pane==='pay' || canCancel(receipt()))) showRefund(receipt());
@@ -1418,7 +1487,7 @@ function createGuestMap(send) {
   });
   const layerChanges=new MutationObserver(syncHistory);
   layerChanges.observe(root,{attributeFilter:['hidden']});
-  for (const sheet of [cancelSheet,shareSheet]) layerChanges.observe(sheet,{attributeFilter:['open']});
+  for (const sheet of [cancelSheet,shareSheet,historySheet,sources]) layerChanges.observe(sheet,{attributeFilter:['open']});
 
   function redraw() {
     if (!model) return;
@@ -1427,7 +1496,6 @@ function createGuestMap(send) {
     root.classList.toggle('hasReceipt',pane==='card' && !!receipt());
     const buying = pane === 'pay';
     layoutList();
-    if (!buying && buy.open) buy.close();
     if (!buying && !receipt() && cancelSheet.open) cancelSheet.close();
 
     if (previous!==pane) {
@@ -1453,6 +1521,8 @@ function createGuestMap(send) {
       root.classList.remove('hasMenu');
     }
     arrangeCard();
+    if (historySheet.open) drawHistory();
+    if (!buying && buy.open) buy.close();
     if (buying) {
       byId('buyType').textContent = s.name;
       drawBill();

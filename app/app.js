@@ -101,6 +101,7 @@ function workspace() {
   byId('owner').hidden = !owner;
   if (owner) demand.load();
   byId('guest').hidden = owner;
+  byId('source').setAttribute('aria-controls',owner ? source.id : 'guestSources');
   byId(owner ? 'toolbar' : 'mapMore').append(byId('more'));
   byId('chime').hidden = byId('board').hidden = !owner;
   if (owner && !menu.open) showMenu();
@@ -132,6 +133,7 @@ for (const home of document.querySelectorAll('#ownerHome,#guestHome')) home.oncl
 byId('more').onclick = () => more.showModal();
 byId('source').onclick = () => {
   more.close();
+  if (body.dataset.mode==='guest') return byId('guestSources').showModal();
   demand.load();
   source.showModal();
 };
