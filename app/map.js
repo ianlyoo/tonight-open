@@ -285,7 +285,7 @@ function createGuestMap(send) {
     wrapper.append(row,bookmark);
     wrapper.onpointerenter=e=>{if (e.pointerType==='mouse') previewShop(s.id);};
     wrapper.onpointerleave=()=>previewShop(null);
-    wrapper.addEventListener('focusin',()=>previewShop(s.id));
+    wrapper.addEventListener('focusin',()=>{if (matchMedia('(hover:hover)').matches) previewShop(s.id);});
     wrapper.addEventListener('focusout',e=>{if (!wrapper.contains(e.relatedTarget)) previewShop(null);});
     return wrapper;
   }
@@ -436,7 +436,7 @@ function createGuestMap(send) {
     const xs=points.map(p=>p[0]), ys=points.map(p=>p[1]);
     const left=Math.min(...xs), right=Math.max(...xs), high=Math.min(...ys), low=Math.max(...ys);
     const [tx,ty]=target, height=bottom-top;
-    const edge=Math.min(32,Math.floor(height/4));
+    const edge=Math.min(32,Math.floor((height-40)/2));
     const rightEdge=width-(desktop.matches ? 88 : 76);
     const span=(space,units)=>units>.001 ? space/units : Infinity;
     const limits=k=>{
@@ -572,7 +572,7 @@ function createGuestMap(send) {
       }
     }
     const placements=[];
-    for (const dy of [0,-21,21,-40,40]) {
+    for (const dy of [0,-21,21,-40,40,-58,58]) {
       for (const direction of [1,-1]) {
         const x=ox+direction*(dy ? 4 : 18);
         const r=box(direction===1?x:x-80,oy+dy-9,direction===1?x+80:x,oy+dy+9);
@@ -637,7 +637,7 @@ function createGuestMap(send) {
       }
       const big=active ? box(x-half,y-78,x+half,y) : box(x-half,y-(wide?46:41),x+half,y+17);
       const compact=!active && (!inside(big) || busy(big) || (k<.5 && priority(s)===1));
-      const bounds=compact ? box(x-14,y-22,x+14,y+10) : big;
+      const bounds=compact ? box(x-24,y-33,x+24,y+14) : big;
       const skip=clipped || (!active && (short || busy(bounds)));
       pin.style.visibility=skip ? 'hidden' : 'visible';
       if (skip) continue;
@@ -848,6 +848,25 @@ function createGuestMap(send) {
     return row;
   }
   const dining = byId('dining'), requests = byId('requests'), memo = byId('memo');
+  // 화면 키보드가 차지한 부분은 결제창에서 제외한다.
+  const viewport=window.visualViewport;
+  function fitInput() {
+    if (document.activeElement!==memo || !viewport) {
+      buy.style.removeProperty('--visible-height');
+      buy.style.removeProperty('top');
+      buy.style.removeProperty('bottom');
+      return;
+    }
+    buy.style.setProperty('--visible-height',Math.max(120,viewport.height-24)+'px');
+    buy.style.top=viewport.offsetTop+'px';
+    buy.style.bottom=(innerHeight-viewport.height-viewport.offsetTop)+'px';
+    const field=memo.getBoundingClientRect(), modal=buy.getBoundingClientRect();
+    if (field.bottom>modal.bottom-12 || field.top<modal.top+12)
+      buy.scrollTop+=field.top-modal.top-(buy.clientHeight-field.height)/2;
+  }
+  memo.onfocus=memo.onblur=fitInput;
+  viewport?.addEventListener('resize',fitInput);
+  viewport?.addEventListener('scroll',fitInput);
   const partyOptions = byId('partySize');
   const option = group => group.querySelector('[aria-pressed=true]');
   const requested = () => [...requests.querySelectorAll('[aria-pressed=true]')].map(chip=>chip.textContent);
@@ -1178,7 +1197,7 @@ function createGuestMap(send) {
         const old = before.orders.find(o=>o.id===order.id);
         if (!old || order.status === old.status || latestOrder().id!==order.id) continue;
         const name = model.shops.find(s=>s.id===order.shopId).name;
-        if (body.dataset.mode==='guest') toast(name+' · '+(order.status==='confirmed' ? '주문이 확정됐어요' : order.declineReason==='손님 취소' ? '주문을 취소했어요' : '자동 환불됐어요'),()=>openShop(order.shopId,order));
+        if (body.dataset.mode==='guest' && (pane!=='card' || order.id!==orderId)) toast(name+' · '+(order.status==='confirmed' ? '주문이 확정됐어요' : order.declineReason==='손님 취소' ? '주문을 취소했어요' : '자동 환불됐어요'),()=>openShop(order.shopId,order));
       }
       if (!paying && showingShop() && !receipt()) {
         let changed = false;
