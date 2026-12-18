@@ -118,26 +118,26 @@ body[data-mode=welcome]{
 }
 @media(prefers-reduced-motion:no-preference){
   [data-mode=welcome] #nightStory{
-    animation:storyLoop 12s var(--ease) infinite both
+    animation:storyLoop 12.5s var(--ease) infinite both
   }
-  [data-mode=welcome] #nightPoster{animation:posterWipe 12s var(--ease) infinite both}
+  [data-mode=welcome] #nightPoster{animation:posterWipe 12.5s cubic-bezier(.22,1,.36,1) infinite both}
   [data-mode=welcome] #pins .shopPin:not([data-state=extended]){
-    animation:lightUp 12s var(--ease) var(--lag,0ms) infinite
+    animation:lightUp 12.5s var(--ease) var(--lag,0ms) infinite
   }
   #pins .shopPin:nth-child(5n+1){--lag:120ms}
   #pins .shopPin:nth-child(5n+2){--lag:240ms}
   #pins .shopPin:nth-child(5n+3){--lag:360ms}
   #pins .shopPin:nth-child(5n+4){--lag:480ms}
   @keyframes storyLoop{
-    0%,48%{translate:0 var(--lift-story,0px);opacity:1}
-    53%,90%{translate:none;opacity:1}
-    95%,100%{translate:none;opacity:0}
+    0%,46%{translate:0 var(--lift-story,0px);opacity:1}
+    50.8%,92%{translate:none;opacity:1}
+    97%,100%{translate:none;opacity:0}
   }
   @keyframes posterWipe{
-    0%,50%{clip-path:inset(-10px 100% -10px -10px);opacity:0}
-    56.67%,100%{clip-path:inset(-10px);opacity:1}
+    0%,48%{clip-path:inset(-10px 100% -10px -10px);opacity:0}
+    60%,100%{clip-path:inset(-10px);opacity:1}
   }
-  [data-mode=welcome] #pins .pinLabel{animation:soften 12s var(--ease) infinite}
+  [data-mode=welcome] #pins .pinLabel{animation:soften 12.5s var(--ease) infinite}
   @keyframes soften{
     0%,53%,97%,100%{opacity:1}
     58%,92%{opacity:.12}
@@ -152,7 +152,7 @@ body[data-mode=welcome]{
   [data-mode=welcome] #pins .shopPin:nth-child(3n) .sign{animation-delay:-2s}
   [data-mode=welcome] #pins .shopPin:nth-child(3n + 1) .sign{animation-delay:-4s}
   [data-mode=welcome] #sign .awake ellipse{transform-box:fill-box;transform-origin:center;animation:blink 4.4s infinite}
-  #nightStory>div{animation:conversation 12s var(--ease) infinite both}
+  #nightStory>div{animation:conversation 12.5s var(--ease) infinite both}
   #nightStory .request{animation-name:question}
   #nightStory .open{animation-name:reply}
   @keyframes sway{0%,100%{rotate:-4deg}45%{rotate:5deg}}
@@ -189,6 +189,12 @@ body[data-mode=welcome]{
   #signup{grid-area:1/1;align-self:center;justify-self:start;width:min(420px,46vw);margin-left:6vw;border-radius:28px}
   .welcome{padding:32px 28px 20px;gap:26px}
   .welcome button{min-height:68px}
+}
+@media(min-width:1024px){
+  #signup{margin-left:3.25vw;width:min(35vw,420px)}
+  [data-mode=welcome] #nightStory{left:69%;width:min(41%,480px);grid-template-columns:minmax(0,1fr)}
+  #nightPoster{font-size:clamp(38px,3.8vw,54px);letter-spacing:-.055em;-webkit-text-stroke-width:.19em}
+  #nightPoster b .sign{width:1.32em;filter:drop-shadow(0 0 14px #ffb437b0)}
 }
 @media(max-width:365px),(max-height:680px){
   .welcome{padding-block:16px 10px;gap:14px}
