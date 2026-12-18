@@ -5,6 +5,7 @@ const demand = (() => {
   const get = id => document.getElementById(id);
   const tabs = [get('ordersTab'),get('demandTab'),get('menuTab')];
   const desktop = matchMedia('(min-width:1024px)');
+  const compact = matchMedia('(max-width:1023px) and (max-height:739px)');
   const wide = matchMedia('(min-width:1280px)');
   function placeDashboard() {
     const overview = !get('ordersPanel').hidden;
@@ -16,10 +17,13 @@ const demand = (() => {
     }
     const menuHost = manage ? get('ordersPanel') : get('menuPanel');
     if (get('management').parentNode !== menuHost) menuHost.append(get('management'));
+    const business=document.querySelector('.business');
+    const heading=compact.matches && overview ? get('toolbar') : get('ordersPanel');
+    if (business.parentNode!==heading) heading.prepend(business);
     const pairHost = manage || !get('menuPanel').hidden ? get('connections') : document.querySelector('.business');
     if (get('pair').parentNode !== pairHost) pairHost.append(get('pair'));
   }
-  for (const media of [desktop,wide]) media.addEventListener('change',placeDashboard);
+  for (const media of [desktop,wide,compact]) media.addEventListener('change',placeDashboard);
   function select(tab,focus=true) {
     for (const button of tabs) {
       const active = button === tab;

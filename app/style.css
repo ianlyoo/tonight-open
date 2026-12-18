@@ -287,7 +287,7 @@ body:not(.guiding) #leg{display:none}
   --space:22px;
 }
 #ownerHome{
-  position:fixed;bottom:calc(12px + var(--bottom));right:var(--inset);z-index:2;
+  position:fixed;bottom:calc(8px + var(--bottom));right:var(--inset);z-index:2;
   width:44px;height:44px;border-radius:50%;background:var(--paper);color:var(--copy);
   box-shadow:0 2px 10px var(--shadow),inset 0 0 0 1px var(--line)
 }
@@ -297,16 +297,19 @@ body:not(.guiding) #leg{display:none}
 @media(min-width:1024px){
   #ownerHome{right:10px;bottom:10px}
 }
-#owner .segment{flex:none;margin-bottom:var(--gap)}
+#owner .segment{flex:none;margin-bottom:var(--gap);gap:8px}
+#ownerTabs::before{width:calc((100% - 24px)/3)}
+#storeName::after{content:" 성수점"}
+.shortService{display:none}
 #owner .segment button{min-height:48px;font-size:clamp(.8125rem,3.9vw,1rem)}
 #ownerTabs,#queueTabs{position:relative;isolation:isolate}
 #ownerTabs::before,#queueTabs::before{
-  content:"";position:absolute;inset:4px auto 4px 4px;z-index:-1;width:calc((100% - 16px)/3);
+  content:"";position:absolute;inset:4px auto 4px 4px;z-index:-1;
   background:var(--paper);box-shadow:0 1px 4px var(--shadow);border-radius:11px
 }
-#ownerTabs:has(#demandTab[aria-selected=true])::before{transform:translateX(calc(100% + 4px))}
-#ownerTabs:has(#menuTab[aria-selected=true])::before{transform:translateX(calc(200% + 8px))}
-#queueTabs::before{inset:0 auto 0 0;background:var(--tint);box-shadow:none}
+#ownerTabs:has(#demandTab[aria-selected=true])::before{transform:translateX(calc(100% + 8px))}
+#ownerTabs:has(#menuTab[aria-selected=true])::before{transform:translateX(calc(200% + 16px))}
+#queueTabs::before{inset:0 auto 0 0;width:calc((100% - 16px)/3);background:var(--tint);box-shadow:none}
 #queueTabs:has([data-queue=confirmed][aria-pressed=true])::before{transform:translateX(calc(100% + 8px))}
 #queueTabs:has([data-queue=closed][aria-pressed=true])::before{transform:translateX(calc(200% + 16px))}
 [data-order=sent] #ordersTab[aria-selected=false]::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--lamp)}
@@ -352,14 +355,14 @@ body:not(.guiding) #leg{display:none}
 img.food{object-fit:cover;border-radius:10px}
 .controls{display:grid;grid-template-columns:minmax(0,1fr)}
 #previous{font-size:.875rem;color:var(--copy);margin-top:4px;text-align:right}
-#closingTimes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+#closingTimes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
 #closingTimes button{border-radius:12px;font-weight:650;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line)}
 #closingTimes [aria-pressed=true]{background:var(--tint);color:var(--brand);box-shadow:inset 0 0 0 1.5px currentColor}
 #notified{min-height:var(--action-height);display:flex;align-items:center;justify-content:center;gap:8px;font-size:1.125rem;font-weight:720;color:var(--brand);border-radius:16px;background:var(--tint)}
 #notified svg{width:20px;height:20px;stroke-width:2.5}
 #toGuest{justify-self:center}
-.choices{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
-.choices button{padding-inline:18px}
+.choices{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px}
+.choices button{padding-inline:14px}
 .choices [data-action=decline]{grid-column:1/-1;justify-self:center}
 .choices [data-action=withdraw]{justify-self:end}
 .choices:has([data-action=withdraw]:not([hidden]))::before{content:"";grid-area:1/2;width:1px;height:12px;background:var(--heavy)}
@@ -500,7 +503,7 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 #menuHint{color:var(--quiet);font-size:.875rem;line-height:22px}
 .menuLabels{display:flex;align-items:center;gap:12px;color:var(--copy)}
 .menuLabels span{width:56px;flex:none;text-align:center;font-size:.8125rem;font-weight:650}
-#uploadMenu{margin-right:auto;gap:4px;color:var(--brand);min-height:32px;font-size:.8125rem}
+#uploadMenu{margin-right:auto;gap:4px;color:var(--brand);min-height:44px;font-size:.8125rem}
 #uploadMenu svg{width:16px;height:16px}
 .dish .sale{flex:none;width:56px;gap:2px;border-radius:10px;background:var(--sky);font-size:.875rem}
 .dish .sale::after{content:"";width:5px;height:5px;transform:rotate(45deg);border:solid currentColor;border-width:0 1.5px 1.5px 0;margin:0 0 3px 2px}
@@ -514,7 +517,7 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 #salePct:focus-visible{outline:0}
 #nudge,#horizon,#dailyUntil{display:inline-block}
 #saleSheet label:focus-within{box-shadow:inset 0 0 0 2px var(--brand)}
-#saleOptions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 20px}
+#saleOptions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 20px}
 #saleOptions button{border:1px solid var(--line);border-radius:12px}
 #saleOptions [aria-pressed=true]{background:var(--tint);color:var(--brand);border-color:currentColor}
 #menuPreview{padding:16px;margin:10px 0;border-radius:14px;background:var(--sky);font-size:.9375rem}
@@ -522,7 +525,7 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 #menuPreview b{display:block;margin-bottom:8px}
 #scanSheet[aria-busy=true] #menuPreview{opacity:.55}
 #scanStatus{margin-bottom:12px}
-#tryMenu{width:100%;margin-top:6px}
+#tryMenu{width:100%;margin-top:8px}
 @media(prefers-reduced-motion:no-preference){
   #scanSheet[aria-busy=true] #menuPreview{animation:shadeIn 560ms var(--ease)}
 }
@@ -657,7 +660,7 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
 }
 @container (max-height:780px) or ((max-width:899px) and (max-height:800px)){
   .panes{--gap:12px;--action-height:52px}
-  #toolbar{height:52px}
+  #toolbar{height:58px}
   .store{padding-block:16px;gap:12px}
 }
 @container (max-height:735px){
@@ -671,9 +674,9 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
   .chartMeta{margin-top:2px}
 }
 @container (max-height:670px){
-  #closingTimes{margin-bottom:6px}
+  #closingTimes{margin-bottom:8px}
   .panes{--gap:8px;--action-height:48px}
-  #toolbar{height:48px}
+  #toolbar{height:58px}
   #owner{padding-block:10px 4px;--gap:8px;--space:14px}
   #items:not(:has(.lineItem)){min-height:76px}
   .lineItem{min-height:36px}
@@ -691,7 +694,7 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
 @container (max-height:620px){
   .money{padding-block:8px}
   .panes{--action-height:44px}
-  #toolbar{height:44px}
+  #toolbar{height:58px}
   .store{padding-block:8px;gap:4px}
   #owner{padding-block:8px 0}
   #items{margin-top:6px;padding-top:4px}
@@ -831,16 +834,16 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
 #orderLead{display:flex;gap:8px;align-items:center;font-weight:730;font-size:1.25rem;letter-spacing:-.035em}
 #orderLead #amount{margin-left:auto}
 #orderSize::after{content:"·";margin-left:8px;color:var(--heavy)}
-#noShow{min-height:44px;margin-block:-10px;font-size:.75rem;color:var(--copy)}
+#noShow{min-height:44px;font-size:.75rem;color:var(--copy)}
 #noShow span{padding:4px 8px;border-radius:8px;background:var(--sky)}
 #protectionRows{margin:10px 0}
 #protectionRows .entry{min-height:48px;border-top:1px solid var(--line);font-size:.9375rem}
 #refundFoot{margin-top:8px}
 #orderHeading{margin-right:auto;font-size:.875rem;font-weight:720;line-height:22px;color:var(--brand)}
 [data-order=cancelled] #orderLead{font-size:.9375rem}
-#estimateLine,.rangeLine{display:flex;align-items:center;gap:6px}
+#estimateLine,.rangeLine{display:flex;align-items:center;gap:8px}
 #estimateLine{justify-content:center}
-.sampleInfo{min-height:0;border-radius:6px;background:var(--tint);font-size:.75rem;line-height:18px;color:var(--brand);padding:3px 6px;font-weight:660;white-space:nowrap}
+.sampleInfo{min-height:44px;border-radius:10px;background:var(--tint);font-size:.75rem;line-height:18px;color:var(--brand);padding:3px 6px;font-weight:660;white-space:nowrap}
 #midnightSlots:focus{background:var(--tint);color:var(--brand);outline:2px solid var(--lamp);outline-offset:1px}
 #sourceSheet header{position:sticky;top:0;background:var(--paper);z-index:1}
 #feeNotes{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
@@ -858,7 +861,6 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
 #owner .totals{grid-template-columns:repeat(4,minmax(0,1fr))}
 #owner .totals:has(.likelihood[hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:1023px){
-  #owner .totals{gap:6px}
   #owner .metric{font-size:.75rem;padding-inline:2px}
   .metric>strong{font-size:clamp(.9375rem,4.4vw,1.375rem)}
   #owner .metric>span:last-child,#closeTime{font-size:.6875rem}
@@ -867,9 +869,7 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
   .business #pair span{display:none}
   .business #pair{min-width:44px}
   .business #pair svg{width:22px;height:22px}
-  .orderDesk{gap:12px}
-  .money{padding:14px 16px}
-  #orderInfo{gap:6px}
+  .money{padding:10px 16px}
   #owner #ordersPanel{gap:10px}
   .lineItem{min-height:39px}
   #items{margin-top:8px;padding-top:4px}
@@ -877,7 +877,6 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
 @media(max-width:375px){
   .business .sign{display:none}
   #orderInfo,#shopState,#shopClock{font-size:.75rem}
-  #orderInfo{flex-wrap:wrap}
 }
 @media(min-width:1024px){
   .business h2{margin-right:4px;font-size:1.25rem}
@@ -895,7 +894,7 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
 
 /* 주문 분류와 정산 */
 #queueTabs{display:flex;gap:8px;justify-content:space-between}
-#queueTabs button{color:var(--quiet);font-size:.875rem;line-height:20px;flex:1;min-height:40px;border-radius:12px}
+#queueTabs button{color:var(--quiet);font-size:.875rem;line-height:20px;flex:1;min-height:44px;border-radius:12px}
 #queueTabs [aria-pressed=true]{color:var(--ink);font-weight:740}
 #pastOrders,#historyList{color:var(--quiet);font-size:.9375rem;text-align:center;overflow-wrap:anywhere}
 #pastOrders{overflow:auto;max-height:44dvh}
@@ -911,7 +910,7 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
 #stockSheet header,#historySheet header,#settleSheet header{margin-bottom:12px}
 #stockSheet .stockEdit{display:flex;align-items:center;justify-content:space-around;padding:0 0 20px;font-size:1.5rem;font-weight:770}
 .stockEdit button{width:52px;background:var(--sky);border-radius:14px}
-.stockCount{display:block;min-height:24px;font-weight:600;color:var(--brand);font-size:.8125rem;text-decoration:underline;text-underline-offset:3px}
+.stockCount{display:block;min-height:44px;margin-top:-20px;padding-top:20px;font-weight:600;color:var(--brand);font-size:.8125rem;text-decoration:underline;text-underline-offset:3px}
 .dishInfo h3{line-height:20px}
 .dishInfo p{margin-top:2px}
 #menuManager #stockNotice{display:none}
@@ -943,17 +942,13 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
 }
 @media(max-width:1023px){
   #menuManager,#connections{padding-block:12px}
-  #menuManager #menuHint{margin-top:6px}
+  #menuManager #menuHint{margin:0}
   #menuManager #stockNotice{display:none}
   #menuManager .food{width:36px;height:36px}
   #menuManager .menuLabels,#menuManager .dish{gap:8px}
   #menuManager .dishInfo h3{font-size:1rem}
-  #ordersPanel .controls{gap:0}
   #ordersPanel #items{margin-top:6px;padding-top:4px}
   #ordersPanel .lineItem{min-height:36px}
-  #ordersPanel #orderMemo{min-height:32px}
-  #ordersPanel #previous{min-height:26px}
-  .orderDesk{gap:8px}
 }
 @media(max-width:389px){
   #connections [data-service]{font-size:.8125rem}
@@ -966,7 +961,6 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
 #waitTime{color:var(--brand);font-size:.8125rem;font-weight:670}
 [data-order=sent] [data-queue=requested][aria-pressed=false]::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--lamp)}
 @media(max-width:359px){
-  #toolbar{gap:2px}
   #orderHeading{font-size:.9375rem}
 }
 
@@ -983,7 +977,6 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
 @media(max-width:460px){
   #board span{display:none}
   #board{width:44px;padding:0}
-  #toolbar{gap:2px}
   #orderLead{font-size:clamp(1rem,5vw,1.25rem)}
   #estimateLine:has(.sampleInfo:not([hidden])) #payments{font-size:.8125rem}
   #estimateLine:has(.sampleInfo:not([hidden])) #payments svg{display:none}
@@ -1017,10 +1010,72 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
 @media(max-width:389px){
   #owner .finePrint,#toolbar #shopClock,#connections small,#menuManager h2 small,#menuTitle span,#factors .finePrint{font-size:10px}
   #owner .likelihood #dailyUntil{font-size:10px}
-  #toolbar #board,#toolbar #chime,#toolbar #more{width:40px;min-width:38px}
   #toolbar h1{font-size:1.0625rem}
 }
 @media(max-width:340px){
   #toolbar h1{font-size:.9375rem;gap:2px}
-  #toolbar #board,#toolbar #chime,#toolbar #more{width:36px;min-width:34px}
+  #toolbar .sign{display:none}
+}
+
+@media(max-width:1023px){
+  #toolbar{gap:8px}
+  #toolbar #board,#toolbar #chime,#toolbar #more{width:44px;min-width:44px}
+  #owner .business,.business #pair,#orderInfo{gap:8px}
+  #ordersPanel .controls{gap:8px}
+  #closingTimes{margin:0}
+  #owner #payments{min-height:44px}
+  #owner .metric{min-height:44px}
+  #owner .totals{gap:8px}
+  #owner{padding-block:10px}
+  #owner #orderMemo,#owner #previous{min-height:44px;margin-top:8px}
+  .incoming:has(#previous:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px}
+  .incoming :is(#orderLead,#orderInfo,#items){grid-column:1/-1}
+  #owner #previous{grid-area:3/2}
+  #owner #orderInfo:has(#noShow:not([hidden])){margin-block:0}
+  #owner #orderInfo{flex-wrap:nowrap}
+  #owner #orderInfo #orderMode{white-space:nowrap}
+  #connections{display:grid;gap:8px}
+  #connections #pair{width:fit-content;min-width:44px}
+  #connections h2{margin:0}
+  #connections button{min-height:44px}
+  #connections button+button{border:0}
+  #owner .choices:has([data-action=decline]:not([hidden])) button{font-size:.875rem}
+  #owner .orderDesk{gap:8px}
+  #owner #orderLead{line-height:26px}
+}
+@media(max-width:1023px) and (max-height:739px){
+  #owner{padding-block:8px;--gap:8px}
+  #toolbar .business{flex:1;min-width:0}
+  #toolbar:has(.business) h1,#toolbar .business .sign,#toolbar #storeName::after,#toolbar #shopState{display:none}
+  #toolbar #storeName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1rem}
+  #toolbar #pair{flex:none}
+  #owner .segment button{min-height:44px}
+  #owner .metric{padding-block:4px;gap:1px;line-height:16px}
+  #owner .likelihood .meter{width:34px;height:34px}
+  #owner #ordersPanel{gap:8px}
+  #owner #items{margin-top:4px;padding-top:2px}
+  #owner #orderInfo{margin-top:0}
+  #owner #amount{line-height:26px;font-size:1.1875rem}
+  #owner .money{padding:6px 12px}
+  #ordersPanel .lineItem{min-height:32px;font-size:.9375rem}
+  #ordersPanel .lineItem .food{width:28px;height:28px}
+  #owner .controls{--action-height:44px}
+  #owner .controls .action{padding-block:6px}
+  #owner .controls #notified{font-size:1rem}
+  #owner .choices{margin-inline:auto}
+  #owner .choices button{padding-inline:8px}
+  #owner #feeNotes{margin-bottom:8px}
+  #owner #connections{grid-template-columns:1fr 1fr;padding:8px 12px}
+  #connections #pair{width:calc(100% - 40px);border-radius:12px}
+  #connections #connectionTitle{grid-column:1/-1}
+  #connections button{font-size:.8125rem;gap:6px;justify-content:center;background:var(--sky);border-radius:12px}
+  #connections button .serviceMark{width:42px}
+  #connections button img.serviceMark{width:22px}
+  #connections .fullService,#connections button>svg:last-child,#connections button small{display:none}
+  #connections .shortService{display:block}
+  #owner #menuManager{padding:8px 12px}
+  #owner #menuManager .dish{min-height:60px}
+  #owner #menuManager .dishInfo h3,#owner #menuManager .dishInfo p{line-height:18px;font-size:.875rem}
+  #owner #menuManager #dishes{margin-top:0}
+  #owner #menuManager h2{font-size:1rem;line-height:20px}
 }

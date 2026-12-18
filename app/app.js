@@ -292,7 +292,7 @@ function quoteSale() {
   saveSale.disabled = !valid || !!sending;
 }
 salePct.oninput = quoteSale;
-salePct.onfocus = () => salePct.select();
+salePct.onclick = () => salePct.select();
 salePct.onkeydown = e => {if (e.key==='Enter') saveSale.click();};
 for (const b of presets) b.onclick = () => {
   salePct.value = b.dataset.pct;
@@ -514,7 +514,7 @@ function renderOwner(s) {
   trackRequest(s);
   const deciding = choose(s,chosen?.until);
   const pending = order?.status === 'sent';
-  byId('storeName').textContent = s.store+' 성수점';
+  byId('storeName').textContent = s.store;
   reading(byId('shopState'),end ? '영업 종료' : extended ? '연장 영업 중' :
     s.listed ? '영업 중' : '마감 대기');
   byId('shopClock').dateTime = s.now;
