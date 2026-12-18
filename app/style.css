@@ -394,7 +394,8 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 }
 @media(max-width:359px){
   #payments{padding-inline:16px}
-  .forecastTitle{font-size:.9375rem}
+  .forecastTitle{font-size:.875rem;gap:4px}
+  .forecastTitle svg{width:16px}
   .evidence{font-size:.75rem}
   .forecastLine,#forecastSheet table{font-size:.8125rem}
   #verdict{font-size:1.3125rem;line-height:28px}

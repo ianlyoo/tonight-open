@@ -263,7 +263,7 @@ async function loadForecast() {
     byId('forecastName').textContent = day+' 성수 예보';
     byId('forecastTitle').textContent = day+' 밤 성수 예보 결과';
   }
-  byId('fixedTime').textContent = time;
+  byId('fixedTime').textContent = time+'에 고정한 예보 · 근거';
   const block = data.blocks.find(b => b.id === '22-24');
   forecastCard(block,data.score?.[block.id]);
   byId('forecastScope').textContent = data.area+' '+data.category;
