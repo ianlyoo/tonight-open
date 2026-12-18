@@ -1281,6 +1281,63 @@ function createGuestMap(send) {
     panel.scrollTop=current.offsetTop;
     move(current,[{opacity:.35},{opacity:1}]);
   }
+  // 지도 위에서 연 화면만 방문 기록에 쌓는다. URL과 장바구니는 그대로 둔다.
+  const shareSheet=byId('shareSheet');
+  let unwinding=false, restoring=false;
+  function syncHistory() {
+    if (unwinding || restoring || !model) return;
+    const pages=[];
+    if (body.dataset.mode==='guest' && model.role && !root.hidden) {
+      if (pane==='list') pages.push('list');
+      if (showingShop()) pages.push('card');
+      if (pane==='pay') pages.push('pay');
+      if (cancelSheet.open) pages.push('refund');
+      if (shareSheet.open) pages.push('share');
+    }
+    const previous=history.state?.mapView;
+    const depth=previous?.depth || 0;
+    if (depth>pages.length) {
+      // 화면의 닫기 버튼도 브라우저의 뒤로 가기와 같은 단계를 소비한다.
+      unwinding=true;
+      history.go(pages.length-depth);
+      return;
+    }
+    const state={...history.state,saved:[...saved]};
+    const entry=i=>({...state,mapView:{depth:i,page:pages[i-1],place:selected,only:direct}});
+    if (depth===pages.length) {
+      const sameView=!depth || (previous.page===pages[depth-1] && previous.place===selected && previous.only===direct);
+      if (sameView && (history.state?.saved || []).join()===state.saved.join()) return;
+      history.replaceState(depth ? entry(depth) : state,'');
+    } else {
+      for (let i=depth+1;i<=pages.length;i++) history.pushState(entry(i),'');
+    }
+  }
+  window.addEventListener('popstate',event=>{
+    const manual=!unwinding;
+    unwinding=false;
+    if (manual && !paying && body.dataset.mode==='guest' && model?.role) {
+      const view=event.state?.mapView;
+      restoring=true;
+      try {
+        dismissSearch();
+        if (shareSheet.open) shareSheet.close();
+        if (cancelSheet.open) cancelSheet.close();
+        if (!view || view.page==='list') applyFilter(view?.page==='list');
+        else if (model.shops.some(s=>s.id===view.place)) {
+          if (!showingShop() || selected!==view.place) select(view.place);
+          if (view.page==='card' && pane==='pay') back();
+          if (view.page==='pay' && pane!=='pay' && !receipt() && basket(view.only).count) checkout(view.only);
+          if (view.page==='refund' && (pane==='pay' || ['requested','confirmed'].includes(receipt()?.status))) showRefund(receipt());
+          if (view.page==='share') shareSheet.showModal();
+        }
+      } finally { restoring=false; }
+    }
+    syncHistory();
+  });
+  const layerChanges=new MutationObserver(syncHistory);
+  layerChanges.observe(root,{attributeFilter:['hidden']});
+  for (const sheet of [cancelSheet,shareSheet]) layerChanges.observe(sheet,{attributeFilter:['open']});
+
   function redraw() {
     if (!model) return;
     const previous = root.dataset.pane;
@@ -1321,6 +1378,7 @@ function createGuestMap(send) {
     sizeTray();
     drawRoute();
     enterPane();
+    syncHistory();
   }
   function render(next,fresh) {
     const before = model, previous = model && shop();
