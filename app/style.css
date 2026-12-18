@@ -169,7 +169,6 @@ body:not(.guiding) #leg{display:none}
 [data-order=cancelled] #orderNote{margin-top:0}
 [data-phase=declined][data-order=cancelled] #guest:has(.dest[data-shop=daltteum]) #verdict{font-size:clamp(1.125rem,5.5vw,1.5rem)}
 [data-order=cancelled] :is(#amount,#items){color:var(--quiet);text-decoration:line-through}
-[data-order=none] #amount{color:var(--quiet)}
 
 /* 사장님 */
 .panes:has(#guest[hidden]){background:var(--console)}
@@ -635,7 +634,21 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 [data-phase=extended] #shopState{color:var(--brand);background:var(--tint)}
 #orderInfo{display:flex;align-items:center;gap:10px;margin-top:8px}
 #orderMode{color:var(--brand);background:var(--tint);padding:2px 6px;border-radius:6px}
-#orderEta{margin-left:auto}
+#orderLead{display:flex;gap:8px;align-items:center;font-weight:730;font-size:1.25rem;letter-spacing:-.035em}
+#orderLead #amount{margin-left:auto}
+#orderSize::after{content:"·";margin-left:8px;color:var(--heavy)}
+#orderHeading{margin-right:auto;font-size:.875rem;font-weight:720;line-height:22px;color:var(--brand)}
+[data-order=cancelled] #orderLead{font-size:.9375rem}
+#shopClock{background:var(--sky);padding:4px 8px;border-radius:18px;white-space:nowrap}
+#estimateLine,.rangeLine{display:flex;align-items:center;gap:6px}
+#estimateLine{justify-content:center}
+.sampleInfo{min-height:0;border-radius:6px;background:var(--tint);font-size:.75rem;line-height:18px;color:var(--brand);padding:3px 6px;font-weight:660;white-space:nowrap}
+#midnightSlots:focus{background:var(--tint);color:var(--brand);outline:2px solid var(--lamp);outline-offset:1px}
+#sourceSheet header{position:sticky;top:0;background:var(--paper);z-index:1}
+#feeNotes{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+#feeNotes span{background:var(--sky);color:var(--copy);border-radius:8px;padding:4px 8px;font-size:.8125rem;font-weight:610}
+#feeNotes #saleFee{color:var(--brand);background:var(--tint)}
+#settleStrip:has(+ #feeNotes){margin-bottom:6px}
 #orderMemo{font-size:.875rem;color:var(--brand);max-width:100%;min-width:0;text-align:left}
 #orderMemo span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #orderMemo svg{flex:none;width:16px}
@@ -672,8 +685,6 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
   .business h2{margin-right:4px;font-size:1.25rem}
   .business #pair{margin-left:auto}
   .business{justify-content:flex-start}
-  .business #shopClock{margin-left:auto}
-  .business #shopClock + #pair{margin-left:6px}
   .metric,.metric.likelihood{padding-inline:18px}
   .likelihood>span:first-child{font-size:1rem}
   .likelihood .meter{width:62px;height:62px}
@@ -682,7 +693,6 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 }
 @media(min-width:1024px) and (max-width:1150px){
   .business h2{font-size:1rem}
-  .business #shopClock{display:none}
 }
 
 /* 주문 분류와 정산 */
@@ -755,7 +765,7 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 #chime{width:44px;color:var(--copy)}
 #chime[aria-pressed=true] .muted{display:none}
 #chime[aria-pressed=false]{color:var(--quiet)}
-#waitTime{color:var(--brand);font-size:.8125rem;font-weight:670;margin-right:auto}
+#waitTime{color:var(--brand);font-size:.8125rem;font-weight:670}
 [data-order=sent] [data-queue=requested][aria-pressed=false]::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--lamp)}
 @media(max-width:359px){
   #toolbar{gap:2px}
@@ -770,4 +780,26 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
   #scorecard :is(th,td){padding-block:1px}
   #cliff .entry{display:flex}
   #cliff .entry h2,#cliff #period{font-size:.75rem}
+}
+
+@media(max-width:460px){
+  #board span{display:none}
+  #board{width:44px;padding:0}
+  #toolbar{gap:2px}
+  #orderLead{font-size:clamp(1rem,5vw,1.25rem)}
+  #estimateLine:has(.sampleInfo:not([hidden])) #payments{font-size:.8125rem}
+  #estimateLine:has(.sampleInfo:not([hidden])) #payments svg{display:none}
+  #feeNotes span{font-size:.75rem}
+}
+@media(max-width:370px){
+  #toolbar h1{gap:4px;font-size:1rem}
+  #toolbar .sign{width:24px}
+  #shopClock{padding-inline:5px}
+  #estimateLine:has(.sampleInfo:not([hidden])) #payments{font-size:.75rem}
+  #feeNotes{gap:3px}
+  #feeNotes span{padding-inline:5px}
+  #orderInfo{gap:4px}
+  #orderLead{gap:4px}
+  #orderSize::after{margin-left:4px}
+  .rangeLine .sampleInfo{font-size:.6875rem;padding-inline:4px}
 }

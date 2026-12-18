@@ -139,6 +139,8 @@ const demand = (() => {
     shop = s;
     target = time;
     get('dailyEstimate').hidden = get('outlook').hidden = get('payments').hidden = !inputs || !target;
+    const sparse = inputs && target && time.until > 120;
+    get('sampleTag').hidden = get('sampleDetail').hidden = !sparse;
     if (!inputs || !target) return;
     const preorders = shop.confirmed + Number(shop.order?.status === 'sent');
     const sale = shop.menu.some(dish => dish.sale);
@@ -178,6 +180,7 @@ const demand = (() => {
       const dd = document.createElement('dd');
       dd.textContent = value;
       list.append(dt,dd);
+      return dd;
     }
     if (inputs) {
       row('추정','연장 시간 중 추가 주문 1건 이상');
@@ -186,7 +189,13 @@ const demand = (() => {
       const payments = history.korean_payments;
       for (const hour of ['23','00']) {
         const {count,slots} = payments[hour];
-        row('한식 '+hour+'시',count+'÷'+payments['22'].count+'건 · 공개 '+slots+'칸/'+payments['22'].slots+'칸');
+        const detail = row('한식 '+hour+'시',count+'÷'+payments['22'].count+'건 · 공개 '+slots+'칸/'+payments['22'].slots+'칸');
+        if (hour==='00') {
+          detail.id='midnightSlots';
+          detail.tabIndex=-1;
+          detail.textContent='성수 한식 00시대 공개 '+slots+'칸 · '+count+'÷'+payments['22'].count+'건';
+          get('sampleTag').textContent=get('sampleDetail').textContent='표본 적음 ('+slots+'칸)';
+        }
       }
       const night = prediction.blocks.find(b => b.id === '22-24');
       row('예보','성수 전체 · 오늘 추정 '+night.forecast+'÷지난주 '+night.last_week+'건');

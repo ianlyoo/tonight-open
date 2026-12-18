@@ -102,7 +102,20 @@ byId('source').onclick = () => {
   demand.load();
   source.showModal();
 };
+byId('sampleTag').onclick = byId('sampleDetail').onclick = () => {
+  source.showModal();
+  const slots=byId('midnightSlots');
+  slots.focus({preventScroll:true});
+  slots.scrollIntoView({block:'center'});
+};
 byId('closeSource').onclick = () => source.close();
+const feeNotes = byId('feeNotes');
+const settlementSheet = byId('settleSheet');
+function showFees() {
+  settlementSheet.querySelector('header').after(feeNotes);
+  settlementSheet.showModal();
+}
+settlementSheet.onclose = () => byId('settleStrip').after(feeNotes);
 byId('dataSource').onclick = byId('source').onclick;
 byId('close').onclick = () => invite.close();
 byId('closeMenu').onclick = () => menu.close();
@@ -214,7 +227,7 @@ byId('stockMinus').onclick = () => stockQuantity(Number(byId('stockQuantity').va
 byId('stockPlus').onclick = () => stockQuantity(Number(byId('stockQuantity').value)+1);
 byId('closeStock').onclick = () => stockSheet.close();
 byId('closeSettle').onclick = () => byId('settleSheet').close();
-byId('settleStrip').onclick = byId('settle').onclick = () => byId('settleSheet').showModal();
+byId('settleStrip').onclick = byId('settle').onclick = showFees;
 
 // 대시보드와 메뉴판에서 같은 판매 상태를 편집한다.
 const photos = new Set((byId('guest').dataset.photos || '').split(' ').filter(Boolean));
@@ -322,6 +335,7 @@ function choose(s,until) {
 const groupFor = order => order?.refunded ? 'closed' : order?.status || 'requested';
 const queueTabs = [...byId('queueTabs').querySelectorAll('button')];
 let selectedQueue, latestDecision;
+const party = size=>size+'명'+(size===6?'+':'');
 function listOrders(container,group) {
   const orders = state.orders.filter(o=>o.shopId===state.shopId && groupFor(o)===group);
   container.replaceChildren();
@@ -332,7 +346,7 @@ function listOrders(container,group) {
     title.textContent = '#'+order.id+' · '+won(order.total);
     const detail = document.createElement('span');
     detail.textContent = order.refunded ? (order.declineReason || '취소')+' · 전액 환불' :
-      order.eta+' 도착 · '+(order.mode==='dinein'?'매장 식사':'포장');
+      party(order.partySize)+' · '+order.eta+' 도착 · '+(order.mode==='dinein'?'매장 식사':'포장');
     const dishes = document.createElement('p');
     dishes.textContent = [describe(order),...order.requests,order.memo].filter(Boolean).join(' · ');
     line.append(title,detail,dishes);
@@ -373,7 +387,8 @@ function renderOwner(s) {
   byId('storeName').textContent = s.store+' 성수점';
   byId('shopState').textContent = end ? '영업 종료' : extended ? '연장 영업 중' :
     s.listed ? '영업 중' : '마감 대기';
-  byId('shopClock').textContent = s.now;
+  byId('shopClock').dateTime = s.now;
+  byId('shopClock').textContent = '시연 '+s.now;
   const fee = Math.round(s.confirmedTotal*.05);
   byId('revenue').textContent = byId('gross').textContent = won(s.confirmedTotal);
   byId('fee').textContent = '−'+won(fee);
@@ -385,19 +400,22 @@ function renderOwner(s) {
   byId('ownerStatus').textContent = end ? end[2] : s.cutoff;
   byId('closeTime').textContent = end ? '오늘 주문 종료' : '문 닫음 '+s.closing;
   paintQueue();
-  byId('orderHeading').textContent = order?.status === 'confirmed' ? '확정된 주문' :
-    order?.status === 'cancelled' ? '자동 취소된 주문' : s.listed ? '들어온 선주문' : '들어온 연장 주문';
-  byId('amount').textContent = order ? won(order.total) : '0원';
   const receipt = s.orders[0];
-  byId('orderInfo').hidden = !receipt;
+  feeNotes.hidden = false;
+  byId('saleFee').hidden = !s.orders.some(o=>o.shopId===s.shopId && !o.refunded && o.discount>0);
+  byId('orderHeading').textContent = order?.status === 'confirmed' ? '주문 확정' :
+    order?.status === 'cancelled' ? '주문 취소' : '선결제 완료';
+  byId('amount').textContent = order ? won(order.total) : '';
+  byId('orderLead').hidden = byId('orderInfo').hidden = !receipt;
   const memo = receipt ? [...receipt.requests,receipt.memo].filter(Boolean).join(' · ') : '';
   byId('orderMemo').hidden = !memo;
   byId('orderMemo').querySelector('span').textContent = byId('memoText').textContent = memo;
   if (receipt) {
+    byId('orderSize').textContent = party(receipt.partySize);
     byId('ownerOrderNumber').textContent = '#'+receipt.id;
     byId('orderMode').textContent = receipt.mode === 'dinein' ? '매장 식사' : '포장';
     byId('orderEta').textContent = receipt.refunded ? (receipt.declineReason || '취소')+' · 전액 환불' :
-      receipt.eta+' 도착 · '+receipt.etaMin+'분 뒤';
+      receipt.eta+' 도착';
   }
   if (!pending || byId('reasonSheet').dataset.order !== receipt.id) byId('reasonSheet').close();
   const items = byId('items');

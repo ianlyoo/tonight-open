@@ -30,7 +30,7 @@ const orderId = id => typeof id==='string' && /^ON-\d+$/.test(id);
 const validUntil = value => slots.some(t=>value===t || value===clock(base+t));
 function validInput(input) {
   if (!input || !Number.isSafeInteger(input.round) || typeof input.phase !== 'string') return false;
-  const {action,items,mode='dinein',requests=[],memo='',pay='card'} = input;
+  const {action,items,mode='dinein',partySize=2,requests=[],memo='',pay='card'} = input;
   if (input.shopId!==undefined && !shopById.has(input.shopId)) return false;
   if (input.orderId!==undefined && !orderId(input.orderId)) return false;
   switch (action) {
@@ -39,7 +39,7 @@ function validInput(input) {
     case 'sale': return dishIds.has(input.id) && typeof input.sale==='boolean';
     case 'inventory': return dishIds.has(input.id) && Number.isInteger(input.stock) && input.stock>=0 && input.stock<=99;
     case 'preorder':
-      return ['dinein','takeout'].includes(mode) && ['npay','toss','kakao','card'].includes(pay) &&
+      return [1,2,4,6].includes(partySize) && ['dinein','takeout'].includes(mode) && ['npay','toss','kakao','card'].includes(pay) &&
         typeof memo==='string' && memo.length<=100 && Array.isArray(requests) && requests.length<=5 &&
         requests.every(r=>typeof r==='string' && r.length<=24) &&
         Array.isArray(items) && items.length>0 && items.length<=3 &&
@@ -113,9 +113,9 @@ function createNight() {
     if (shop!==target) departure=start;
     shop=target;
     if (shop.phase==='declined' || shop.phase==='withdrawn') shop.phase='regular';
-    const {mode='dinein',requests=[],memo='',pay='card'}=input;
+    const {mode='dinein',partySize=2,requests=[],memo='',pay='card'}=input;
     orders.unshift({id:'ON-'+(2304+ticket++),shopId:shop.id,items,subtotal,discount:subtotal-total,total,
-      mode,requests:[...requests],memo:memo.trim(),pay,eta:clock(departure+shop.walkMin),etaMin:shop.walkMin,
+      mode,partySize,requests:[...requests],memo:memo.trim(),pay,eta:clock(departure+shop.walkMin),etaMin:shop.walkMin,
       status:'requested',declineReason:null,until:null,createdAt:new Date().toISOString(),decidedAt:null,refunded:false});
     return true;
   }

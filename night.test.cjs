@@ -440,3 +440,17 @@ test('the two menu photo sizes are local and limited to dishes with files',async
     assert.equal((await fetch(root+folder+'unknown.webp')).status,404);
   }
 });
+
+test('the receipt keeps the chosen party size on both screens and defaults to two',()=>{
+  for (const partySize of [undefined,1,2,4,6]) {
+    const {send,view}=setup();
+    const {orders:[order]}=send('preorder',{items:dinner,partySize},true);
+    assert.equal(order.partySize,partySize ?? 2);
+    send('accept',{orderId:order.id,until:'00:00'});
+    assert.equal(view(true).orders[0].partySize,order.partySize);
+    assert.equal(view(false).orders[0].total,24400);
+  }
+  for (const partySize of [null,0,3,5,7,'6+',false]) {
+    assert(!validInput({round:1,phase:'regular',action:'preorder',partySize,items:dinner}));
+  }
+});
