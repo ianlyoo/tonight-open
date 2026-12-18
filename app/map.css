@@ -589,8 +589,9 @@ body[data-connection=loading]::before{
 /* 길이 아래로 이어지거나 지도가 낮을 때에는 간판 옆에 시각을 붙인다. */
 #guest.sidePin #pins .shopPin.dest{transform:translate(-50%,-50%)}
 #guest.sidePin #pinTime{
-  bottom:50%;translate:-50% 50%;font-size:.75rem;line-height:16px;padding:4px 7px;
-  transform-origin:center;letter-spacing:-.04em
+  bottom:50%;translate:-50% calc(50% + var(--drop,0px));font-size:.75rem;line-height:16px;padding:4px 7px;
+  transform-origin:center;letter-spacing:-.04em;
+  width:max-content;max-width:var(--room);white-space:normal;text-wrap:balance;word-break:keep-all
 }
 #guest.sidePin #pinTime::after{display:none}
 #guest.hasRoute #terrain,#guest.hasRoute #labels{transform-origin:0 0}

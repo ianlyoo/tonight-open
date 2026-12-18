@@ -496,10 +496,12 @@ function createGuestMap(send) {
     for (const control of root.querySelectorAll('.mapTools,.attr,.floating,.wideLegend,#guestHome,#sceneClock')) {
       if (!control.offsetWidth) continue;
       const r=control.getBoundingClientRect();
-      occupied.push(box(r.left-rect.left,r.top-rect.top,r.right-rect.left,r.bottom-rect.top));
+      // 올라오는 시트에 붙은 홈과 출처는 이동을 마친 위치로 계산한다.
+      const y=control.offsetTop;
+      occupied.push(box(r.left-rect.left,y,r.right-rect.left,y+control.offsetHeight));
     }
     const busy=r=>occupied.some(f=>r.x1<f.x2+4 && r.x2>f.x1-4 && r.y1<f.y2+3 && r.y2>f.y1-3);
-    const bubbleWidth=pinTime.offsetWidth;
+    let bubbleWidth=pinTime.offsetWidth;
     const bubbleCenter=x=>clamp(x,bubbleWidth/2+8,w-bubbleWidth/2-8);
     const highlighted=browsing ? previewId : selected;
     let labelX=0, labelY=0;
@@ -554,10 +556,14 @@ function createGuestMap(send) {
       const base=y+(side ? 25 : 0);
       occupied.push(box(x-half,base-pin.offsetHeight,x+half,base));
       if (side) {
-        const right=x+half+6+bubbleWidth<=w-4;
-        sideOffset=(right ? 1 : -1)*(half+6+bubbleWidth/2);
-        sideOffset=clamp(x+sideOffset,bubbleWidth/2+4,w-bubbleWidth/2-4)-x;
-        occupied.push(box(x+sideOffset-bubbleWidth/2,y-14,x+sideOffset+bubbleWidth/2,y+14));
+        pinTime.style.setProperty('--room',Math.max(w-x,x)-half-10+'px');
+        bubbleWidth=pinTime.offsetWidth;
+        sideOffset=(x<w/2 ? 1 : -1)*(half+6+bubbleWidth/2);
+        const radius=pinTime.offsetHeight/2;
+        const clock=byId('sceneClock');
+        const middle=Math.max(y,clock.offsetTop+clock.offsetHeight+4+radius);
+        pinTime.style.setProperty('--drop',middle-y+'px');
+        occupied.push(box(x+sideOffset-bubbleWidth/2,middle-radius,x+sideOffset+bubbleWidth/2,middle+radius));
       } else {
         const c=bubbleCenter(x);
         occupied.push(box(c-bubbleWidth/2,y-headspace,c+bubbleWidth/2,base-pin.offsetHeight));
@@ -629,7 +635,7 @@ function createGuestMap(send) {
       }
       const big=active ? box(x-half,y-78,x+half,y) : box(x-half,y-(wide?46:41),x+half,y+17);
       const compact=!active && (!inside(big) || busy(big) || (k<.5 && priority(s)===1));
-      const bounds=compact ? box(x-24,y-33,x+24,y+14) : big;
+      const bounds=compact ? box(x-22,y-31,x+22,y+14) : big;
       const skip=clipped || (!active && (short || busy(bounds)));
       pin.style.visibility=skip ? 'hidden' : 'visible';
       if (skip) continue;
