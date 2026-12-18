@@ -77,7 +77,7 @@ test('one basket per pair, priced from the menu and confirmed only by the shop',
   const {view,send} = setup();
   const s = send('preorder',{items:[{id:'noodles',qty:1,name:'기타',price:1},dinner[1]],total:0},true);
   assert.deepEqual(s.order,{items:[{id:'noodles',name:'시그니처 국수',price:10000,qty:1},
-    {id:'pork',name:'수육 한 접시',price:18000,qty:1}],total:28000,status:'sent'});
+    {id:'pork',name:'수육 한 접시',price:14400,qty:1}],total:24400,status:'sent'});
   for (let i=0; i<50; i++) assert.deepEqual(send('preorder',{items:[{id:'dumplings',qty:3}]}).order,s.order);
   assert.equal(view(false).revision,s.revision);
   assert.equal(s.listed,false);
@@ -89,6 +89,46 @@ test('one basket per pair, priced from the menu and confirmed only by the shop',
   assert.equal(view(true).late,-57);
   assert.deepEqual(send('preorder',{items:dinner},true).order,accepted.order);
 });
+test('sale prices belong to the shop, including its invite, and reset with the round',()=>{
+  const {visit}=rooms();
+  const start = key => visit(key,false,action(visit(key,false),'signup',{role:'owner'}));
+  const a=start('a'), b=start('b');
+  assert.deepEqual(a.menu.map(i=>[i.price,i.regularPrice,i.sale]),
+    [[10000,10000,false],[14400,18000,true],[8000,8000,false]]);
+  const off=action(a,'sale',{id:'pork',sale:false});
+  assert.equal(visit(a.invite,true,off).menu[1].price,14400);
+  const changed=visit('a',false,off);
+  assert.equal(changed.menu[1].price,18000);
+  assert.deepEqual(visit(a.invite,true).menu,changed.menu);
+  assert.deepEqual(visit('b',false),b);
+  const reset=visit('a',false,action(changed,'reset'));
+  assert.deepEqual(reset.menu,a.menu);
+  assert.deepEqual(visit('a',false,off).menu,a.menu);
+  assert.equal(validInput(action(a,'sale',{id:'pork',sale:'yes'})),false);
+  assert.equal(validInput(action(a,'sale',{id:'fake',sale:true})),false);
+});
+test('a stale quote cannot submit a higher price, and submitted prices stay fixed',()=>{
+  const {view,send}=setup();
+  const quoted=[dinner[0],{...dinner[1],unit:14400}];
+  send('sale',{id:'pork',sale:false});
+  assert.equal(send('preorder',{items:quoted},true).order,null);
+  assert.equal(send('preorder',{items:dinner},true).order.total,28000);
+  send('sale',{id:'pork',sale:true});
+  assert.equal(view(true).order.total,28000);
+  send('extend');
+  assert.equal(view(true).order.items[1].price,18000);
+  send('reset');
+  send('sale',{id:'noodles',sale:true});
+  send('sale',{id:'dumplings',sale:true});
+  const items=view(true).menu.map(d=>({id:d.id,qty:99,unit:d.price}));
+  const order=send('preorder',{items},true).order;
+  assert.equal(order.total,(8000+14400+6400)*99);
+  send('stock',{id:'noodles',soldOut:true});
+  assert.equal(view(true).order.status,'cancelled');
+  send('decline');
+  const end=view(false);
+  assert.deepEqual(send('sale',{id:'dumplings',sale:false}),end);
+});
 test('empty, unknown, repeated, out-of-range and fractional quantities never reach the shop',()=>{
   const {view,send} = setup();
   for (const items of [null,[],[null],{},[dinner[0],dinner[0]],[{id:'missing',qty:1}],
@@ -96,7 +136,7 @@ test('empty, unknown, repeated, out-of-range and fractional quantities never rea
     assert.equal(validInput(action(view(false),'preorder',{items})),false);
     assert.equal(send('preorder',{items},true).order,null);
   }
-  assert.equal(send('preorder',{items:[{id:'pork',qty:2},{id:'dumplings',qty:3}]}).order.total,60000);
+  assert.equal(send('preorder',{items:[{id:'pork',qty:2},{id:'dumplings',qty:3}]}).order.total,52800);
 });
 test('decline cancels the whole order and rejects stale decisions and old orders after replay',()=>{
   const {view,send}=setup();
@@ -116,7 +156,7 @@ test('sold out dishes cannot enter a basket, even during a stock change',()=>{
   assert.deepEqual(view(true).menu.map(i=>i.soldOut),[false,true,false]);
   assert.equal(view(true,action(stale,'preorder',{items:dinner})).order,null);
   send('stock',{id:'pork',soldOut:false});
-  assert.equal(send('preorder',{items:dinner},true).order.total,28000);
+  assert.equal(send('preorder',{items:dinner},true).order.total,24400);
   send('stock',{id:'dumplings',soldOut:true});
   assert.equal(view(true).order.status,'sent');
   send('stock',{id:'pork',soldOut:true});
@@ -139,6 +179,48 @@ test('manual extension is possible without any pre-orders',()=>{
   assert.equal(s.order,null);
   assert.equal(s.listed,true);
   assert.equal(s.cutoff,'00:00');
+});
+test('only the owner sets half-hour cutoffs, with closing 30 minutes later',()=>{
+  const {view,send}=setup();
+  for (const bad of [0,60,119,121,210,'120',null]) {
+    assert.equal(validInput(action(view(false),'extend',{until:bad})),false);
+  }
+  send('extend',{until:90});
+  for (const [until,cutoff,closing,at,late] of [
+    [90,'23:30','00:00','23:22','23:23'],[120,'00:00','00:30','23:52','23:53'],
+    [150,'00:30','01:00','00:22','00:23'],[180,'01:00','01:30','00:52','00:53']
+  ]) {
+    const s=send('hours',{until});
+    assert.deepEqual([s.cutoff,s.closing,s.starts],[cutoff,closing,['22:55',at,late]]);
+    assert.equal(send('depart',{at},true).late,0);
+    assert.equal(send('depart',{at:late},true).late,1);
+    assert.equal(send('hours',{until:90}).until,until);
+    assert.equal(send('hours',{until:120},true).until,until);
+    send('depart',{at:'22:55'},true);
+  }
+  assert.equal(view(true).canOrder,false);
+  assert.equal(send('hours',{until:90}).cutoff,'23:30');
+  assert.equal(send('reset').cutoff,'23:00');
+});
+test('repeat requests preserve earlier accepted amounts and cannot be accepted twice',()=>{
+  const {view,send}=setup();
+  send('preorder',{items:dinner},true);
+  const first=send('extend');
+  assert.equal(first.confirmedTotal,24400);
+  const request=action(first,'preorder',{items:[dinner[0]],ticket:first.ticket});
+  const second=view(true,request);
+  assert.equal(second.order.status,'sent');
+  assert.equal(view(true,request).ticket,second.ticket);
+  assert.equal(send('extend',{until:120,ticket:second.ticket}).order.status,'sent');
+  const decision=action(second,'decline',{ticket:second.ticket});
+  const declined=view(false,decision);
+  assert.deepEqual([declined.cutoff,declined.confirmed,declined.confirmedTotal],['00:00',1,24400]);
+  const retry=send('preorder',{items:dinner,ticket:declined.ticket},true);
+  assert.equal(view(false,decision).order.status,'sent');
+  const ok=send('extend',{until:150,ticket:retry.ticket});
+  assert.deepEqual([ok.cutoff,ok.confirmed,ok.confirmedTotal],['00:30',2,48800]);
+  assert.equal(send('extend',{until:180,ticket:retry.ticket}).cutoff,'00:30');
+  assert.equal(send('reset').confirmed,0);
 });
 for (const end of ['withdraw','soldout']) test(end+' removes the listing and closes orders for both screens',()=>{
   const {view,send}=setup();
@@ -167,10 +249,10 @@ test('only the paired guest shares menu and order, without the shop key',()=>{
   assert.equal(visit('a',true),null);
   visit('a',false,action(a,'stock',{id:'dumplings',soldOut:true}));
   visit(a.invite,true,action(guest,'preorder',{items:dinner}));
-  assert.equal(visit('a',false).order.total,28000);
+  assert.equal(visit('a',false).order.total,24400);
   assert.deepEqual(visit('b',false),b);
   visit('b',false,action(b,'reset'));
-  assert.equal(visit(a.invite,true).order.total,28000);
+  assert.equal(visit(a.invite,true).order.total,24400);
 });
 test('idle expiry and capacity both invalidate old invites, active pairs survive',()=>{
   let time=0;
@@ -230,6 +312,13 @@ test('the owner forecast is a static public record, never a sample or a room sna
   }
   const readme=require('node:fs').readFileSync(require('node:path').join(__dirname,'README.md'),'utf8');
   assert(readme.includes(data.source));
+  const history=await fetch(new URL('cliff.json',response.url));
+  assert.match(history.headers.get('content-type'),/^application\/json/);
+  const cliff=await history.json();
+  assert.deepEqual(cliff,require('./data/cliff.json'));
+  assert(!cliff.sample && readme.includes(cliff.source));
+  assert.equal(cliff.keep_22_to_23.length,6);
+  assert.equal(cliff.window.days,21);
 });
 test('QR guests cannot control the shop or sign up, invalid orders are rejected at the HTTP boundary',async t=>{
   const app=server();
@@ -241,11 +330,11 @@ test('QR guests cannot control the shop or sign up, invalid orders are rejected 
   const first=await (await fetch(url,{headers:shop})).json();
   const signed=await (await send(shop,action(first,'signup',{role:'owner'}))).json();
   const qr={'X-Scene-Guest':signed.invite};
-  for (const name of ['extend','withdraw','soldout','reset','decline','stock','signup']) {
-    assert.equal((await send(qr,action(signed,name,{id:'pork',soldOut:true,role:'owner'}))).status,403);
+  for (const name of ['extend','withdraw','soldout','reset','decline','stock','sale','signup','hours']) {
+    assert.equal((await send(qr,action(signed,name,{id:'pork',soldOut:true,sale:false,role:'owner',until:90}))).status,403);
   }
   assert.equal((await send(qr,action(signed,'preorder',{items:[]}))).status,400);
   assert.equal((await send(shop,action(signed,'stock',{id:'pork',soldOut:'yes'}))).status,400);
   assert.equal((await send(qr,action(signed,'preorder',{items:dinner}))).status,200);
-  assert.equal((await (await fetch(url,{headers:shop})).json()).order.total,28000);
+  assert.equal((await (await fetch(url,{headers:shop})).json()).order.total,24400);
 });

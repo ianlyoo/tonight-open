@@ -11,6 +11,9 @@ const files = {
   '/seongsu.woff2':['app/seongsu.woff2','font/woff2'],
   '/qrcode.js':['app/qrcode.js','text/javascript'],
   '/app.js':['app/app.js','text/javascript'],
+  '/estimate.js':['estimate.cjs','text/javascript'],
+  '/demand.js':['app/demand.js','text/javascript'],
+  '/data/cliff.json':['data/cliff.json','application/json'],
   '/data/forecast.json':['data/forecast.json','application/json']
 };
 function server(now) {

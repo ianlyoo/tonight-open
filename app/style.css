@@ -89,8 +89,8 @@ main{height:calc(100vh - var(--top) - var(--bottom));height:calc(100dvh - var(--
   flex:1;position:relative;isolation:isolate;font-size:1rem;font-weight:570;
   color:var(--quiet);line-height:24px;white-space:nowrap;border-radius:10px;
 }
-.segment [aria-pressed=true]{color:var(--ink);font-weight:740}
-.segment [aria-pressed=true]::before{
+.segment :is([aria-pressed=true],[aria-selected=true]){color:var(--ink);font-weight:740}
+.segment :is([aria-pressed=true],[aria-selected=true])::before{
   content:"";position:absolute;inset:4px 0;background:var(--paper);
   box-shadow:0 1px 4px var(--shadow);border-radius:10px;z-index:-1;
 }
@@ -148,6 +148,10 @@ body:not(.guiding) #leg{display:none}
 [data-ready=true] .tag{fill:var(--lamp)}
 .place .tag-text{fill:var(--paper);stroke:none;font-size:13px;font-weight:740}
 [data-ready=true] .tag-text{fill:var(--ink)}
+#saleChip{transform:translate(22px,0)}
+#saleChip rect{fill:var(--tint);stroke:var(--paper);stroke-width:3}
+#saleChip text{fill:var(--brand);stroke:none;font-size:12px;font-weight:740;text-anchor:middle}
+.pin:not(.dest) #saleChip{transform:translate(11px,-6px) scale(.9)}
 .zoom{display:none;position:absolute;top:16px;left:var(--pad);background:var(--paper);border-radius:10px;box-shadow:0 1px 5px var(--shadow);border:1px solid var(--line)}
 .zoom button{height:44px;width:44px}
 .zoom button+button{border-top:1px solid var(--line)}
@@ -176,6 +180,8 @@ body:not(.guiding) #leg{display:none}
 #departures{display:flex;align-items:center;gap:16px;font-size:.9375rem;color:var(--copy)}
 #departures .segment{flex:1}
 #departures button{font-size:.9375rem}
+#routeActions{display:flex;gap:12px;align-items:center}
+#again{flex:none;color:var(--brand);padding-inline:10px;font-weight:710}
 
 #orderNote{display:flex;align-items:center;gap:6px;color:var(--brand);font-size:1rem;font-weight:690;line-height:24px;margin-top:4px}
 #orderNote .icon{width:18px;height:18px;flex:none;stroke-width:2.6}
@@ -189,78 +195,109 @@ body:not(.guiding) #leg{display:none}
 /* 사장님 */
 .panes:has(#guest[hidden]){background:var(--console)}
 #owner{
-  display:flex;flex-direction:column;padding:20px var(--inset) 12px;
+  display:flex;flex-direction:column;padding:18px var(--inset) 12px;
   background:var(--console);min-width:0;overflow-y:auto;width:min(100%,552px);justify-self:center;
+  --space:22px;
 }
-.money{margin-block:var(--gap)}
-.business,.money,#payments{padding:24px;background:var(--paper);border-radius:var(--radius);box-shadow:0 2px 8px var(--lift)}
-.business,.entry{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#owner .segment{flex:none;margin-bottom:var(--gap)}
+#owner .segment button{min-height:48px}
+#owner .segment [aria-selected=true]::before{border-radius:11px}
+[data-order=sent] #ordersTab[aria-selected=false]::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--lamp)}
+#ordersPanel{display:flex;flex-direction:column;flex:1}
+.business,.money,.report{
+  padding:var(--space);background:var(--paper);border-radius:var(--radius);
+  box-shadow:0 2px 8px var(--lift);
+}
+.business,.entry,.chartMeta{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .business h2{font-size:1rem;line-height:24px;color:var(--copy);font-weight:610}
 #ownerStatus{font-size:1.5rem;letter-spacing:-.04em;line-height:32px;font-weight:770;margin-top:8px}
-.business .sign{width:96px;max-width:32%}
+.business .sign{width:100px;max-width:32%}
 [data-phase=extended] .business .sign{filter:drop-shadow(0 6px 12px var(--light-shadow))}
-.incoming h2{font-size:1.125rem;font-weight:710;line-height:28px}
+.money{margin-block:var(--gap) calc(var(--gap) + 8px)}
+.entry h2{font-size:1.125rem;font-weight:710;line-height:28px}
 #amount{font-size:1.4375rem;font-weight:790;line-height:32px;letter-spacing:-.035em}
-#items{font-size:.9375rem;color:var(--copy);line-height:24px;margin-top:8px}
-#balance{margin-top:20px;padding-top:20px;box-shadow:inset 0 1px var(--line)}
-/* 주문이 도착할 때 비교 막대가 들어갈 만큼 여유를 남겨 버튼 위치를 유지한다. */
-#balance:has(.comparison[hidden]){padding-bottom:16px}
-#balance:has(.comparison[hidden]) #result{padding-top:16px}
-.entry label{font-size:1rem;font-weight:610;line-height:24px;color:var(--copy)}
-.field{
-  display:flex;align-items:baseline;padding:0 14px;border-radius:12px;cursor:text;
-  box-shadow:inset 0 0 0 1px var(--edge);background:var(--paper);line-height:24px;
-  font-size:1.125rem;font-weight:660;
+#items{
+  margin-top:18px;padding-top:12px;border-top:1px solid var(--line);
+  font-size:1rem;line-height:24px;color:var(--copy);
 }
-.field input{height:48px;width:84px;text-align:right;outline:0}
-.field:focus-within{outline:2px solid var(--outline);outline-offset:2px}
-.field:has([aria-invalid=true]){box-shadow:inset 0 0 0 2px var(--bad)}
-
-#result{display:block;margin-top:16px;font-size:1.375rem;font-weight:750;letter-spacing:-.035em;line-height:32px}
-.money:has([aria-invalid=true]) output{color:var(--bad);font-size:1rem}
-.comparison{margin-top:8px;display:flex;align-items:center;gap:12px;color:var(--brand);font-size:.9375rem;line-height:24px;font-weight:670}
-progress{appearance:none;width:0;flex:1;height:10px;overflow:hidden;border:0;border-radius:10px;background:var(--sky);color:var(--lamp)}
-progress::-webkit-progress-bar{background:var(--sky)}
-progress::-webkit-progress-value{background:var(--lamp);border-radius:10px}
-progress::-moz-progress-bar{background:var(--lamp);border-radius:10px}
-/* 연장을 누른 자리에 취소나 소진이 올라오지 않도록 두 줄을 유지한다. */
-.controls{margin-top:8px;display:grid;grid-template-rows:minmax(var(--action-height),auto) auto}
-#notified{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:660;color:var(--brand)}
-#notified svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-.controls:not(:has(> :not([hidden]))){display:none}
+#items:not(:has(.lineItem)){min-height:112px;display:grid;place-items:center;color:var(--quiet)}
+.lineItem{display:flex;align-items:center;gap:8px;min-height:52px;font-weight:610;color:var(--ink)}
+.lineItem span{color:var(--quiet);font-weight:510;font-size:.875rem}
+.lineItem strong{margin-left:auto;font-weight:630}
+.lineItem .food{width:36px;height:36px}
+.food{stroke-width:2.3;flex:none}
+.controls{display:grid}
+#previous{font-size:.875rem;color:var(--copy);margin-top:4px;text-align:right}
+#closingTimes{display:flex;gap:6px;margin-bottom:12px}
+#closingTimes button{border-radius:12px;flex:1;font-weight:650;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line)}
+#closingTimes [aria-pressed=true]{background:var(--tint);color:var(--brand);box-shadow:inset 0 0 0 1.5px currentColor}
+#notified{min-height:var(--action-height);display:flex;align-items:center;justify-content:center;gap:8px;font-size:1.125rem;font-weight:720;color:var(--brand);border-radius:16px;background:var(--tint)}
+#notified svg{width:20px;height:20px;stroke-width:2.5}
 #toGuest{justify-self:center}
-#toGuest:not([hidden]) + .choices{margin-top:0}
-@container (max-height:836px){
-  #notified:has(+ #toGuest:not([hidden])){align-items:flex-start;line-height:20px}
-  #notified:not([hidden]) + #toGuest{margin-top:calc(20px - var(--action-height))}
-}
-.choices{display:flex;justify-content:center;gap:0;margin-top:8px;align-items:center}
+.choices{display:flex;justify-content:center;align-items:center}
 .choices button{padding-inline:20px}
 [data-action=soldout]{position:relative}
 [data-action=soldout]::before{content:"";position:absolute;left:0;top:16px;height:12px;width:1px;background:var(--heavy)}
-/* 확인 문구와 기존 선택지 사이에 링크를 두고, 각 버튼의 터치 영역은 44px씩 나눈다. */
-@container (min-height:837px){
-  #notified:not([hidden]) + #toGuest{margin-top:-24px;padding-top:4px}
-  #toGuest:not([hidden]) + .choices button{align-items:flex-start}
-  #toGuest:not([hidden]) + .choices [data-action=soldout]::before{top:4px}
-}
 footer{margin-top:auto;display:grid;justify-items:center}
-#payments{
-  display:grid;grid-template-columns:1fr auto;gap:6px 4px;flex:none;
-  margin-top:var(--gap);padding:16px 24px;text-align:left;
-}
-/* 예보가 도착할 때 누르려던 영업 버튼이 움직이지 않도록 두 줄을 확보한다. */
-#payments[aria-busy=true]{visibility:hidden}
-.forecastTitle,.evidence{display:flex;align-items:center}
-.forecastTitle{gap:6px;font-size:1rem;font-weight:730;line-height:22px}
-.forecastTitle svg{stroke:none}
-.evidence{font-size:.8125rem;font-weight:540;color:var(--quiet);white-space:pre}
-.evidence svg{width:16px;height:16px;margin-right:-4px}
-.forecastLine{grid-column:1/-1;min-height:22px;font-size:.9375rem;font-weight:530;line-height:22px;color:var(--copy)}
-.forecastLine strong{font-weight:750;color:var(--ink)}
-#cardComparison{color:var(--quiet)}
+#payments{justify-self:center;font-size:.875rem;color:var(--copy);gap:6px;min-height:48px}
+#payments .meter{width:18px;height:18px;stroke-width:3}
+.meter{display:block;transform:rotate(-90deg);fill:none;stroke-width:7;stroke:var(--line);stroke-linecap:round}
+.meter circle+circle{stroke:var(--lamp)}
+#payments svg:last-child,#dataSource svg{width:16px;height:16px}
 #pair{font-size:.9375rem}
 #pair svg{width:18px;height:18px}
+
+/* 수요 예측 */
+#demandPanel{display:flex;position:relative;flex-direction:column;gap:var(--gap);flex:1;min-height:0}
+#outlook{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px 14px;padding-inline:4px}
+.chance{display:grid;place-items:center}
+.chance>*{grid-area:1/1}
+.chance svg{width:62px;height:62px}
+.chance strong{font-size:1rem;font-weight:780}
+.expected h2{font-size:.875rem;line-height:22px;color:var(--copy);font-weight:600}
+#range{font-size:1.25rem;font-weight:760;line-height:28px}
+#factors{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+#factors span{background:var(--sky);color:var(--quiet);border-radius:10px;padding-block:5px;text-align:center;font-size:.75rem;line-height:17px}
+#factors strong{display:block;color:var(--ink);font-weight:690;font-size:.875rem;line-height:19px}
+.report{display:flex;flex-direction:column;padding:16px 20px;min-height:0}
+#forecast{flex:46 0 0}
+#cliff{flex:54 0 0}
+.report .entry>span,.chartMeta,#record,#noData{font-size:.8125rem;line-height:20px;color:var(--quiet)}
+.report .entry .seal{display:flex;align-items:center;gap:4px;font-weight:640;background:var(--tint);border-radius:10px;padding:4px 8px;color:var(--brand)}
+.seal svg{width:16px;height:16px}
+.chartMeta{margin-top:4px}
+.key,.key span{display:flex;align-items:center;gap:12px}
+.key span{gap:4px}
+.key span::before{content:"";width:9px;height:9px;border-radius:3px;background:var(--color)}
+.past{--color:var(--heavy)}
+.estimate{--color:var(--lamp)}
+.actual{--color:var(--ink)}
+.chart{display:block;width:100%;font-weight:580;letter-spacing:-.025em;font-size:13px}
+.chart text{fill:var(--copy)}
+.chart .count{font-weight:720;font-size:14px}
+.chart .estimate.count,.chart text.focus{fill:var(--brand);font-weight:780}
+.chart .actual.count,.chart .time{fill:var(--ink);font-weight:720}
+.chart .bar{fill:var(--color)}
+.chart .trackBg{fill:var(--sky)}
+.chart .bar.standard{fill:var(--heavy)}
+.chart .bar.focus{fill:var(--lamp)}
+.chart .value{font-weight:690;font-size:14px}
+#columns{flex:1;min-height:0;margin-block:8px}
+#record{padding-top:8px;border-top:1px solid var(--line)}
+#retention{flex:3;min-height:0;margin-block:4px 10px}
+#cliff .entry:nth-of-type(2){border-top:1px solid var(--line);padding-top:10px}
+#people{flex:1;min-height:0;margin-top:4px}
+#dataSource{align-self:center;gap:2px;color:var(--quiet)}
+#demandPanel:has(#outlook:not([hidden])) #dataSource{position:absolute;top:8px;right:0}
+#noData{padding:24px;text-align:center}
+@media(prefers-reduced-motion:no-preference){
+  .chart .bar{transform-box:fill-box;transform-origin:left bottom;animation:fillRow .4s cubic-bezier(.2,.8,.25,1)}
+  #columns .bar{animation-name:fillColumn}
+  @keyframes fillRow{from{transform:scaleX(.15)}}
+  @keyframes fillColumn{from{transform:scaleY(.15)}}
+  .switch::before{transition:transform .18s ease-out}
+  .switch::after{transition:background .18s ease-out}
+}
 
 /* 더보기, 자료 출처, 손님 초대 */
 dialog{
@@ -279,22 +316,16 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 #moreSheet button{width:100%;justify-content:flex-start;gap:12px;padding:12px;font-weight:620;min-height:52px;border-radius:12px}
 #moreSheet svg{color:var(--copy)}
 #invite p,#sourceSheet p:not(.credits){margin:12px 0 16px}
-#sourceSheet,#menuSheet,#forecastSheet{width:min(100%,480px);margin:auto auto 0;border-radius:var(--radius) var(--radius) 0 0;padding:0}
-#sourceSheet>div,#forecastSheet>div{padding:12px var(--inset) calc(24px + var(--bottom))}
-#closeSource,#closeForecast,.close{width:44px}
+#sourceSheet,#menuSheet{width:min(100%,480px);margin:auto auto 0;border-radius:var(--radius) var(--radius) 0 0;padding:0}
+#sourceSheet>div{padding:12px var(--inset) calc(24px + var(--bottom))}
+#closeSource,.close{width:44px}
 #sourceSheet p:not(.credits){text-wrap:pretty}
 #sourceSheet span{white-space:nowrap}
 .credits{padding-top:12px;border-top:1px solid var(--line);font-size:.8125rem;line-height:20px;color:var(--quiet)}
-#forecastScope{font-weight:630}
-#forecastSheet table{width:100%;border-collapse:collapse;font-size:.9375rem;line-height:22px;margin-block:16px 8px}
-#forecastSheet :is(th,td){padding:8px 0;text-align:right;border-bottom:1px solid var(--line);font-weight:550}
-#forecastSheet th:first-child{text-align:left}
-#forecastSheet thead th{color:var(--quiet);font-size:.8125rem;padding-top:0}
-#forecastSheet td:nth-child(2){font-weight:730;color:var(--brand)}
-#forecastSheet tr:has(+ tr td[colspan])>*{border:0;padding-bottom:2px}
-#forecastSheet td[colspan]{text-align:left;padding-top:0;color:var(--copy);font-size:.8125rem;line-height:20px}
-#coverage{font-size:.8125rem;line-height:20px;color:var(--quiet)}
-#forecastSheet p+p{margin-top:12px}
+#sources{margin:8px 0 16px;display:grid;grid-template-columns:max-content 1fr;font-size:.875rem;line-height:19px}
+#sources dt,#sources dd{margin:0;padding-block:6px;border-top:1px solid var(--line)}
+#sources dt{padding-right:12px;color:var(--quiet)}
+#sources dd{white-space:pre-line;font-weight:600}
 #qr{display:block;width:min(100%,34dvh);aspect-ratio:1;margin:0 auto 16px;image-rendering:pixelated;border-radius:6px}
 #qrStatus{font-size:.875rem}
 #qrStatus:empty{display:none}
@@ -306,24 +337,36 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 #closeMenu{margin-right:-8px}
 #closeMenu svg{width:24px;height:24px}
 #menuHint,#checkout p{color:var(--quiet);font-size:.875rem;line-height:22px}
-#dishes{margin-top:20px}
+.menuLabels{display:flex;align-items:center;gap:12px;color:var(--copy)}
+.menuLabels span+span{width:56px;text-align:center;font-size:.8125rem;font-weight:650}
+#menuHint span:first-child{margin-right:auto}
+[data-view=guest] .menuLabels span+span{display:none}
+#dishes{margin-top:16px}
 .dish{
   display:flex;gap:12px;align-items:center;min-height:92px;border-top:1px solid var(--line);
 }
-.dish .food{width:48px;height:48px;stroke-width:2.3;flex:none}
+.dish .food{width:48px;height:48px}
 .dishInfo{margin-right:auto}
 .dishInfo h3{font-size:1.0625rem;line-height:24px;font-weight:690}
-.dishInfo p{font-size:.9375rem;line-height:20px;margin-top:4px}
+.dishInfo p{display:flex;white-space:nowrap;align-items:center;gap:6px;font-size:.9375rem;line-height:20px;margin-top:4px}
+.dishInfo s{color:var(--quiet);font-size:.8125rem}
+[data-sale=true] .dishInfo p span{font-weight:740;color:var(--brand)}
+.discount{display:inline-block;padding:1px 6px;border-radius:6px;background:var(--tint);color:var(--brand);font-size:.75rem;line-height:18px;font-weight:710}
+[data-view=guest] [data-sale=true] .dishInfo{display:flex;flex-direction:column;align-items:start;gap:2px}
+.discount{order:-1}
+[data-view=guest] [data-sale=true] .dishInfo p{margin:0}
 .quantity{display:flex;align-items:center;gap:0;box-shadow:inset 0 0 0 1px var(--heavy);border-radius:14px}
 .quantity button{width:44px}
 .quantity [data-step="1"]{color:var(--brand)}
 .quantity button:disabled{opacity:.42;color:var(--quiet)}
 .quantity output{text-align:center;min-width:22px;font-size:1.0625rem;font-weight:710}
-.stock{font-weight:600;font-size:.9375rem;color:var(--copy);position:relative}
-.stock::before{position:absolute;content:"";right:24px;background:var(--paper);width:20px;height:20px;border-radius:50%;box-shadow:0 1px 3px var(--shadow)}
-.stock::after{content:"";width:48px;height:28px;border-radius:20px;background:var(--heavy)}
-.stock[aria-checked=true]::after{background:var(--lamp)}
-.stock[aria-checked=true]::before{right:4px}
+.switch{position:relative;width:56px;flex:none}
+.switch::before{position:absolute;content:"";left:8px;background:var(--paper);width:22px;height:22px;border-radius:50%;box-shadow:0 1px 3px var(--shadow)}
+.switch::after{content:"";width:48px;height:30px;border-radius:20px;background:var(--heavy)}
+.switch[aria-checked=true]::after{background:var(--lamp)}
+.stock[aria-checked=true]::after{background:var(--ink)}
+.switch[aria-checked=true]::before{transform:translateX(18px)}
+.switch:disabled{opacity:.6}
 .out{display:block;background:var(--sky);color:var(--quiet);padding:6px 14px;font-size:.9375rem;font-weight:630;border-radius:10px}
 [data-sold-out=true] .food{filter:grayscale(1);opacity:.55}
 [data-sold-out=true] .dishInfo h3,[data-sold-out=true] .dishInfo p{color:var(--quiet)}
@@ -331,7 +374,7 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 #checkout{padding-top:16px}
 #checkout p{margin-bottom:12px;letter-spacing:-.03em}
 @media(hover:hover){
-  #payments:hover .evidence{color:var(--brand)}
+  #payments:hover{color:var(--brand)}
   .primary:enabled:hover{background:var(--pressed)}
   .secondary:enabled:hover,#moreSheet button:hover,.zoom button:enabled:hover{background:var(--sky)}
   .quiet:enabled:hover,.segment button:enabled:hover,#board:hover,#more:hover{color:var(--brand)}
@@ -358,8 +401,8 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
 @media(prefers-reduced-motion:reduce){*{animation:none;transition:none}}
 
 @media(min-width:680px){
-  #sourceSheet,#menuSheet,#forecastSheet{margin:auto;border-radius:var(--radius)}
-  #sourceSheet>div,#menuSheet>div,#forecastSheet>div{padding:20px 24px 24px}
+  #sourceSheet,#menuSheet{margin:auto;border-radius:var(--radius)}
+  #sourceSheet>div,#menuSheet>div{padding:20px 24px 24px}
 }
 @media(min-width:900px){
   :root{--inset:32px}
@@ -374,18 +417,17 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
     border-radius:0;padding-block:24px;grid-template-columns:minmax(0,1fr) min(32%,256px);
     align-items:center;gap:16px;
   }
-  .store .action{grid-column:2;grid-row:1}
-  .store:has(#departures:not([hidden])) .action{grid-row:1/3}
+  .store>:is(.action,#routeActions){grid-column:2;grid-row:1}
+  .store:has(#departures:not([hidden]))>:is(.action,#routeActions){grid-row:1/3}
+  #routeActions{flex-direction:column-reverse;gap:4px}
   #departures{grid-column:1;max-width:408px}
   [data-mode=both] #owner{box-shadow:inset 1px 0 var(--line)}
   #verdict{font-size:1.875rem;line-height:40px}
 }
 @media(max-width:389px){
   :root{--inset:16px}
-  #payments{padding-inline:20px}
-  .forecastLine,#forecastSheet table{font-size:.875rem}
-  .business,.money{padding:20px}
-  .dish{gap:8px}
+  #owner{--space:18px}
+  .dish,.menuLabels{gap:8px}
   .dish .food{width:44px;height:44px}
   .dishInfo h3{font-size:1rem}
   #orderNote,#hours,.directions,#stop,#items{font-size:.875rem}
@@ -393,79 +435,106 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
   #ownerStatus{font-size:1.375rem}
 }
 @media(max-width:359px){
-  #payments{padding-inline:16px}
-  .forecastTitle{font-size:.875rem;gap:4px}
-  .forecastTitle svg{width:16px}
-  .evidence{font-size:.75rem}
-  .forecastLine,#forecastSheet table{font-size:.8125rem}
+  #owner{--space:14px}
   #verdict{font-size:1.3125rem;line-height:28px}
   #departures{gap:8px}
-  #departures button,#hours,.directions,#stop,#items,#orderNote,#menuHint,#checkout p{font-size:.8125rem}
-  #ownerStatus,#result,#amount{font-size:1.25rem}
-  .business,.money{padding:16px}
+  #departures button,#hours,.directions,#stop,#items,#orderNote,#menuHint,#checkout p,#payments{font-size:.8125rem}
+  #ownerStatus,#amount{font-size:1.25rem}
   .dish .food{width:36px;height:36px}
+  .dishInfo p{gap:4px;font-size:.875rem}
+  .dishInfo s{font-size:.75rem}
+  .dish,.menuLabels{gap:6px}
+  .entry h2{font-size:1rem}
+  .chart,.chart .count,.chart .value{font-size:12px}
+  .lineItem{gap:6px}
+  .expected h2{font-size:.8125rem}
+  #outlook{padding-inline:0;column-gap:8px}
+  #factors{gap:3px}
+  .report .entry>span,.chartMeta,#record{font-size:.75rem}
+  .key{gap:6px}
+  .report{padding-inline:12px}
 }
 @container (max-height:836px){
-  #owner{padding-block:16px 8px;--gap:12px}
-  #payments{padding-block:12px;gap:4px}
-  .business{padding-block:16px}
+  #owner{padding-block:14px 6px;--gap:12px;--space:18px}
   .business .sign{max-width:80px}
+  #outlook{gap:6px 12px}
+  .chance svg{width:56px;height:56px}
+  #factors span{padding-block:3px}
+  .report{padding:12px 16px}
+  #columns{margin-block:4px}
+  #cliff .entry:nth-of-type(2),#record{padding-top:6px}
+  #retention{margin-block:2px 6px}
+  #people{margin-top:0}
 }
 @container (max-height:780px) or ((max-width:899px) and (max-height:800px)){
   .panes{--gap:12px;--action-height:52px}
   #toolbar{height:52px}
   .store{padding-block:16px;gap:12px}
-  .business{padding-inline:20px}
-  .money{padding:20px}
-  #balance{margin-top:16px;padding-top:16px}
-  #result{margin-top:12px}
+  .business{padding-block:16px}
+  .lineItem{min-height:44px}
+  #items{margin-top:12px;padding-top:8px}
 }
 @container (max-height:735px){
-  #payments{padding-block:10px}
   .business{padding-block:12px}
   .business .sign{max-width:68px}
   .store{padding-block:12px;gap:8px}
   .summary{gap:0}
   #orderNote{margin-top:0}
-}
-@container (max-height:692px){
-  .money{padding-block:12px}
-  #balance{margin-top:12px;padding-top:12px}
+  .report{padding-block:10px}
+  .report .entry h2{font-size:1rem;line-height:24px}
+  #cliff .entry:nth-of-type(2),#record{padding-top:4px}
+  #retention{margin-block:0 4px}
+  #range{font-size:1.125rem}
+  .chartMeta{margin-top:2px}
 }
 @container (max-height:670px){
-  #payments{padding-block:8px;gap:0}
+  #closingTimes{margin-bottom:6px}
   .panes{--gap:8px;--action-height:48px}
   #toolbar{height:48px}
-  #owner{padding-block:12px 4px;--gap:8px}
-  #items,#result,.comparison{margin-top:4px}
-  .choices{margin-top:0}
-  #balance:has(.comparison[hidden]){padding-bottom:12px}
+  #owner{padding-block:10px 4px;--gap:8px;--space:14px}
+  #items:not(:has(.lineItem)){min-height:76px}
+  .lineItem{min-height:36px}
+  .lineItem .food{width:28px;height:28px}
   #verdict{font-size:1.375rem;line-height:28px}
   #hours,#orderNote,.shop{line-height:20px}
+  .report{padding-block:8px}
+  #columns{margin-block:2px}
+  .chance svg{width:48px;height:48px}
+  .chance strong{font-size:.875rem}
+  .expected h2{font-size:.8125rem;line-height:18px}
+  #factors{gap:4px}
+  #factors span{line-height:16px;padding:2px 0}
+  #forecast{flex-grow:45}
+  #cliff{flex-grow:55}
+  #demandPanel:has(#outlook:not([hidden])) #dataSource{top:0}
 }
 @container (max-height:620px){
   .business,.money{padding-block:8px}
-  #balance{margin-top:8px;padding-top:8px}
   .panes{--action-height:44px}
   #toolbar{height:44px}
   .store{padding-block:8px;gap:4px}
   #owner{padding-block:8px 0}
-  #ownerStatus,.controls{margin-top:0}
+  #ownerStatus{margin-top:0}
   .business .sign{max-width:60px}
+  #items{margin-top:6px;padding-top:4px}
+  .lineItem{min-height:30px}
+  #owner .segment button,#payments{min-height:44px}
+  .report{padding:6px 12px}
+  #cliff .entry:nth-of-type(2),#record{padding-top:2px}
+  #retention{margin:0}
+  .report .entry .seal{padding-block:2px}
+  .report .entry h2{line-height:20px}
+  .chartMeta{margin:0}
 }
-
 @media(max-height:800px){
-  #forecastSheet p{font-size:.875rem;line-height:21px}
-  #forecastSheet p+p{margin-top:8px}
   #moreSheet{margin-top:calc(48px + var(--top))}
+  #sources dt,#sources dd{padding-block:4px}
   .dish{min-height:80px}
 }
 @media(max-height:670px){
-  #forecastSheet :is(th,td){padding-block:4px}
-  #forecastSheet table{margin-block:6px}
-  #forecastSheet p{font-size:.8125rem;line-height:18px}
-  #forecastSheet>div{padding-block:4px calc(12px + var(--bottom))}
+  #sources dt,#sources dd{padding-block:2px}
+  #sources{font-size:.8125rem;line-height:17px}
   #dishes{margin-top:12px}
   #menuSheet>div{padding-block:12px}
-  .dish{min-height:72px}
+  .dish{min-height:76px}
 }
