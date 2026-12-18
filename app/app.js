@@ -6,7 +6,7 @@ const guest = /^#guest=([a-f0-9]{32})$/.exec(location.hash)?.[1];
 const reload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
 const id = guest || (reload && history.state?.shop) ||
   Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
-if (!guest) history.replaceState({shop:id}, '');
+if (!guest) history.replaceState({shop:id,saved:reload ? history.state?.saved : []}, '');
 
 const won = value => value.toLocaleString('ko-KR')+'원';
 const more = byId('moreSheet');

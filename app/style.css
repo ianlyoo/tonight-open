@@ -101,9 +101,6 @@ main{height:calc(100vh - var(--top) - var(--bottom));height:calc(100dvh - var(--
 
 /* 성수동 지도 */
 .map{position:relative;background:var(--map);margin-bottom:calc(-1 * var(--radius));isolation:isolate;overflow:hidden;touch-action:none;cursor:grab}
-.compact .dest .pin-sign{transform:scale(.36) translate(-94px,-117px)}
-.short .attr{bottom:calc(var(--radius) + 4px)}
-.compact .origin text{transform:translate(-12px,21px)}
 .map:active{cursor:grabbing}
 #city{display:block;width:100%;height:100%;user-select:none}
 #terrain{stroke:var(--road);fill:none;stroke-linejoin:round;stroke-linecap:round}
@@ -130,26 +127,10 @@ body:not(.guiding) #leg{display:none}
 [data-connection] .departure{display:none}
 .hole{fill:var(--paper);stroke:none}
 [data-shop]{cursor:pointer;-webkit-tap-highlight-color:var(--clear)}
-.hit{fill:transparent;stroke:none}
 [data-shop]:focus:not(:focus-visible){outline:none}
 [data-shop]:focus-visible{outline:3px solid var(--outline);outline-offset:2px}
-[data-shop]:not(.dest) .pin-sign{transform:scale(.29) translate(-94px,-117px)}
-[data-shop]:not(.dest) .place text{
-  transform:translate(-40px,21px);text-anchor:start;font-size:13px;font-weight:660;fill:var(--copy);
-}
-.stacked [data-shop=hanjam]:not(.dest) .place text{transform:translate(-62px,-8px);text-anchor:middle}
-.stacked [data-shop=hanjam]:not(.dest) .hit{x:-36px;y:-56px;width:56px;height:60px}
 [data-shop],.business,.cutoff{--light:var(--sign-sleep);--closed:inline;--open:none}
 [data-lit=true],[data-phase=extended] .business,[data-phase=extended] .cutoff{--light:var(--lamp);--closed:none;--open:inline}
-.place text{font-size:16px;stroke-width:4px}
-.tag{stroke-width:3px;fill:var(--copy)}
-[data-ready=true] .tag{fill:var(--lamp)}
-.place .tag-text{fill:var(--paper);stroke:none;font-size:13px;font-weight:740}
-[data-ready=true] .tag-text{fill:var(--ink)}
-#saleChip{transform:translate(22px,0)}
-#saleChip rect{fill:var(--tint);stroke:var(--paper);stroke-width:3}
-#saleChip text{fill:var(--brand);stroke:none;font-size:12px;font-weight:740;text-anchor:middle}
-.pin:not(.dest) #saleChip{transform:translate(11px,-6px) scale(.9)}
 .zoom{display:none;position:absolute;top:16px;left:var(--pad);background:var(--paper);border-radius:10px;box-shadow:0 1px 5px var(--shadow);border:1px solid var(--line)}
 .zoom button{height:44px;width:44px}
 .zoom button+button{border-top:1px solid var(--line)}
@@ -381,11 +362,10 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
   .primary:enabled:hover{background:var(--pressed)}
   .secondary:enabled:hover,#moreSheet button:hover,.zoom button:enabled:hover{background:var(--sky)}
   .quiet:enabled:hover,.segment button:enabled:hover,#board:hover,#more:hover{color:var(--brand)}
-  [data-shop]:not(.dest):hover .place text{fill:var(--brand)}
 }
 @media(prefers-reduced-motion:no-preference){
   [data-ready=true] :is(.path-stroke,.path-shadow){animation:draw .36s .1s cubic-bezier(.2,.75,.25,1) backwards}
-  [data-shop=daltteum][data-lit=true] .pin-sign,[data-phase=extended] .cutoff .sign{--tug:tug .2s ease-out;--swing:hang .38s .08s ease-out}
+  [data-phase=extended] .cutoff .sign{--tug:tug .2s ease-out;--swing:hang .38s .08s ease-out}
   #sign .cord{animation:var(--tug,none)}
   #sign{transform-origin:64px 12px;animation:var(--swing,none)}
   @keyframes tug{

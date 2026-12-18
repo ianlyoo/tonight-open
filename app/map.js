@@ -34,7 +34,9 @@ function createGuestMap(send) {
     rating:(a,b)=>b.rating-a.rating || byDistance(a,b)
   };
   root.querySelector('.wideLegend').replaceChildren(...[...root.querySelector('.phoneLegend').children].map(span=>span.cloneNode(true)));
-  const categories = ['전체','연장 오픈','타임세일','한식','카페·디저트','분식·만두','주점·야식'];
+  const saved = new Set(history.state?.saved || []), arrived = new Set();
+  const shared = new URLSearchParams(location.hash.slice(1)).get('shop');
+  const categories = ['전체','연장 오픈','타임세일','찜','한식','카페·디저트','분식·만두','주점·야식'];
   const states = {closed:'주문 마감',extended:'연장 오픈',open:'영업 중'};
   const payments = {npay:'N pay',toss:'토스페이',kakao:'카카오페이',card:'신용·체크카드'};
   const pins = new Map(), cart = new Map();
@@ -82,7 +84,8 @@ function createGuestMap(send) {
       if (area && !area.has(s.id)) return false;
       if (filter === '타임세일' && !s.sale) return false;
       if (filter === '연장 오픈' && s.state !== 'extended') return false;
-      if (categories.indexOf(filter) >= 3 && s.category !== filter) return false;
+      if (filter==='찜' && !saved.has(s.id)) return false;
+      if (categories.indexOf(filter)>=4 && s.category!==filter) return false;
       return [s.name,s.category,...s.menu.map(m=>m.name)].some(name=>simplify(name).includes(query));
     }).sort(sorting[sort.value]);
   }
@@ -100,11 +103,13 @@ function createGuestMap(send) {
   categories.forEach(category=>{
     const chip = button('filter',category,()=>{
       filter = category;
+      if (filter==='전체') area=null;
       if (!area) center();
       chip.scrollIntoView({block:'nearest',inline:'nearest'});
       applyFilter(pane === 'list');
     });
     if (category === '연장 오픈') chip.prepend(icon('sign','sign',128));
+    if (category==='찜') chip.prepend(icon('heart','heartIcon'));
     chip.dataset.category = category;
     byId('filters').append(chip);
   });
@@ -142,6 +147,32 @@ function createGuestMap(send) {
     const order = model.orders.find(o=>o.shopId === id && ['requested','confirmed'].includes(o.status));
     openShop(id,order);
   }
+  function updateHeart(node,s) {
+    node.setAttribute('aria-pressed',saved.has(s.id));
+    node.setAttribute('aria-label',s.name+(saved.has(s.id) ? ' 찜 해제' : ' 찜하기'));
+  }
+  function toggleHeart(s) {
+    if (saved.has(s.id)) saved.delete(s.id);
+    else saved.add(s.id);
+    history.replaceState({...history.state,saved:[...saved]},'');
+    redraw();
+    toast(s.name+(saved.has(s.id) ? ' 찜했어요' : ' 찜을 해제했어요'));
+  }
+  byId('bookmark').onclick = () => toggleHeart(shop());
+  byId('shareShop').onclick = async () => {
+    // 초대 키와 주문 번호를 공유 주소에 포함하지 않는다.
+    const url = new URL('.',location.href);
+    url.hash = 'shop='+encodeURIComponent(selected);
+    try {
+      await navigator.clipboard.writeText(url.href);
+      toast('가게 링크를 복사했어요');
+    } catch {
+      byId('shopLink').value=url.href;
+      byId('shareSheet').showModal();
+      byId('shopLink').select();
+    }
+  };
+  byId('closeShare').onclick = () => byId('shareSheet').close();
   function storeRow(s) {
     const row = button('shopRow','',()=>select(s.id));
     row.dataset.place = s.id;
@@ -156,7 +187,12 @@ function createGuestMap(send) {
     const thumbnails = element('span','thumbnails');
     thumbnails.append(...s.menu.map(food));
     row.append(name,status,meta,thumbnails,element('span','intro',s.menu.map(m=>m.name).join(' · ')));
-    return row;
+    const wrapper = element('article','placeRow');
+    const bookmark = button('heart','',()=>toggleHeart(s));
+    bookmark.append(icon('heart','heartIcon'));
+    updateHeart(bookmark,s);
+    wrapper.append(row,bookmark);
+    return wrapper;
   }
   function stars(s) {
     const rating = element('span','stars');
@@ -175,7 +211,10 @@ function createGuestMap(send) {
     byId('find').hidden = !!search.value || !byId('myOrder').hidden;
     for (const chip of byId('filters').children) chip.setAttribute('aria-pressed',chip.dataset.category === filter);
     byId('results').textContent = (area ? '현재 지도 내 ' : '성수동 ')+matches.length+'곳';
+    byId('showList').hidden = !matches.length || (pane!=='map' && !(pane==='card' && !receipt()));
     byId('noMatches').hidden = !!matches.length;
+    byId('emptyTitle').textContent = filter==='찜' && !saved.size ? '아직 찜한 가게가 없어요' :
+      search.value ? '검색 결과가 없어요' : '조건에 맞는 가게가 없어요';
     byId('shopRows').replaceChildren(...matches.map(storeRow));
     const ids = new Set(matches.map(s=>s.id));
     for (const s of model.shops) {
@@ -203,20 +242,21 @@ function createGuestMap(send) {
     return {node,x,y,angle};
   });
   const visible = new Set();
-  let dx=0, dy=0, zoom=1, moved=false, drag;
+  let dx=0, dy=0, zoom=1, moved=false;
   const showingShop = () => ['card','menu','pay'].includes(pane);
   const clamp = (value,min,max) => Math.max(min,Math.min(value,max));
   function placeMap() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!model || !matches || !w || !h) return;
     const rect = canvas.getBoundingClientRect();
-    const overlay = tray.getBoundingClientRect();
+    const trayTop = tray.offsetTop;
     const top = desktop.matches ? 0 : byId('mapHead').getBoundingClientRect().bottom-rect.top;
-    const bottom = desktop.matches ? h : Math.max(top+150,overlay.top-rect.top);
+    const bottom = desktop.matches ? h : trayTop;
     canvas.style.setProperty('--covered',Math.max(0,h-bottom)+'px');
     const height = bottom-top;
     const overview = desktop.matches || pane==='map' || pane==='list';
-    const bearing = w>680 || overview ? -14 : -24;
+    const short = height<225 && !overview;
+    const bearing = short ? 17 : w>680 || overview ? -14 : -24;
     const angle = bearing*Math.PI/180;
     const cos = Math.cos(angle), sin = Math.sin(angle);
     const fit = desktop.matches ? Math.min((w-140)/580,(height-140)/540) :
@@ -224,9 +264,10 @@ function createGuestMap(send) {
     const filtered = overview && !area && !desktop.matches && matches.length &&
       (filter!=='전체' || simplify(search.value));
     let mid = desktop.matches ? [324,336] : overview ? [321,330] : [329,321];
-    let fitScale = Math.min(Math.max(fit,.46),1.6);
+    let fitScale = Math.min(Math.max(fit,short ? .36 : .46),1.6);
     if (filtered) {
       const coords = matches.map(s=>[s.x*cos-s.y*sin,s.x*sin+s.y*cos]);
+      if (matches.length>1) coords.push([100*cos-459*sin,100*sin+459*cos]);
       const ranges = [0,1].map(i=>{
         const values = coords.map(point=>point[i]);
         return [Math.min(...values),Math.max(...values)];
@@ -243,7 +284,11 @@ function createGuestMap(send) {
     let cx = w/2-mx, cy = top+height/2-my;
     if (framing) {
       cx = clamp(cx,52-target[0],w-56-target[0]);
-      cy = clamp(cy,top+75-target[1],bottom-80-target[1]);
+      cy = clamp(cy,top+83-target[1],bottom-(short?32:64)-target[1]);
+      if (short && zoom===1) {
+        cx = clamp(w/2-(target[0]+origin[0])/2,50-target[0],w-50-target[0]);
+        cy = clamp((top+bottom+50-origin[1]-target[1])/2,top+78-target[1],bottom-30-target[1]);
+      }
     }
     cx += dx;
     cy += dy;
@@ -269,7 +314,7 @@ function createGuestMap(send) {
     const from = byId('origin');
     for (const text of from.querySelectorAll('text')) text.style.visibility = 'visible';
     const startBox = from.getBoundingClientRect();
-    if (busy(startBox) || cx+origin[0] < 0 || cy+origin[1] > bottom-24) {
+    if (short || busy(startBox) || cx+origin[0] < 0 || cy+origin[1] > bottom-24) {
       for (const text of from.querySelectorAll('text')) text.style.visibility = 'hidden';
     } else occupied.push(startBox);
     visible.clear();
@@ -290,7 +335,7 @@ function createGuestMap(send) {
         box = pin.getBoundingClientRect();
       }
       const clipped = x<17 || x>w-17 || y<top+10 || y>bottom-18;
-      pin.style.visibility = !active && (busy(box) || clipped) ? 'hidden' : 'visible';
+      pin.style.visibility = !active && (short || busy(box) || clipped) ? 'hidden' : 'visible';
       if (pin.style.visibility === 'visible') occupied.push(box);
     }
     for (const {node} of labels.filter(l=>l.node!==from && (!stationVisible || l.node!==station)).reverse()) {
@@ -339,33 +384,59 @@ function createGuestMap(send) {
     applyFilter(true);
   };
   canvas.onwheel = e => {e.preventDefault(); magnify(e.deltaY<0 ? 1.12 : 1/1.12);};
+  const fingers = new Map();
+  let drag, frame;
+  function gesture() {
+    const [a,b] = fingers.values();
+    if (!a) return null;
+    if (!b) return {x:a.x,y:a.y,distance:0};
+    return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,distance:Math.hypot(b.x-a.x,b.y-a.y)};
+  }
+  function anchor() {
+    const point=gesture();
+    drag = point && {...point,dx,dy,zoom};
+  }
   canvas.onpointerdown = e => {
-    if (!e.isPrimary || e.target.closest('.mapTools,.floating')) return;
+    if (e.target.closest('.mapTools,.floating') || paying) return;
     (e.target.closest('[data-shop]') || canvas).setPointerCapture(e.pointerId);
-    moved = false;
-    drag = [e.clientX-dx,e.clientY-dy];
+    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    moved=fingers.size>1;
+    anchor();
   };
   canvas.onpointermove = e => {
-    if (!drag || !e.isPrimary) return;
-    if (!moved && Math.hypot(e.clientX-drag[0]-dx,e.clientY-drag[1]-dy)<5) return;
-    moved = true;
+    if (!fingers.has(e.pointerId)) return;
+    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const point=gesture();
+    if (!moved && Math.hypot(point.x-drag.x,point.y-drag.y)<5) return;
+    moved=true;
+    if (drag.distance) zoom=clamp(drag.zoom*point.distance/drag.distance,.82,2.8);
     const w=canvas.clientWidth*zoom/2, h=canvas.clientHeight*zoom/3;
-    dx = clamp(e.clientX-drag[0],-w,w);
-    dy = clamp(e.clientY-drag[1],-h,h);
-    byId('inArea').hidden = false;
-    placeMap();
+    dx=clamp(drag.dx+point.x-drag.x,-w,w);
+    dy=clamp(drag.dy+point.y-drag.y,-h,h);
+    byId('inArea').hidden=false;
+    if (!frame) frame=requestAnimationFrame(()=>{frame=0; placeMap();});
   };
-  canvas.onlostpointercapture = () => drag=null;
+  canvas.onlostpointercapture = e => {
+    fingers.delete(e.pointerId);
+    anchor();
+  };
   canvas.onclick = e => {if (!moved && !e.target.closest('button') && !paying) applyFilter();};
   const grip = byId('grip');
   let gripStart;
   grip.onpointerdown = e => {gripStart=e.clientY; grip.setPointerCapture(e.pointerId);};
-  grip.onclick = e => {
-    if (paying) return;
-    if (pane === 'menu' || pane === 'pay') return back();
-    const list = e.detail && Math.abs(e.clientY-gripStart)>15 ? e.clientY < gripStart : pane !== 'list';
-    applyFilter(list);
+  grip.onpointermove = e => {
+    if (!grip.hasPointerCapture(e.pointerId)) return;
+    const offset=e.clientY-gripStart;
+    tray.style.transform='translateY('+clamp(offset,-32,96)+'px)';
   };
+  grip.onlostpointercapture = () => {tray.style.transform='';};
+  function slide(offset) {
+    if (paying) return;
+    if (pane==='menu' || pane==='pay') return back();
+    applyFilter(Math.abs(offset)>15 ? offset<0 : pane!=='list');
+  }
+  grip.onpointerup = e => slide(e.clientY-gripStart);
+  grip.onclick = e => { if (!e.detail) slide(0); };
 
   // 손님이 확인한 가격으로만 접수한다. 품절이나 할인 변경은 결제 수단을 누르기 전에 다시 보여 준다.
   function basket() {
@@ -524,7 +595,8 @@ function createGuestMap(send) {
       waiting ? '미연장 시 자동 환불 · 시연용 모의 결제' : '';
     byId('refund').hidden = confirmed;
     byId('tracker').hidden = closed;
-    const currentStep = confirmed ? 2 : 1;
+    const currentStep = confirmed ? (arrived.has(order.id) ? 3 : 2) : 1;
+    byId('tracker').lastElementChild.textContent = order.mode==='takeout' ? '도착 수령' : '도착 식사';
     [...byId('tracker').children].forEach((node,i)=>{
       node.classList.toggle('done',i<=currentStep);
       node.setAttribute('aria-current',i===currentStep ? 'step' : 'false');
@@ -553,6 +625,8 @@ function createGuestMap(send) {
     const confirmed = order?.status === 'confirmed', waiting = order?.status === 'requested';
     const closed = active && !!endings[model.phase];
     const guided = step>=0 && ready;
+    byId('savedActions').hidden = !!order || guided;
+    updateHeart(byId('bookmark'),s);
     byId('shopName').textContent = s.name;
     byId('category').textContent = s.category;
     byId('shopCard').dataset.state = s.state;
@@ -605,22 +679,33 @@ function createGuestMap(send) {
   byId('stop').onclick = () => {step=-1;redraw();};
   byId('next').onclick = () => {
     step++;
-    if (step >= (routes[selected].legs?.length || 1)) step=-1;
+    if (step >= (routes[selected].legs?.length || 1)) {
+      arrived.add(orderId);
+      step=-1;
+    }
     redraw();
   };
   function redraw() {
     if (!model) return;
     const previous = root.dataset.pane;
     root.dataset.pane = pane;
+    root.classList.toggle('hasReceipt',pane==='card' && !!receipt());
     const buying = pane === 'menu' || pane === 'pay';
     byId('browse').hidden = showingShop();
     byId('shopCard').hidden = pane !== 'card';
     byId('buy').hidden = !buying;
     byId('basket').hidden = pane !== 'menu';
     byId('paySheet').hidden = pane !== 'pay';
-    byId('showList').hidden = buying || pane === 'list' || (pane === 'card' && !!receipt());
+
     grip.setAttribute('aria-label',buying ? '뒤로' : pane === 'list' ? '지도 보기' : '목록 펼치기');
-    if (previous !== pane) tray.scrollTop=0;
+    if (previous !== pane) {
+      byId('mapToast').hidden=true;
+      tray.scrollTop=0;
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const enter = desktop.matches ? 'translateX(-14px)' : 'translateY(28px)';
+        tray.animate([{transform:enter,opacity:.65},{transform:'none',opacity:1}],{duration:180,easing:'ease-out'});
+      }
+    }
     if (pane === 'list' && !desktop.matches) byId('inArea').hidden=true;
     byId('start').textContent = model.start;
     drawResults();
@@ -642,10 +727,13 @@ function createGuestMap(send) {
     const before = model, previous = model && shop();
     model=next;
     if (fresh || !before) {
+      byId('mapToast').hidden=true;
       resetFilter();
-      selected = model.ownerShopId;
-      orderId = latestOrder()?.id;
-      pane = orderId ? 'card' : 'map';
+      arrived.clear();
+      const linked = !before && model.role==='guest' && model.shops.some(s=>s.id===shared);
+      selected = linked ? shared : model.ownerShopId;
+      orderId = latestOrder()?.shopId===selected ? latestOrder().id : null;
+      pane = linked || orderId ? 'card' : 'map';
       step=-1;
       cart.clear();
       dx=dy=0;
@@ -654,7 +742,7 @@ function createGuestMap(send) {
     } else {
       for (const order of model.orders) {
         const old = before.orders.find(o=>o.id===order.id);
-        if (old?.status !== 'requested' || order.status === old.status) continue;
+        if (!old || order.status === old.status || latestOrder().id!==order.id) continue;
         const name = model.shops.find(s=>s.id===order.shopId).name;
         if (body.dataset.mode==='guest') toast(name+' · '+(order.status==='confirmed' ? '주문이 확정됐어요' : '자동 환불됐어요'),()=>openShop(order.shopId,order));
       }

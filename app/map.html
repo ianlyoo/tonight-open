@@ -32,6 +32,9 @@
         </g>
         </g>
       </svg>
+    <svg class="symbols" width="0" height="0" aria-hidden="true"><defs>
+      <path id="heart" d="M12 20.7 4.1 13a6 6 0 0 1 7.9-9 6 6 0 0 1 7.9 9Z"/>
+    </defs></svg>
     <div id="pins"></div>
     <div class="legend wideLegend" aria-label="간판 색상"></div>
     <button id="inArea" class="floating" hidden><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6m2-12v6h-6"/></svg>현 지도에서 검색</button>
@@ -77,11 +80,19 @@
         </div>
         <p class="example">가게·메뉴·평점은 예시</p>
         <div id="shopRows"></div>
-        <div id="noMatches" hidden><b>조건에 맞는 가게가 없어요</b><button id="clearFilters">전체 가게 보기</button></div>
+        <div id="noMatches" hidden>
+          <svg class="sign" viewBox="0 0 128 128" aria-hidden="true"><use href="#sign"/></svg>
+          <b id="emptyTitle"></b>
+          <button id="clearFilters">전체 가게 보기</button>
+        </div>
       </div>
       <section id="shopCard" class="store" hidden>
         <div class="storeHeading">
           <h2 id="shopName"></h2><span id="category"></span>
+          <div id="savedActions">
+            <button id="bookmark" class="heart"><svg viewBox="0 0 24 24"><use href="#heart"/></svg></button>
+            <button id="shareShop" aria-label="가게 링크 복사"><svg viewBox="0 0 24 24"><path d="M12 14V2M7 7l5-5 5 5M6 10H4v11h16V10h-2"/></svg></button>
+          </div>
           <button class="dismiss" id="hideShop" aria-label="상세 닫기"><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button>
         </div>
         <p class="shopFacts"><span id="badge"></span><time id="cutoff" hidden></time><span id="walking">도보 <span id="walk"></span></span><span id="saleChip">타임세일</span></p>
@@ -147,7 +158,7 @@
             <input id="memo" autocomplete="off" aria-label="요청 사항 직접 입력" placeholder="직접 입력 (선택)" maxlength="40">
           </section>
           <p id="cartNotice" role="status" hidden></p>
-          <button id="cartBar" class="action primary" disabled><span id="cartTotal"></span><span>주문하기</span></button>
+          <button id="cartBar" class="action primary" disabled><span id="cartTotal"></span><span id="sendOrder">주문하기</span></button>
         </div>
         <div id="paySheet" hidden>
           <p id="paySummary"></p>
@@ -169,6 +180,11 @@
       </section>
     </section>
   </div>
+  <dialog id="shareSheet" aria-labelledby="shareTitle">
+    <h2 id="shareTitle">가게 링크</h2>
+    <input id="shopLink" readonly aria-label="복사할 링크">
+    <button id="closeShare" class="action primary">닫기</button>
+  </dialog>
   <dialog id="cancelSheet" aria-labelledby="cancelTitle">
     <div>
       <h2 id="cancelTitle">선주문을 취소할까요?</h2>
