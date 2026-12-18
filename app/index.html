@@ -304,8 +304,15 @@
           </section>
         </div>
       </div>
-      <div id="demandPanel" role="tabpanel" aria-labelledby="demandTab" hidden>
-        <section id="outlook" class="report" aria-label="추가 주문 확률 추정" hidden>
+      <div id="topics" role="group" aria-label="수요 자료" hidden>
+        <button type="button" data-topic="today" aria-pressed="true">오늘 밤</button>
+        <button type="button" data-topic="hours" aria-pressed="false">시간대</button>
+        <button type="button" data-topic="people" aria-pressed="false" hidden>손님</button>
+        <button type="button" data-topic="area" aria-pressed="false">주변</button>
+        <button type="button" id="topicSource" class="quiet" aria-haspopup="dialog" aria-controls="sourceSheet" hidden>출처</button>
+      </div>
+      <div id="demandPanel" data-topic="today" role="tabpanel" aria-labelledby="demandTab" hidden>
+        <section data-set="today" id="outlook" class="report" aria-label="추가 주문 확률 추정" hidden>
           <div class="entry">
             <h2>몇 시까지 열까</h2>
             <span id="horizon"></span>
@@ -319,7 +326,7 @@
             <span>타임세일<strong></strong></span>
           </div>
         </section>
-        <section id="forecast" class="report" hidden>
+        <section data-set="today" id="forecast" class="report" hidden>
           <div class="entry">
             <h2 id="forecastTitle">오늘 밤 성수 예보</h2>
             <span id="fixedTime" class="seal">
@@ -336,15 +343,39 @@
           </div>
           <svg id="columns" class="chart plot" role="group"></svg>
         </section>
-        <section id="scorecard" class="report" hidden>
+        <section data-set="today" id="scorecard" class="report" hidden>
           <div class="entry"><h2 id="scoreTitle">오늘 밤 예보 성적</h2></div>
           <div id="scoreRows" class="plot horizontal" role="group" aria-labelledby="scoreTitle"></div>
         </section>
-        <section id="cliff" class="report" hidden>
+        <section data-set="hours" id="gapCard" class="report series" hidden>
+          <div class="entry"><h2>사람은 남고, 결제는 준다</h2></div>
+          <div class="chartMeta">
+            <span>밤 9시 = 100</span>
+            <div class="key"><span class="highlight">사람 추정</span><span class="contrast">결제</span></div>
+          </div>
+          <svg id="gapLines" class="chart plot" role="group"></svg>
+        </section>
+        <section data-set="hours" id="hourCard" class="report series" hidden>
+          <div class="entry"><h2>성수의 밤, 시간대별</h2></div>
+          <div class="chartMeta">
+            <span>시간당 결제</span>
+            <div class="key"><span class="highlight">금·토</span><span class="contrast">일~목</span></div>
+          </div>
+          <svg id="hourLines" class="chart plot" role="group"></svg>
+        </section>
+        <section data-set="hours" id="cliff" class="report" hidden>
           <div class="entry">
             <h2>밤 11시에 남는 결제</h2>
           </div>
           <svg id="retention" class="chart plot horizontal" role="group"></svg>
+        </section>
+        <section data-set="hours" id="weekCard" class="report series" hidden>
+          <div class="entry"><h2>요일별 밤 11시</h2><span>시간당 결제</span></div>
+          <svg id="weekBars" class="chart plot" role="group"></svg>
+        </section>
+        <section data-set="area" id="peopleCard" class="report series" hidden>
+          <div class="entry"><h2>밤 11시 생활인구</h2><span>추정 · 거주자 포함</span></div>
+          <svg id="areaPeople" class="chart plot horizontal" role="group"></svg>
         </section>
         <p id="noData" hidden>지금은 예측 자료가 없어요</p>
       </div>

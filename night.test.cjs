@@ -353,6 +353,20 @@ test('the owner forecast is a static public record, never a sample or a room sna
   assert(!cliff.sample && readme.includes(cliff.source));
   assert.equal(cliff.keep_22_to_23.length,6);
   assert.equal(cliff.window.days,21);
+  const hourly=await fetch(new URL('hourly.json',response.url));
+  assert.match(hourly.headers.get('content-type'),/^application\/json/);
+  const facts=await hourly.json();
+  assert.deepEqual(facts,require('./data/hourly.json'));
+  assert(!facts.sample && facts.checks.passed);
+  const pay=facts.payments_by_hour;
+  assert.equal(pay.groups.fri_sat.length,8);
+  assert.equal(pay.groups.sun_thu.at(-1).rate,null);
+  const gap=facts.gap.hours.find(g=>g.usable);
+  assert.equal(gap.hour,23);
+  const index=series=>series.all_nights.find(h=>h.hour===gap.hour).index;
+  assert.equal(gap.all.people_index,index(facts.people_by_hour));
+  assert.equal(gap.all.payments_index,index(pay));
+  assert.equal(facts.by_weekday.hours.find(d=>d.hour===gap.hour).days.length,7);
 });
 test('QR guests cannot control the shop or sign up, invalid orders are rejected at the HTTP boundary',async t=>{
   const app=server();

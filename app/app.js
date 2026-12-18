@@ -149,7 +149,7 @@ function showFees() {
   settlementSheet.showModal();
 }
 settlementSheet.onclose = () => byId('settleStrip').after(feeNotes);
-byId('dataSource').onclick = byId('source').onclick;
+byId('dataSource').onclick = byId('topicSource').onclick = byId('source').onclick;
 byId('close').onclick = () => invite.close();
 byId('closeMenu').onclick = () => menu.close();
 for (const dialog of document.querySelectorAll('dialog')) {

@@ -1,0 +1,1022 @@
+{
+ "window": {
+  "from": "2026-11-27",
+  "to": "2026-12-18",
+  "nights": 21,
+  "to_excluded": true,
+  "night_rule": "00시대·01시대는 전날 밤에 포함"
+ },
+ "area": "성수카페거리 POI068",
+ "groups": {
+  "fri_sat": "금·토 밤 6일",
+  "sun_thu": "일~목 밤 15일",
+  "all": "21일 전체"
+ },
+ "payments_by_hour": {
+  "unit": "시간당 결제 건수 (공개 10분 칸 평균 × 6)",
+  "base_hour": 21,
+  "rule": "한 밤의 한 시간은 10분 칸 6개 중 3개 이상 공개될 때만 사용",
+  "zero_slots": 0,
+  "min_published": 4,
+  "thin_rule": "thin=true: 쓸 수 있는 밤이 그룹의 절반 이하. 표시하려면 흐리게",
+  "unpublished_note": "수집기는 10분마다 돌았지만 서울시가 새 칸을 내지 않으면 직전 칸이 반복된다. 공개값 최솟값이 min_published건이라 더 적은 칸은 미공개로 보이며(추정), 늦은 시간 rate는 공개 칸만의 평균이라 실제보다 높게 나올 수 있다",
+  "source": "OA-22385 · 신한카드 내국인 표본",
+  "groups": {
+   "fri_sat": [
+    {
+     "hour": 18,
+     "label": "18시대",
+     "rate": 797,
+     "index": 215,
+     "nights": 6,
+     "nights_total": 6,
+     "slots_published": 36,
+     "slots_expected": 36,
+     "thin": false
+    },
+    {
+     "hour": 19,
+     "label": "19시대",
+     "rate": 707,
+     "index": 190,
+     "nights": 6,
+     "nights_total": 6,
+     "slots_published": 36,
+     "slots_expected": 36,
+     "thin": false
+    },
+    {
+     "hour": 20,
+     "label": "20시대",
+     "rate": 574,
+     "index": 154,
+     "nights": 6,
+     "nights_total": 6,
+     "slots_published": 36,
+     "slots_expected": 36,
+     "thin": false
+    },
+    {
+     "hour": 21,
+     "label": "21시대",
+     "rate": 372,
+     "index": 100,
+     "nights": 6,
+     "nights_total": 6,
+     "slots_published": 36,
+     "slots_expected": 36,
+     "thin": false
+    },
+    {
+     "hour": 22,
+     "label": "22시대",
+     "rate": 194,
+     "index": 52,
+     "nights": 6,
+     "nights_total": 6,
+     "slots_published": 36,
+     "slots_expected": 36,
+     "thin": false
+    },
+    {
+     "hour": 23,
+     "label": "23시대",
+     "rate": 84,
+     "index": 23,
+     "nights": 6,
+     "nights_total": 6,
+     "slots_published": 30,
+     "slots_expected": 36,
+     "thin": false
+    },
+    {
+     "hour": 0,
+     "label": "00시대",
+     "rate": 47,
+     "index": 13,
+     "nights": 3,
+     "nights_total": 6,
+     "slots_published": 14,
+     "slots_expected": 36,
+     "thin": true
+    },
+    {
+     "hour": 1,
+     "label": "01시대",
+     "rate": 26,
+     "index": 7,
+     "nights": 1,
+     "nights_total": 6,
+     "slots_published": 9,
+     "slots_expected": 36,
+     "thin": true
+    }
+   ],
+   "sun_thu": [
+    {
+     "hour": 18,
+     "label": "18시대",
+     "rate": 636,
+     "index": 260,
+     "nights": 15,
+     "nights_total": 15,
+     "slots_published": 87,
+     "slots_expected": 90,
+     "thin": false
+    },
+    {
+     "hour": 19,
+     "label": "19시대",
+     "rate": 576,
+     "index": 235,
+     "nights": 14,
+     "nights_total": 15,
+     "slots_published": 70,
+     "slots_expected": 90,
+     "thin": false
+    },
+    {
+     "hour": 20,
+     "label": "20시대",
+     "rate": 424,
+     "index": 173,
+     "nights": 14,
+     "nights_total": 15,
+     "slots_published": 78,
+     "slots_expected": 90,
+     "thin": false
+    },
+    {
+     "hour": 21,
+     "label": "21시대",
+     "rate": 245,
+     "index": 100,
+     "nights": 15,
+     "nights_total": 15,
+     "slots_published": 82,
+     "slots_expected": 90,
+     "thin": false
+    },
+    {
+     "hour": 22,
+     "label": "22시대",
+     "rate": 96,
+     "index": 39,
+     "nights": 15,
+     "nights_total": 15,
+     "slots_published": 80,
+     "slots_expected": 90,
+     "thin": false
+    },
+    {
+     "hour": 23,
+     "label": "23시대",
+     "rate": 48,
+     "index": 20,
+     "nights": 14,
+     "nights_total": 15,
+     "slots_published": 63,
+     "slots_expected": 90,
+     "thin": false
+    },
+    {
+     "hour": 0,
+     "label": "00시대",
+     "rate": 30,
+     "index": 12,
+     "nights": 2,
+     "nights_total": 15,
+     "slots_published": 15,
+     "slots_expected": 90,
+     "thin": true
+    },
+    {
+     "hour": 1,
+     "label": "01시대",
+     "rate": null,
+     "index": null,
+     "nights": 0,
+     "nights_total": 15,
+     "slots_published": 13,
+     "slots_expected": 90,
+     "thin": true
+    }
+   ]
+  },
+  "all_nights": [
+   {
+    "hour": 18,
+    "label": "18시대",
+    "rate": 682,
+    "index": 243,
+    "nights": 21,
+    "nights_total": 21,
+    "slots_published": 123,
+    "slots_expected": 126,
+    "thin": false
+   },
+   {
+    "hour": 19,
+    "label": "19시대",
+    "rate": 615,
+    "index": 219,
+    "nights": 20,
+    "nights_total": 21,
+    "slots_published": 106,
+    "slots_expected": 126,
+    "thin": false
+   },
+   {
+    "hour": 20,
+    "label": "20시대",
+    "rate": 469,
+    "index": 167,
+    "nights": 20,
+    "nights_total": 21,
+    "slots_published": 114,
+    "slots_expected": 126,
+    "thin": false
+   },
+   {
+    "hour": 21,
+    "label": "21시대",
+    "rate": 281,
+    "index": 100,
+    "nights": 21,
+    "nights_total": 21,
+    "slots_published": 118,
+    "slots_expected": 126,
+    "thin": false
+   },
+   {
+    "hour": 22,
+    "label": "22시대",
+    "rate": 124,
+    "index": 44,
+    "nights": 21,
+    "nights_total": 21,
+    "slots_published": 116,
+    "slots_expected": 126,
+    "thin": false
+   },
+   {
+    "hour": 23,
+    "label": "23시대",
+    "rate": 59,
+    "index": 21,
+    "nights": 20,
+    "nights_total": 21,
+    "slots_published": 93,
+    "slots_expected": 126,
+    "thin": false
+   },
+   {
+    "hour": 0,
+    "label": "00시대",
+    "rate": 40,
+    "index": 14,
+    "nights": 5,
+    "nights_total": 21,
+    "slots_published": 29,
+    "slots_expected": 126,
+    "thin": true
+   },
+   {
+    "hour": 1,
+    "label": "01시대",
+    "rate": 26,
+    "index": 9,
+    "nights": 1,
+    "nights_total": 21,
+    "slots_published": 22,
+    "slots_expected": 126,
+    "thin": true
+   }
+  ]
+ },
+ "people_by_hour": {
+  "unit": "성수카페거리 추정 인구 (응답별 하한·상한 중간값의 평균, 명)",
+  "base_hour": 21,
+  "grain": {
+   "points_per_night_hour_median": 6,
+   "lag_minutes_median": 31,
+   "note": "응답마다 한 시점(약 10분 간격)의 범위 추정치. 시각은 서울시 표시 시각, 수신은 그 뒤"
+  },
+  "source": "OA-21285 · 서울시 실시간 인구 추정",
+  "includes_residents": true,
+  "groups": {
+   "fri_sat": [
+    {
+     "hour": 18,
+     "label": "18시대",
+     "people": 29833,
+     "index": 159,
+     "nights": 6,
+     "nights_total": 6,
+     "points": 36
+    },
+    {
+     "hour": 19,
+     "label": "19시대",
+     "people": 26111,
+     "index": 139,
+     "nights": 6,
+     "nights_total": 6,
+     "points": 36
+    },
+    {
+     "hour": 20,
+     "label": "20시대",
+     "people": 22200,
+     "index": 118,
+     "nights": 6,
+     "nights_total": 6,
+     "points": 35
+    },
+    {
+     "hour": 21,
+     "label": "21시대",
+     "people": 18778,
+     "index": 100,
+     "nights": 6,
+     "nights_total": 6,
+     "points": 36
+    },
+    {
+     "hour": 22,
+     "label": "22시대",
+     "people": 15167,
+     "index": 81,
+     "nights": 6,
+     "nights_total": 6,
+     "points": 36
+    },
+    {
+     "hour": 23,
+     "label": "23시대",
+     "people": 12500,
+     "index": 67,
+     "nights": 6,
+     "nights_total": 6,
+     "points": 36
+    },
+    {
+     "hour": 0,
+     "label": "00시대",
+     "people": 8389,
+     "index": 45,
+     "nights": 6,
+     "nights_total": 6,
+     "points": 36
+    },
+    {
+     "hour": 1,
+     "label": "01시대",
+     "people": 7750,
+     "index": 41,
+     "nights": 6,
+     "nights_total": 6,
+     "points": 36
+    }
+   ],
+   "sun_thu": [
+    {
+     "hour": 18,
+     "label": "18시대",
+     "people": 30159,
+     "index": 170,
+     "nights": 15,
+     "nights_total": 15,
+     "points": 88
+    },
+    {
+     "hour": 19,
+     "label": "19시대",
+     "people": 25476,
+     "index": 144,
+     "nights": 14,
+     "nights_total": 15,
+     "points": 84
+    },
+    {
+     "hour": 20,
+     "label": "20시대",
+     "people": 21400,
+     "index": 121,
+     "nights": 15,
+     "nights_total": 15,
+     "points": 85
+    },
+    {
+     "hour": 21,
+     "label": "21시대",
+     "people": 17689,
+     "index": 100,
+     "nights": 15,
+     "nights_total": 15,
+     "points": 90
+    },
+    {
+     "hour": 22,
+     "label": "22시대",
+     "people": 14438,
+     "index": 82,
+     "nights": 15,
+     "nights_total": 15,
+     "points": 89
+    },
+    {
+     "hour": 23,
+     "label": "23시대",
+     "people": 12463,
+     "index": 70,
+     "nights": 15,
+     "nights_total": 15,
+     "points": 89
+    },
+    {
+     "hour": 0,
+     "label": "00시대",
+     "people": 7917,
+     "index": 45,
+     "nights": 15,
+     "nights_total": 15,
+     "points": 90
+    },
+    {
+     "hour": 1,
+     "label": "01시대",
+     "people": 7333,
+     "index": 41,
+     "nights": 15,
+     "nights_total": 15,
+     "points": 90
+    }
+   ]
+  },
+  "all_nights": [
+   {
+    "hour": 18,
+    "label": "18시대",
+    "people": 30065,
+    "index": 167,
+    "nights": 21,
+    "nights_total": 21,
+    "points": 124
+   },
+   {
+    "hour": 19,
+    "label": "19시대",
+    "people": 25667,
+    "index": 143,
+    "nights": 20,
+    "nights_total": 21,
+    "points": 120
+   },
+   {
+    "hour": 20,
+    "label": "20시대",
+    "people": 21633,
+    "index": 120,
+    "nights": 21,
+    "nights_total": 21,
+    "points": 120
+   },
+   {
+    "hour": 21,
+    "label": "21시대",
+    "people": 18000,
+    "index": 100,
+    "nights": 21,
+    "nights_total": 21,
+    "points": 126
+   },
+   {
+    "hour": 22,
+    "label": "22시대",
+    "people": 14648,
+    "index": 81,
+    "nights": 21,
+    "nights_total": 21,
+    "points": 125
+   },
+   {
+    "hour": 23,
+    "label": "23시대",
+    "people": 12474,
+    "index": 69,
+    "nights": 21,
+    "nights_total": 21,
+    "points": 125
+   },
+   {
+    "hour": 0,
+    "label": "00시대",
+    "people": 8052,
+    "index": 45,
+    "nights": 21,
+    "nights_total": 21,
+    "points": 126
+   },
+   {
+    "hour": 1,
+    "label": "01시대",
+    "people": 7452,
+    "index": 41,
+    "nights": 21,
+    "nights_total": 21,
+    "points": 126
+   }
+  ]
+ },
+ "payments_grain": {
+  "slot_minutes": 10,
+  "lag_minutes_median": 18
+ },
+ "gap": {
+  "rule": "21시대=100 기준, 사람 지수 > 결제 지수인 밤이 21일 중 17일 이상이면 usable",
+  "includes_residents": true,
+  "hours": [
+   {
+    "hour": 23,
+    "label": "23시대",
+    "nights_held": 20,
+    "nights_total": 21,
+    "nights_failed": 0,
+    "nights_untestable": 1,
+    "usable": true,
+    "fri_sat": {
+     "people_index": 67,
+     "payments_index": 23
+    },
+    "sun_thu": {
+     "people_index": 70,
+     "payments_index": 20
+    },
+    "all": {
+     "people_index": 69,
+     "payments_index": 21
+    },
+    "by_night": [
+     {
+      "night": "2026-11-27",
+      "weekday": "금",
+      "verdict": "held",
+      "people_index": 66,
+      "payments_index": 26
+     },
+     {
+      "night": "2026-11-28",
+      "weekday": "토",
+      "verdict": "held",
+      "people_index": 62,
+      "payments_index": 19
+     },
+     {
+      "night": "2026-11-29",
+      "weekday": "일",
+      "verdict": "held",
+      "people_index": 69,
+      "payments_index": 10
+     },
+     {
+      "night": "2026-11-30",
+      "weekday": "월",
+      "verdict": "held",
+      "people_index": 70,
+      "payments_index": 19
+     },
+     {
+      "night": "2026-12-01",
+      "weekday": "화",
+      "verdict": "held",
+      "people_index": 71,
+      "payments_index": 25
+     },
+     {
+      "night": "2026-12-02",
+      "weekday": "수",
+      "verdict": "held",
+      "people_index": 70,
+      "payments_index": 14
+     },
+     {
+      "night": "2026-12-03",
+      "weekday": "목",
+      "verdict": "held",
+      "people_index": 66,
+      "payments_index": 20
+     },
+     {
+      "night": "2026-12-04",
+      "weekday": "금",
+      "verdict": "held",
+      "people_index": 65,
+      "payments_index": 21
+     },
+     {
+      "night": "2026-12-05",
+      "weekday": "토",
+      "verdict": "held",
+      "people_index": 73,
+      "payments_index": 25
+     },
+     {
+      "night": "2026-12-06",
+      "weekday": "일",
+      "verdict": "held",
+      "people_index": 74,
+      "payments_index": 25
+     },
+     {
+      "night": "2026-12-07",
+      "weekday": "월",
+      "verdict": "held",
+      "people_index": 76,
+      "payments_index": 24
+     },
+     {
+      "night": "2026-12-08",
+      "weekday": "화",
+      "verdict": "held",
+      "people_index": 75,
+      "payments_index": 18
+     },
+     {
+      "night": "2026-12-09",
+      "weekday": "수",
+      "verdict": "held",
+      "people_index": 70,
+      "payments_index": 23
+     },
+     {
+      "night": "2026-12-10",
+      "weekday": "목",
+      "verdict": "held",
+      "people_index": 67,
+      "payments_index": 18
+     },
+     {
+      "night": "2026-12-11",
+      "weekday": "금",
+      "verdict": "held",
+      "people_index": 70,
+      "payments_index": 23
+     },
+     {
+      "night": "2026-12-12",
+      "weekday": "토",
+      "verdict": "held",
+      "people_index": 64,
+      "payments_index": 21
+     },
+     {
+      "night": "2026-12-13",
+      "weekday": "일",
+      "verdict": "untestable",
+      "people_index": null,
+      "payments_index": null
+     },
+     {
+      "night": "2026-12-14",
+      "weekday": "월",
+      "verdict": "held",
+      "people_index": 73,
+      "payments_index": 22
+     },
+     {
+      "night": "2026-12-15",
+      "weekday": "화",
+      "verdict": "held",
+      "people_index": 70,
+      "payments_index": 18
+     },
+     {
+      "night": "2026-12-16",
+      "weekday": "수",
+      "verdict": "held",
+      "people_index": 68,
+      "payments_index": 29
+     },
+     {
+      "night": "2026-12-17",
+      "weekday": "목",
+      "verdict": "held",
+      "people_index": 70,
+      "payments_index": 16
+     }
+    ]
+   },
+   {
+    "hour": 0,
+    "label": "00시대",
+    "nights_held": 5,
+    "nights_total": 21,
+    "nights_failed": 0,
+    "nights_untestable": 16,
+    "usable": false,
+    "fri_sat": {
+     "people_index": 45,
+     "payments_index": 13
+    },
+    "sun_thu": {
+     "people_index": 45,
+     "payments_index": 12
+    },
+    "all": {
+     "people_index": 45,
+     "payments_index": 14
+    },
+    "reason": "사람 지수가 결제 지수보다 높은 밤이 5/21일로 기준 17일 미만",
+    "by_night": [
+     {
+      "night": "2026-11-27",
+      "weekday": "금",
+      "verdict": "held",
+      "people_index": 41,
+      "payments_index": 11
+     },
+     {
+      "night": "2026-11-28",
+      "weekday": "토",
+      "verdict": "held",
+      "people_index": 47,
+      "payments_index": 8
+     },
+     {
+      "night": "2026-11-29",
+      "weekday": "일",
+      "verdict": "untestable",
+      "people_index": null,
+      "payments_index": null
+     },
+     {
+      "night": "2026-11-30",
+      "weekday": "월",
+      "verdict": "held",
+      "people_index": 43,
+      "payments_index": 9
+     },
+     {
+      "night": "2026-12-01",
+      "weekday": "화",
+      "verdict": "untestable",
+      "people_index": null,
+      "payments_index": null
+     },
+     {
+      "night": "2026-12-02",
+      "weekday": "수",
+      "verdict": "held",
+      "people_index": 43,
+      "payments_index": 11
+     },
+     {
+      "night": "2026-12-03",
+      "weekday": "목",
+      "verdict": "untestable",
+      "people_index": null,
+      "payments_index": null
+     },
+     {
+      "night": "2026-12-04",
+      "weekday": "금",
+      "verdict": "untestable",
+      "people_index": null,
+      "payments_index": null
+     },
+     {
+      "night": "2026-12-05",
+      "weekday": "토",
+      "verdict": "untestable",
+      "people_index": null,
+      "payments_index": null
+     },
+     {
+      "night": "2026-12-06",
+      "weekday": "일",
+      "verdict": "untestable",
+      "people_index": null,
+      "payments_index": null
+     },
+     {
+      "night": "2026-12-07",
+      "weekday": "월",
+      "verdict": "untestable",
+      "people_index": null,
+      "payments_index": null
+     },
+     {
+      "night": "2026-12-08",
+      "weekday": "화",
+      "verdict": "untestable",
+      "people_index": null,
+      "payments_index": null
+     },
+     {
+      "night": "2026-12-09",
+      "weekday": "수",
+      "verdict": "untestable",
+      "people_index": null,
+      "payments_index": null
+     },
+     {
+      "night": "2026-12-10",
+      "weekday": "목",
+      "verdict": "untestable",
+      "people_index": null,
+      "payments_index": null
+     },
+     {
+      "night": "2026-12-11",
+      "weekday": "금",
+      "verdict": "held",
+      "people_index": 43,
+      "payments_index": 18
+     },
+     {
+      "night": "2026-12-12",
+      "weekday": "토",
+      "verdict": "untestable",
+      "people_index": null,
+      "payments_index": null
+     },
+     {
+      "night": "2026-12-13",
+      "weekday": "일",
+      "verdict": "untestable",
+      "people_index": null,
+      "payments_index": null
+     },
+     {
+      "night": "2026-12-14",
+      "weekday": "월",
+      "verdict": "untestable",
+      "people_index": null,
+      "payments_index": null
+     },
+     {
+      "night": "2026-12-15",
+      "weekday": "화",
+      "verdict": "untestable",
+      "people_index": null,
+      "payments_index": null
+     },
+     {
+      "night": "2026-12-16",
+      "weekday": "수",
+      "verdict": "untestable",
+      "people_index": null,
+      "payments_index": null
+     },
+     {
+      "night": "2026-12-17",
+      "weekday": "목",
+      "verdict": "untestable",
+      "people_index": null,
+      "payments_index": null
+     }
+    ]
+   }
+  ]
+ },
+ "by_weekday": {
+  "unit": "시간당 결제 건수 (공개 10분 칸 평균 × 6)",
+  "source": "OA-22385 · 신한카드 내국인 표본",
+  "rule": "10분 칸 6개 중 3개 이상 공개된 밤만",
+  "hours": [
+   {
+    "hour": 22,
+    "label": "22시대",
+    "days": [
+     {
+      "weekday": "월",
+      "rate": 89,
+      "nights": 3,
+      "nights_total": 3,
+      "slots_published": 14,
+      "slots_expected": 18
+     },
+     {
+      "weekday": "화",
+      "rate": 113,
+      "nights": 3,
+      "nights_total": 3,
+      "slots_published": 15,
+      "slots_expected": 18
+     },
+     {
+      "weekday": "수",
+      "rate": 99,
+      "nights": 3,
+      "nights_total": 3,
+      "slots_published": 17,
+      "slots_expected": 18
+     },
+     {
+      "weekday": "목",
+      "rate": 109,
+      "nights": 3,
+      "nights_total": 3,
+      "slots_published": 17,
+      "slots_expected": 18
+     },
+     {
+      "weekday": "금",
+      "rate": 216,
+      "nights": 3,
+      "nights_total": 3,
+      "slots_published": 18,
+      "slots_expected": 18
+     },
+     {
+      "weekday": "토",
+      "rate": 172,
+      "nights": 3,
+      "nights_total": 3,
+      "slots_published": 18,
+      "slots_expected": 18
+     },
+     {
+      "weekday": "일",
+      "rate": 72,
+      "nights": 3,
+      "nights_total": 3,
+      "slots_published": 17,
+      "slots_expected": 18
+     }
+    ]
+   },
+   {
+    "hour": 23,
+    "label": "23시대",
+    "days": [
+     {
+      "weekday": "월",
+      "rate": 45,
+      "nights": 3,
+      "nights_total": 3,
+      "slots_published": 12,
+      "slots_expected": 18
+     },
+     {
+      "weekday": "화",
+      "rate": 50,
+      "nights": 3,
+      "nights_total": 3,
+      "slots_published": 15,
+      "slots_expected": 18
+     },
+     {
+      "weekday": "수",
+      "rate": 51,
+      "nights": 3,
+      "nights_total": 3,
+      "slots_published": 13,
+      "slots_expected": 18
+     },
+     {
+      "weekday": "목",
+      "rate": 54,
+      "nights": 3,
+      "nights_total": 3,
+      "slots_published": 16,
+      "slots_expected": 18
+     },
+     {
+      "weekday": "금",
+      "rate": 92,
+      "nights": 3,
+      "nights_total": 3,
+      "slots_published": 18,
+      "slots_expected": 18
+     },
+     {
+      "weekday": "토",
+      "rate": 76,
+      "nights": 3,
+      "nights_total": 3,
+      "slots_published": 12,
+      "slots_expected": 18
+     },
+     {
+      "weekday": "일",
+      "rate": 35,
+      "nights": 2,
+      "nights_total": 3,
+      "slots_published": 7,
+      "slots_expected": 18
+     }
+    ]
+   }
+  ]
+ },
+ "checks": {
+  "passed": true,
+  "figures": [
+   "12/04 22시대 204건 · 23시대 87건 (43%)",
+   "23시 인구 성수 12,474 · 광화문 6,536 · 건대 24,648",
+   "성수 한식 22시대 391건(67칸) → 23시대 129건(27칸)"
+  ]
+ }
+}

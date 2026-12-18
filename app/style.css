@@ -1107,7 +1107,7 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
 }
 
 /* 막대의 수치를 살피는 동안 같은 그래프의 나머지만 흐리게 보인다. */
-.point{cursor:pointer;touch-action:manipulation}
+.point{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .plot .point:focus{outline:none}
 .chart .point:focus-visible text,.plot button:focus-visible span:first-child,#byClosing button:focus-visible span{text-decoration:underline;text-underline-offset:2px}
 .plot:has(.point[aria-expanded]) .point:not([aria-expanded]){opacity:.55}
@@ -1115,7 +1115,7 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
 .point[aria-expanded] text{fill:var(--brand)}
 #chartTip{
   position:fixed;z-index:8;left:0;top:0;pointer-events:none;
-  width:min(224px,calc(100vw - 24px));padding:14px 16px;
+  width:min(260px,calc(100vw - 24px));padding:14px 16px;
   border-radius:18px;background:#30271f;color:#fffdf8;
   box-shadow:0 5px 18px #2d1c1233,0 1px 3px #2d1c1226;
   font-size:.875rem;line-height:20px;font-weight:580
@@ -1127,6 +1127,10 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
 #chartTip.below::after{bottom:auto;top:-5px}
 #tipValue{display:block;font-weight:800;letter-spacing:-.035em;font-size:1.5rem;line-height:32px;color:#ffc366}
 #tipRows{display:grid;color:#efe8de;font-size:.8125rem;margin-top:4px;font-weight:510}
+@media(max-height:680px){
+  #chartTip{padding-block:10px}
+  #tipRows{font-size:.75rem;line-height:18px}
+}
 #tipSource{display:inline-block;border-radius:8px;padding:2px 7px;margin-top:9px;color:#ffe3b7;background:#574431;font-size:.6875rem}
 @media(prefers-reduced-motion:no-preference){
   .point{transition:opacity 460ms var(--ease)}
@@ -1170,4 +1174,57 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
   #demandPanel #scorecard{min-height:max-content}
   #byClosing strong{font-size:1rem}
   #byClosing button{font-size:.9375rem}
+}
+
+.series .chart{flex:1;min-height:0;margin-top:12px}
+.series .entry>span{white-space:nowrap}
+.highlight{--color:var(--lamp)}
+.contrast{--color:#587788}
+.chart .trend{stroke:var(--color);stroke-width:3;fill:none;stroke-linecap:round}
+.chart .marker{stroke:var(--paper);stroke-width:1.5}
+.chart .highlight.value{fill:var(--brand)}
+.chart .contrast.value{fill:var(--color)}
+.chart .thinLine{opacity:.42}
+.chart .trend.thinLine{stroke-dasharray:4 6}
+.chart .point[aria-expanded] .marker{stroke-width:2;opacity:1}
+.chart .point .marker{transform-origin:center}
+@media(prefers-reduced-motion:no-preference){
+  .chart .point[aria-expanded] .marker{scale:1.25}
+  #weekBars .bar{animation-name:fillColumn}
+  .series .marker{animation:curveIn 560ms var(--ease)}
+  @keyframes curveIn{from{opacity:0}}
+}
+@media(max-width:1023px){
+  #demandPanel .series{flex:none;height:240px}
+  #demandPanel #peopleCard{height:206px}
+  #demandPanel .series .chartMeta{font-size:.75rem}
+}
+#topics{flex:none;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+#topics button{padding:0 14px;border-radius:24px;background:var(--paper);color:var(--quiet);font-size:.875rem}
+#topics [aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#topics #topicSource{margin-left:auto;background:none;padding:0}
+#demandPanel:not([data-topic=today])>[data-set=today],
+#demandPanel:not([data-topic=hours])>[data-set=hours],
+#demandPanel:not([data-topic=people])>[data-set=people],
+#demandPanel:not([data-topic=area])>[data-set=area]{display:none}
+#gapLines .major{font-size:24px;font-weight:820}
+@media(max-width:1023px){
+  #owner:has(#demandPanel:not([hidden])) .segment{margin-bottom:8px}
+  #topics [data-topic]{flex:1;padding:0 4px;font-size:.8125rem}
+  #demandPanel #gapCard{height:278px}
+}
+@media(min-width:1024px){
+  #topics{gap:10px}
+  #topics button{padding:0 22px}
+  #demandPanel[data-topic=today] #outlook{grid-column:1/-1}
+  #demandPanel[data-topic=hours]{grid-template-columns:1.1fr 1fr;grid-template-rows:minmax(290px,1.15fr) minmax(258px,1fr)}
+  #demandPanel[data-topic=area]{grid-auto-rows:272px}
+}
+@media(max-height:360px){
+  #saleSheet{padding-block:12px}
+  #saleSheet .entry{margin-block:6px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .series .inView .trend{animation:traceLine 780ms var(--ease) both}
+  @keyframes traceLine{from{clip-path:inset(-6px 100% -6px -6px)}to{clip-path:inset(-6px)}}
 }

@@ -7,13 +7,30 @@ const demand = (() => {
   const desktop = matchMedia('(min-width:1024px)');
   const compact = matchMedia('(max-width:1023px) and (max-height:739px)');
   const wide = matchMedia('(min-width:1280px)');
+  const panel = get('demandPanel');
+  const topics = [...get('topics').querySelectorAll('[data-topic]')];
+  function topic(button) {
+    if (panel.dataset.topic===button.dataset.topic) return;
+    dismiss();
+    const direction = topics.indexOf(button)-topics.findIndex(t=>t.dataset.topic===panel.dataset.topic);
+    for (const t of topics) t.setAttribute('aria-pressed',t===button);
+    panel.dataset.topic = button.dataset.topic;
+    get('topicSource').hidden = button===topics[0];
+    panel.scrollTop = 0;
+    reveal(panel,'translateX('+Math.sign(direction)*12+'px)');
+  }
+  for (const button of topics) button.onclick = () => topic(button);
   function placeDashboard() {
     const overview = !get('ordersPanel').hidden;
     const charts = desktop.matches && overview;
     const manage = wide.matches && overview;
     const demandHost = charts ? get('insights') : get('demandPanel');
     if (get('forecast').parentNode !== demandHost) {
-      for (const id of ['forecast','scorecard','cliff']) demandHost.append(get(id));
+      if (charts) demandHost.append(get('forecast'),get('scorecard'),get('cliff'));
+      else {
+        get('gapCard').before(get('forecast'),get('scorecard'));
+        get('weekCard').before(get('cliff'));
+      }
     }
     const menuHost = manage ? get('ordersPanel') : get('menuPanel');
     if (get('management').parentNode !== menuHost) menuHost.append(get('management'));
@@ -32,6 +49,8 @@ const demand = (() => {
       button.tabIndex = active ? 0 : -1;
       get(button.getAttribute('aria-controls')).hidden = !active;
     }
+    get('topics').hidden = tab!==tabs[1];
+    if (tab===tabs[1]) topic(topics[0]);
     placeDashboard();
     if (focus) tab.focus({preventScroll:true});
   }
@@ -100,10 +119,13 @@ const demand = (() => {
       const box = point.getBoundingClientRect();
       const x = box.left + box.width/2;
       const left = Math.max(12,Math.min(innerWidth-12-tip.offsetWidth,x-tip.offsetWidth/2));
-      const above = box.top-tip.offsetHeight-10;
-      const below = above < get('ownerTabs').getBoundingClientRect().bottom+8;
+      const floor = Math.min(innerHeight-10,get('ownerHome').getBoundingClientRect().top-8);
+      const ceiling = (panel.contains(point) ? panel : get('ownerTabs')).getBoundingClientRect();
+      const top = panel.contains(point) ? ceiling.top : ceiling.bottom+6;
+      const below = box.top-top < floor-box.bottom;
+      const preferred = below ? box.bottom+10 : box.top-tip.offsetHeight-10;
       tip.style.left = left+'px';
-      tip.style.top = (below ? box.bottom+10 : above)+'px';
+      tip.style.top = Math.max(top,Math.min(preferred,floor-tip.offsetHeight))+'px';
       tip.style.setProperty('--arrow',Math.max(16,Math.min(tip.offsetWidth-16,x-left))+'px');
       tip.classList.toggle('below',below);
     }
@@ -329,7 +351,140 @@ const demand = (() => {
     });
   }
 
-  function sources(prediction,history) {
+  function people(data) {
+    const rows = data.people_23h;
+    const peak = Math.max(...rows.map(r=>r.value));
+    chart('areaPeople',(node,w,h)=>{
+      const step = h/rows.length;
+      return rows.map(({area,value},i)=>{
+        const text = number(value)+'명';
+        const style = area==='성수' ? 'focus' : 'standard';
+        const y = Math.round(step*(i+.5));
+        const bar = point(node,{x:0,y:step*i,width:w,height:step},{
+          title:area+' 밤 11시',value:text+' · 추정',
+          rows:[data.window.days+'일 인구 범위 중간값 평균','거주자 포함'],
+          source:data.source.match(/도시데이터\(([^)]+)/)[1]+' · 서울시 실시간 인구'
+        });
+        label(bar,0,y+5,area,style,'start');
+        svg(bar,'rect',{x:52,y:y-6,width:(w-142)*value/peak,height:12,rx:6,class:'bar '+style});
+        label(bar,w,y+5,text,'value '+style,'end');
+        return area+' '+text+' 추정';
+      });
+    });
+    get('peopleCard').hidden = false;
+  }
+
+  function lines(id,series) {
+    const observer = new IntersectionObserver(([entry])=>{
+      entry.target.classList.toggle('inView',entry.isIntersecting);
+    });
+    observer.observe(get(id));
+    chart(id,(node,w,h)=>{
+      const step = w/series.length;
+      const base = h-(id==='gapLines' ? 38 : 26);
+      const peak = Math.max(...series.flatMap(d=>d.values));
+      const x = i=>step*(i+.5);
+      const y = v=>base-(base-24)*v/peak;
+      const target = series.findIndex(d=>d.focus);
+      for (const fraction of [0,.5,1]) {
+        const pos = y(peak*fraction);
+        svg(node,'path',{d:'M0 '+pos+'H'+w,stroke:'var(--line)','stroke-dasharray':fraction?'3 4':'none'});
+      }
+      if (id==='gapLines') {
+        const [a,b] = series[target].values;
+        svg(node,'rect',{x:x(target)-10,y:y(a),height:y(b)-y(a),width:20,rx:6,fill:'var(--lamp)',opacity:'.28'});
+      }
+      for (const lane of [1,0]) {
+        const cls = lane ? 'contrast' : 'highlight';
+        for (let i=1;i<series.length;i++) {
+          const previous=series[i-1].values[lane], next=series[i].values[lane];
+          if (previous==null || next==null) continue;
+          const mid = step*i;
+          const d = 'M'+x(i-1)+' '+y(previous)+' C'+mid+' '+y(previous)+' '+mid+' '+y(next)+' '+x(i)+' '+y(next);
+          svg(node,'path',{d,class:'trend '+cls+(series[i].thin?' thinLine':'')});
+        }
+      }
+      return series.map(({title,values,focus,thin,detail},i)=>{
+        const group = point(node,{x:step*i,y:0,width:step,height:h},detail);
+        const show = focus || id==='gapLines' || i===0;
+        const close = Math.abs(y(values[0])-y(values[1]))<22;
+        values.forEach((v,lane)=>{
+          if (v==null) return;
+          const cls = lane ? 'contrast' : 'highlight';
+          svg(group,'circle',{cx:x(i),cy:y(v),r:focus?5:4,class:'bar marker '+cls+(thin?' thinLine':'')});
+          if (show && (!lane || values[0]!==values[1])) {
+            const side = values[0]!==values[1] && (close || (lane===1 && y(v)+20>base)) ? (lane ? 14 : -14) : 0;
+            const large = focus && id==='gapLines';
+            const offset = lane && !side ? (large ? 27 : 19) : (side ? -18 : -10);
+            label(group,x(i)+side,y(v)+offset,v,'value '+cls+(large?' major':''));
+          }
+        });
+        label(group,x(i),h-6,title,focus?'focus':'time');
+        return detail.title+' '+detail.value;
+      });
+    });
+  }
+
+  function hourly(data,prediction) {
+    const pay = data.payments_by_hour, people = data.people_by_hour;
+    const {fri_sat:weekend,sun_thu:weekday} = pay.groups;
+    const grain = data.payments_grain.slot_minutes;
+    const slots = weekend[0].slots_expected/weekend[0].nights_total;
+    const rule = grain+'분 단위 '+slots+'칸 환산';
+    const focus = data.gap.hours.find(d=>d.hour===23);
+    lines('hourLines',weekend.map((a,i)=>{
+      const b = weekday[i], thin = a.thin || b.thin;
+      return {
+        title:a.label.slice(0,2),values:[a.rate,b.rate],focus:a.hour===focus.hour,thin,
+        detail:{
+          title:a.label+' 시간당 결제'+(thin?' · 표본 적음':''),value:a.rate+'건 / '+(b.rate==null ? '—' : b.rate+'건'),
+          rows:['금·토 '+a.nights+'일 평균 · '+rule,b.rate==null ? '일~목 자료 부족' : '일~목 '+b.nights+'일 평균 · '+rule],source:pay.source
+        }
+      };
+    }));
+    get('hourCard').hidden = false;
+    if (focus.usable) {
+      const rows = pay.all_nights.filter(r=>r.hour>=pay.base_hour && r.hour<=focus.hour);
+      lines('gapLines',rows.map(row=>{
+        const persons = people.all_nights.find(r=>r.hour===row.hour);
+        const highlight = row.hour===focus.hour;
+        const basis = '밤 '+(pay.base_hour-12)+'시=100';
+        return {
+          title:row.label.slice(0,2)+'시',focus:highlight,values:[persons.index,row.index],
+          detail:{title:row.label+' 사람과 결제',value:persons.index+' / '+row.index,
+            rows:[basis+(highlight ? ' · '+focus.nights_total+'일 중 '+focus.nights_held+'일 같은 방향' : ''),
+              '인구는 거주자 포함('+people.source.split(' · ')[0]+') · 결제는 신한카드 표본('+pay.source.split(' · ')[0]+')'],
+            source:'서울시 실시간 도시데이터'}
+        };
+      }));
+      get('gapCard').hidden = false;
+    }
+    const today = prediction && '일월화수목금토'[new Date(prediction.date).getUTCDay()];
+    const night = data.by_weekday.hours.find(d=>d.hour===focus.hour);
+    chart('weekBars',(node,w,h)=>{
+      const step = w/night.days.length, base=h-26;
+      const peak = Math.max(...night.days.map(d=>d.rate));
+      return night.days.map(({weekday,rate,nights,nights_total},i)=>{
+        const active = weekday===today;
+        const style = active ? 'focus' : 'standard';
+        const mid = (i+.5)*step;
+        const height = (base-24)*rate/peak;
+        const width = Math.min(40,step*.56);
+        const bar = point(node,{x:i*step,y:0,width:step,height:h},{
+          title:weekday+'요일 '+night.label,value:rate+'건/시',
+          rows:[nights<nights_total ? weekday+'요일 '+night.label+'는 '+nights+'일 평균' : '요일별 '+nights+'일 평균 · '+rule],source:data.by_weekday.source
+        });
+        if (nights<nights_total) bar.classList.add('thin');
+        svg(bar,'rect',{x:mid-width/2,y:base-height,width,height,rx:6,class:'bar '+style});
+        label(bar,mid,base-height-7,rate,'value '+style);
+        label(bar,mid,h-5,weekday,active ? 'focus' : 'time');
+        return weekday+'요일 '+rate+'건';
+      });
+    });
+    get('weekCard').hidden = false;
+  }
+
+  function sources(prediction,history,facts) {
     const list = get('sources');
     function row(key,value) {
       const dt = document.createElement('dt');
@@ -397,7 +552,20 @@ const demand = (() => {
       row('원문','업종명 ‘편의점’ · 집계는 전체 업종');
       if (prediction.blocks.at(-1).last_week != null) row('지난주','자정 이후 12칸 중 7칸 관측');
     }
-    if (prediction || history) {
+    if (facts) {
+      row('시간당 결제','성수 전체 업종 · 10분 공개 칸 평균 × 6');
+      row('집계 기준','6칸 중 3칸 이상 공개된 밤만 평균');
+      row('시간대','금·토 6일 · 일~목 15일 · 00~01시는 전날 밤');
+      row('표본 적음','자정 이후 공개 칸 부족 · 결제 과대 추정 가능');
+      row('요일','요일별 3일 · 일요일 밤 11시는 2일');
+      const gap = facts.gap.hours.find(d=>d.hour===23);
+      if (gap.usable) {
+        row('밤 9시 대비','인구와 결제 각각 밤 9시 평균 = 100');
+        row('밤 11시',gap.nights_total+'일 중 '+gap.nights_held+'일 사람 지수가 더 높음');
+      }
+      row('인구','OA-21285 · 시간대별 추정 중간값 평균 · 거주자 포함');
+    }
+    if (prediction || history || facts) {
       row('표본','신한카드 내국인 · 미공개 구간 있음');
       row('서울시','도시데이터 OA-21285 · 상권 OA-22385'+
         (prediction ? '\n문화행사 OA-15486' : ''));
@@ -416,7 +584,7 @@ const demand = (() => {
     }
   }
   async function build() {
-    const [prediction,history] = await Promise.all([read('forecast'),read('cliff')]);
+    const [prediction,history,facts] = await Promise.all([read('forecast'),read('cliff'),read('hourly')]);
     if (prediction && history) {
       historyData = history;
       inputs = history.nudge;
@@ -426,9 +594,13 @@ const demand = (() => {
       scorecard(prediction,history?.forecast_basis);
       forecast(prediction);
     }
-    if (history) cliff(history);
-    sources(prediction,history);
-    get('noData').hidden = !!(prediction || history);
+    if (history) {
+      cliff(history);
+      people(history);
+    }
+    if (facts) hourly(facts,prediction);
+    sources(prediction,history,facts);
+    get('noData').hidden = !!(prediction || history || facts);
   }
   let ready;
   return {update,load:() => ready ??= build(),reset:() => select(tabs[0],false)};

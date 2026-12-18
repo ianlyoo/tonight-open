@@ -17,6 +17,7 @@ const files = {
   '/estimate.js':['estimate.cjs','text/javascript'],
   '/demand.js':['app/demand.js','text/javascript'],
   '/data/cliff.json':['data/cliff.json','application/json'],
+  '/data/hourly.json':['data/hourly.json','application/json'],
   '/data/forecast.json':['data/forecast.json','application/json']
 };
 const meals = new Set(require('./data/shops.json').flatMap(s=>s.menu.flatMap(d=>[d.id,s.id+'-'+d.id])));
