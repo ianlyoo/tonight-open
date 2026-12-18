@@ -143,12 +143,10 @@ function createGuestMap(send) {
     filters.scrollLeft=0;
   }
   function applyFilter(list=false) {
-    const previous=showingShop() && browseCamera && projection;
-    if (previous) camera=browseCamera;
+    if (showingShop() && browseCamera) camera=browseCamera;
     step = -1;
     pane = list ? 'list' : 'map';
     redraw();
-    if (previous) easePan(previous.cx-projection.cx,previous.cy-projection.cy);
   }
   categories.forEach(category=>{
     const chip = button('filter',category,()=>{
@@ -185,7 +183,7 @@ function createGuestMap(send) {
   function openShop(id,order) {
     search.blur();
     if (!showingShop()) browseCamera=projection;
-    camera=projection;
+    camera=liveCamera();
     byId('inArea').hidden=true;
     if (selected!==id || order) resetCart();
     selected = id;
@@ -346,11 +344,73 @@ function createGuestMap(send) {
     byId('showList').hidden = !shops.length || pane!=='map';
     byId('shopRows').replaceChildren(...shops.map(storeRow));
   }
-  function easePan(dx,dy) {
-    if (Math.hypot(dx,dy)<.5) return;
-    const pan=[{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'none'}];
-    move(city,pan,400);
-    move(byId('pins'),pan,400);
+  const bearing=-14, radians=bearing*Math.PI/180, cos=Math.cos(radians), sin=Math.sin(radians);
+  const project = p=>[p.x*cos-p.y*sin,p.x*sin+p.y*cos];
+  for (const route of Object.values(routes)) {
+    route.points=route.path.slice(1).split(' ').map(pair=>{
+      const [x,y]=pair.split(',').map(Number);
+      return project({x,y});
+    });
+  }
+
+  // 이동 중에 다음 가게를 누르면 현재 보이는 도로 위치에서 출발한다.
+  let glide=[];
+  function liveCamera() {
+    if (!glide.length) return projection;
+    const m=terrain.getCTM(), scale=Math.hypot(m.a,m.b);
+    const r=canvas.getBoundingClientRect();
+    return {...projection,cx:m.e,cy:m.f,scale,
+      u:(projection.midX-r.left-m.e)/scale,v:(projection.midY-r.top-m.f)/scale};
+  }
+  function stopGlide() {
+    for (const a of glide) a.cancel();
+    glide=[];
+  }
+  function fly(start,end,points) {
+    stopGlide();
+    if (!start || reduced.matches || !model.role || root.hidden) return;
+    const ratio=start.scale/end.scale;
+    const dx=start.cx-end.cx*ratio, dy=start.cy-end.cy*ratio;
+    if (Math.abs(ratio-1)<.0001 && Math.hypot(dx,dy)<.1) return;
+    const timing={duration:740,easing:'cubic-bezier(.45,0,.15,1)'};
+    const pose=p=>'translate('+p.cx+'px,'+p.cy+'px) rotate('+bearing+'deg) scale('+p.scale+')';
+    glide.push(terrain.animate([{transform:pose(start)},{transform:pose(end)}],timing));
+    // 도로와 같은 속도로 옮기되 글자와 간판의 크기는 유지한다.
+    for (const [node,x,y] of points) {
+      const offset=(dx+x*(ratio-1))+'px '+(dy+y*(ratio-1))+'px';
+      glide.push(node.animate([{translate:offset},{translate:'0px 0px'}],timing));
+    }
+    glide[0].onfinish=()=>{glide=[];};
+  }
+
+  // 경로가 꺾이는 지점까지 모두 포함한다. 출발점과 가게 사이에 필요한 만큼만 축소한다.
+  function routeView(points,target,headspace,top,bottom,width,home,half) {
+    const xs=points.map(p=>p[0]), ys=points.map(p=>p[1]);
+    const left=Math.min(...xs), right=Math.max(...xs), high=Math.min(...ys), low=Math.max(...ys);
+    const [tx,ty]=target, height=bottom-top;
+    const edge=Math.min(32,Math.floor(height/4));
+    const rightEdge=width-(desktop.matches ? 88 : 76);
+    const span=(space,units)=>units>.001 ? space/units : Infinity;
+    const limits=k=>{
+      const x1=Math.max(edge-left*k,half+8-tx*k), x2=Math.min(width-edge-right*k,width-half-8-tx*k);
+      const y1=Math.max(top+edge-high*k,top+headspace-ty*k), y2=bottom-edge-low*k;
+      return {x1,x2,y1,y2};
+    };
+    const covered=(x,y,k)=>points.some(([u,v])=>x+k*u>rightEdge && y+k*v>bottom-(desktop.matches ? 224 : 68));
+    if (camera?.cx!==undefined) {
+      const {cx,cy,scale}=camera, {x1,x2,y1,y2}=limits(scale);
+      if (cx>=x1-.1 && cx<=x2+.1 && cy>=y1-.1 && cy<=y2+.1 && !covered(cx,cy,scale)) return camera;
+    }
+    let scale=Math.min(home,span(width-2*edge,right-left),span(height-2*edge,low-high),
+      span(height-edge-headspace,low-ty),span(width-edge-half-8,right-tx),span(width-edge-half-8,tx-left));
+    scale=Math.max(.06,scale);
+    let {x1,x2,y1,y2}=limits(scale);
+    if (covered((x1+x2)/2,(y1+y2)/2,scale)) {
+      scale=Math.min(scale,span(rightEdge-edge,right-left),span(rightEdge-half-8,right-tx));
+      ({x1,x2,y1,y2}=limits(scale));
+      x2=Math.min(x2,rightEdge-right*scale);
+    }
+    return {cx:(x1+x2)/2,cy:(y1+y2)/2,scale};
   }
   function placeMap() {
     const w=canvas.clientWidth, h=canvas.clientHeight;
@@ -358,18 +418,17 @@ function createGuestMap(send) {
     const wide=desktop.matches, browsing=!showingShop();
     const rect=canvas.getBoundingClientRect();
     const preview=!model.role;
-    const top=wide || preview ? 0 : byId('mapHead').offsetHeight || 20;
+    const top=wide || preview ? 0 : byId('mapHead').offsetHeight;
     if (pane==='map' && !wide && byId('noMatches').hidden) openHeight=tray.offsetHeight;
     const bottom=wide || preview ? h : pane==='list' ? h-openHeight : tray.offsetTop;
     const height=bottom-top;
     root.style.setProperty('--covered',h-bottom+'px');
     const short=height<248 && !browsing && !wide;
-    const smallMap=height<205 && !wide;
-    root.classList.toggle('smallMap',smallMap);
-    const headspace=pinTime.hidden ? 84 : smallMap ? 86 : 128;
-    const bearing=-14;
-    const radians=bearing*Math.PI/180, cos=Math.cos(radians), sin=Math.sin(radians);
-    const project = p=>[p.x*cos-p.y*sin,p.x*sin+p.y*cos];
+    const smallMap=height<310 && !wide;
+    const side=!browsing && (height<215 || project(shop())[1]>=project(origin)[1]);
+    root.classList.toggle('sidePin',side);
+    root.classList.toggle('smallMap',smallMap || side);
+    const headspace=pinTime.hidden ? 84 : side ? 32 : smallMap ? 86 : 128;
     const start=project(origin);
     const target=project(browsing ? hero : shop());
     const filtered=browsing && (filter!=='전체' || timeFilter.value || simplify(search.value)) && matches.length;
@@ -377,20 +436,20 @@ function createGuestMap(send) {
     const xs=points.map(p=>p[0]), ys=points.map(p=>p[1]);
     const left=Math.min(...xs), right=Math.max(...xs), high=Math.min(...ys), low=Math.max(...ys);
     const midX=w/2, midY=(top+bottom)/2+(browsing ? -6 : Math.min(22,height*.09));
-    const inset=wide ? 170 : !browsing && target[0]<start[0] && !short ? 156 : 104;
-    const fit=Math.min((w-inset)/(right-left || 1),(height-(browsing ? 132 : headspace+34))/(low-high || 1));
+    const inset=wide ? 170 : 104;
+    const fit=Math.min((w-inset)/(right-left || 1),(height-132)/(low-high || 1));
     const home=wide || preview ? Math.min(w/865,height/705) : Math.min(w/480,height/625);
-    const initialScale=browsing ? filtered ? Math.min(fit,Math.max(home,1.08)) : home : Math.min(fit,wide ? 1.16 : .84);
+    const initialScale=filtered ? Math.min(fit,Math.max(home,1.08)) : home;
     // 확대해도 외곽의 빈 여백만 화면에 남지 않도록 도로가 있는 구간 안에서 움직인다.
     const minScale=Math.min(Math.max(w/2220,height/2000),Math.max(initialScale,.16));
-    const k=camera?.scale ?? clamp(initialScale,minScale,maxScale);
+    let k=camera?.scale ?? clamp(initialScale,minScale,maxScale);
     const desiredU=camera?.u ?? (left+right)/2, desiredV=camera?.v ?? (high+low)/2;
     const dx=Math.min(1070,(w*cos+height*Math.abs(sin))/2/k);
     const dy=Math.min(975,(height*cos+w*Math.abs(sin))/2/k);
     const x=clamp(desiredU*cos+desiredV*sin,-1190+dx,1100-dx);
     const y=clamp(desiredV*cos-desiredU*sin,-750+dy,1350-dy);
     const [u,v]=camera ? project({x,y}) : [desiredU,desiredV];
-    // 선택한 간판은 시트가 올라와도 기존 화면 좌표와 배율을 지킨다.
+    const before=projection, tracked=[];
     let cx=camera?.cx ?? midX-u*k, cy=camera?.cy ?? midY-v*k;
     const box=(x1,y1,x2,y2)=>({x1,y1,x2,y2});
     const occupied=[];
@@ -404,7 +463,12 @@ function createGuestMap(send) {
     const bubbleCenter=x=>clamp(x,bubbleWidth/2+8,w-bubbleWidth/2-8);
     const highlighted=browsing ? previewId : selected;
     let labelX=0, labelY=0;
-    if (highlighted) {
+    if (!browsing && (!camera || camera.cx!==undefined)) {
+      const initial=wide ? home : Math.min(w/480,(h-openHeight-132)/625);
+      camera=routeView(routes[selected].points,target,headspace,top,bottom,w,initial,pins.get(selected).offsetWidth/2);
+      ({cx,cy,scale:k}=camera);
+    }
+    if (highlighted && browsing) {
       const pin=pins.get(highlighted);
       const half=Math.max(24,pin.offsetWidth/2), pinHeight=pin.offsetHeight;
       const [tx0,ty0]=browsing ? project(model.shops.find(s=>s.id===previewId)) : target;
@@ -415,35 +479,21 @@ function createGuestMap(send) {
         return !busy(box(x-half,y-pinHeight,x+half,y)) &&
           !busy(box(c-bubbleWidth/2,y-headspace+4,c+bubbleWidth/2,y-pinHeight-6));
       };
-      // 손으로 지도를 움직일 때에는 자동으로 따라가지 않는다.
-      if (browsing || !camera || camera.cx!==undefined) {
-        const candidates=[[px,py]];
-        if (!free(px,py)) {
-          for (const r of occupied) {
-            candidates.push([r.x1-half-8,py],[r.x2+half+8,py],[px,r.y1-8],[px,r.y2+headspace+4]);
-          }
-          candidates.push([midX,py],[midX,(top+headspace+bottom-12)/2]);
-        }
-        const dist=([x,y])=>Math.hypot(x-sx,y-sy);
-        const [tx,ty]=candidates.filter(([x,y])=>x>=half+8 && x<=w-half-8 &&
-          y>=top+headspace && y<=bottom-12 && free(x,y)).sort((a,b)=>dist(a)-dist(b))[0] || [px,py];
-        // 위치가 보이고 말풍선 끝만 걸리면 간판 표시만 살짝 조정한다.
-        const visible=sx>=24 && sx<=w-24 && sy>=top+32 && sy<=bottom-12 &&
-          !busy(box(sx,sy-24,sx,sy));
-        if (browsing || (visible && Math.abs(tx-sx)<=32 && Math.abs(ty-sy)<=44)) {
-          labelX=tx-sx;
-          labelY=ty-sy;
-        } else if (tx!==sx || ty!==sy) {
-          cx+=tx-sx;
-          cy+=ty-sy;
-          if (camera) {
-            camera={cx,cy,scale:k};
-            easePan(sx-tx,sy-ty);
-          }
+      const candidates=[[px,py]];
+      if (!free(px,py)) {
+        for (const r of occupied) {
+          candidates.push([r.x1-half-8,py],[r.x2+half+8,py],[px,r.y1-8],[px,r.y2+headspace+4]);
         }
       }
+      const dist=([x,y])=>Math.hypot(x-sx,y-sy);
+      const [tx,ty]=candidates.filter(([x,y])=>x>=half+8 && x<=w-half-8 &&
+        y>=top+headspace && y<=bottom-12 && free(x,y)).sort((a,b)=>dist(a)-dist(b))[0] || [px,py];
+      labelX=tx-sx;
+      labelY=ty-sy;
     }
-    projection={cx,cy,u:(midX-cx)/k,v:(midY-cy)/k,scale:k,minScale,midX:midX+rect.left,midY:midY+rect.top};
+    const retarget=before && (Math.hypot(before.cx-cx,before.cy-cy)>.1 || Math.abs(before.scale-k)>.0001);
+    const source=retarget && liveCamera();
+    projection={cx,cy,u:(midX-cx)/k,v:(midY-cy)/k,scale:k,minScale:Math.min(k,minScale),midX:midX+rect.left,midY:midY+rect.top};
     const point = p=>{
       const [x,y]=project(p);
       return [cx+x*k,cy+y*k];
@@ -453,19 +503,50 @@ function createGuestMap(send) {
     terrain.style.setProperty('--pixel',1/k+'px');
     const inside=r=>r.x1>=3 && r.y1>=top+2 && r.x2<=w-3 && r.y2<=bottom-3;
     const [ox,oy]=point(origin);
+    tracked.push([from,ox,oy]);
     from.setAttribute('transform','translate('+ox+' '+oy+')');
-    const label=[
-      box(ox-15,oy-12,ox+111,oy+(browsing ? 11 : 29)),
-      box(ox-111,oy-12,ox+15,oy+(browsing ? 11 : 29))
-    ].find(r=>inside(r) && !busy(r));
-    const full=!short && label;
-    for (const text of from.querySelectorAll('text')) {
-      text.style.visibility=full ? 'visible' : 'hidden';
-      const right=label && label.x1===ox-15;
-      text.style.textAnchor=right ? 'start' : 'end';
-      text.setAttribute('x',right ? '18' : '-18');
+    // 시간과 출발지 이름이 서로 가리면 빈 쪽으로 글자만 옮긴다.
+    let sideOffset=0;
+    if (!browsing) {
+      const [x,y]=point(shop());
+      const pin=pins.get(selected);
+      const half=pin.offsetWidth/2;
+      const base=y+(side ? 25 : 0);
+      occupied.push(box(x-half,base-pin.offsetHeight,x+half,base));
+      if (side) {
+        const right=x+half+6+bubbleWidth<=w-4;
+        sideOffset=(right ? 1 : -1)*(half+6+bubbleWidth/2);
+        sideOffset=clamp(x+sideOffset,bubbleWidth/2+4,w-bubbleWidth/2-4)-x;
+        occupied.push(box(x+sideOffset-bubbleWidth/2,y-14,x+sideOffset+bubbleWidth/2,y+14));
+      } else {
+        const c=bubbleCenter(x);
+        occupied.push(box(c-bubbleWidth/2,y-headspace,c+bubbleWidth/2,base-pin.offsetHeight));
+      }
     }
-    occupied.push(full ? label : box(ox-12,oy-12,ox+12,oy+12));
+    const placements=[];
+    for (const dy of [0,-21,21,-40,40]) {
+      for (const direction of [1,-1]) {
+        const x=ox+direction*(dy ? 4 : 18);
+        const r=box(direction===1?x:x-80,oy+dy-9,direction===1?x+80:x,oy+dy+9);
+        if (inside(r) && !busy(r)) placements.push({r,direction,dy,x:x-ox});
+      }
+    }
+    const label=placements[0];
+    const texts=from.querySelectorAll('text');
+    for (const [index,text] of texts.entries()) {
+      let show=!!label;
+      if (index && show) {
+        const extra={...label.r,y1:label.r.y2,y2:label.r.y2+19};
+        show=!short && !label.dy && inside(extra) && !busy(extra);
+        if (show) occupied.push(extra);
+      }
+      text.style.visibility=show ? 'visible' : 'hidden';
+      text.style.textAnchor=label?.direction===1 ? 'start' : 'end';
+      text.setAttribute('x',label?.x || -18);
+      text.setAttribute('y',(label?.dy || 0)+(index?24:5));
+    }
+    if (label) occupied.push(label.r);
+    occupied.push(box(ox-12,oy-12,ox+12,oy+12));
     const streets=[];
     for (const l of labels) {
       if (l.node===from) continue;
@@ -486,6 +567,7 @@ function createGuestMap(send) {
       const show=!busy(bounds) && !written.some(p=>p.name===name && Math.hypot(p.x-x,p.y-y)<245);
       l.node.style.visibility=show ? 'visible' : 'hidden';
       if (show) {
+        tracked.push([l.node,x,y]);
         occupied.push(bounds);
         written.push({name,x,y});
       }
@@ -512,26 +594,30 @@ function createGuestMap(send) {
       pin.style.visibility=skip ? 'hidden' : 'visible';
       if (skip) continue;
       pin.classList.toggle('minimal',compact);
+      tracked.push([pin,x,y]);
       pin.style.left=x+'px';
       pin.style.top=y+'px';
       occupied.push(bounds);
       if (active && bubbleWidth) {
-        const center=bubbleCenter(x);
+        const center=side ? x+sideOffset : bubbleCenter(x);
         pinTime.style.setProperty('--pointer',x-center+'px');
-        occupied.push(box(center-bubbleWidth/2,y-headspace,center+bubbleWidth/2,y-(smallMap ? 47 : 76)));
+        if (browsing) occupied.push(box(center-bubbleWidth/2,y-headspace,center+bubbleWidth/2,y-76));
       }
     }
     streets.filter(s=>!stationsFirst || !s.l.station).forEach(showLabel);
+    if (retarget && camera?.cx!==undefined) fly(source,projection,tracked);
     byId('minus').disabled=k<=minScale;
     byId('plus').disabled=k>=maxScale;
     updateList(visible);
   }
   function center() {
+    stopGlide();
     camera=browseCamera=null;
     byId('inArea').hidden=true;
   }
   let frame;
   function panTo(anchor,x,y,scale) {
+    stopGlide();
     browseCamera=null;
     const k=clamp(scale,anchor.minScale,maxScale);
     const {midX,midY}=anchor;
@@ -567,7 +653,7 @@ function createGuestMap(send) {
   }
   function anchor() {
     const point=gesture();
-    drag=point && {...projection,...point};
+    drag=point && {...liveCamera(),...point};
   }
   canvas.onpointerdown=e=>{
     if (e.target.closest('.mapTools,.floating') || paying) return;
@@ -914,7 +1000,7 @@ function createGuestMap(send) {
     }
     body.dataset.ready = ready;
   }
-  byId('guide').onclick = () => {step=0;center();redraw();};
+  byId('guide').onclick = () => {step=0;camera=liveCamera();redraw();};
   byId('stop').onclick = () => {step=-1;redraw();};
   byId('next').onclick = () => {
     step++;
