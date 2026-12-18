@@ -155,7 +155,7 @@ function createNight() {
     const member = isGuest ? 'guest' : role;
     const menu = dishes.map(menuItem);
     const times = slots.map(offset=>({until:offset,at:clock(base+offset),past:base+offset<departure}));
-    const starts = [start,lastOrder-walk,lastOrder-walk+1].map(clock);
+    const starts = [...new Set([start,departure,lastOrder-walk,lastOrder-walk+1])].sort((a,b)=>a-b).map(clock);
     return {round,phase,revision,role:member,name:names[member] || '',menu,order,
             until,times,starts,ticket,confirmed,confirmedTotal,canOrder:canOrder(),
             start:clock(departure),extended,nearby,...main};

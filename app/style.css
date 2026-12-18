@@ -217,11 +217,11 @@ body:not(.guiding) #leg{display:none}
 .entry h2{font-size:1.125rem;font-weight:710;line-height:28px}
 #amount{font-size:1.4375rem;font-weight:790;line-height:32px;letter-spacing:-.035em}
 #items{
-  margin-top:18px;padding-top:12px;border-top:1px solid var(--line);
+  margin-top:12px;padding-top:8px;border-top:1px solid var(--line);
   font-size:1rem;line-height:24px;color:var(--copy);
 }
 #items:not(:has(.lineItem)){min-height:112px;display:grid;place-items:center;color:var(--quiet)}
-.lineItem{display:flex;align-items:center;gap:8px;min-height:52px;font-weight:610;color:var(--ink)}
+.lineItem{display:flex;align-items:center;gap:8px;min-height:clamp(42px,5cqh,52px);font-weight:610;color:var(--ink)}
 .lineItem span{color:var(--quiet);font-weight:510;font-size:.875rem}
 .lineItem strong{margin-left:auto;font-weight:630}
 .lineItem .food{width:36px;height:36px}
@@ -471,8 +471,6 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
   #toolbar{height:52px}
   .store{padding-block:16px;gap:12px}
   .business{padding-block:16px}
-  .lineItem{min-height:44px}
-  #items{margin-top:12px;padding-top:8px}
 }
 @container (max-height:735px){
   .business{padding-block:12px}

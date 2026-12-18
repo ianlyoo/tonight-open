@@ -202,6 +202,19 @@ test('only the owner sets half-hour cutoffs, with closing 30 minutes later',()=>
   assert.equal(send('hours',{until:90}).cutoff,'23:30');
   assert.equal(send('reset').cutoff,'23:00');
 });
+test('the guest keeps the chosen departure when a later order moves the cutoff',()=>{
+  const {send}=setup();
+  send('extend');
+  const late=send('depart',{at:'23:53'},true);
+  const request=send('preorder',{items:dinner,ticket:late.ticket},true);
+  const accepted=send('extend',{until:150,ticket:request.ticket});
+  assert.deepEqual(accepted.starts,['22:55','23:53','00:22','00:23']);
+  assert.equal(accepted.start,'23:53');
+  assert.equal(accepted.late,-29);
+  const exact=send('depart',{at:'00:22'},true);
+  assert.deepEqual(exact.starts,['22:55','00:22','00:23']);
+  assert.equal(exact.late,0);
+});
 test('repeat requests preserve earlier accepted amounts and cannot be accepted twice',()=>{
   const {view,send}=setup();
   send('preorder',{items:dinner},true);

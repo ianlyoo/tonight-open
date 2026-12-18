@@ -412,7 +412,8 @@ function renderGuest() {
   byId('walking').hidden = false;
   byId('departures').hidden = !extended;
   choices.forEach((button,i) => {
-    button.textContent = button.dataset.at = state.starts[i];
+    button.hidden = !state.starts[i];
+    button.textContent = button.dataset.at = state.starts[i] || '';
     button.setAttribute('aria-pressed',button.dataset.at === state.start);
   });
   byId('tagText').textContent = end ? end[2] : s.listed ? '주문 가능' : nearby ? '영업 마감' : '늦어요';
