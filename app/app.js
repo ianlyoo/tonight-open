@@ -459,6 +459,7 @@ function renderGuest() {
   if (sent) text = describe(s.order)+' · '+won(s.order.total);
   if (cancelled && !closed) text = end ? '선주문은 자동 취소됐어요' : '품절로 선주문이 자동 취소됐어요';
   if (extended && cancelled) text = s.confirmed ? '추가 주문 취소 · 기존 주문 확정' : '선주문이 자동 취소됐어요';
+  if (cancelled && state.orders[0]?.refunded) text = (state.orders[0].declineReason || '주문 취소')+' · 전액 자동 환불';
   if (status === 'confirmed') text = s.listed ? '주문 확정 · 도착하면 바로 준비돼요' : '주문 확정 · 출발 시각을 앞당겨 주세요';
   note.hidden = !text;
   note.querySelector('span').textContent = text;
@@ -472,7 +473,7 @@ let chosen;
 function choose(s,until) {
   const pending = s.order?.status === 'sent';
   const deciding = s.phase === 'regular' || pending;
-  const keep = pending && s.until === s.times.at(-1).until;
+  const keep = s.until === s.times.at(-1).until;
   chosen = s.times.find(t=>t.until === until);
   if (deciding && (!chosen || chosen.until <= s.until)) {
     chosen = keep ? s.times.at(-1) : s.times.find(t=>t.until >= (s.until <= 60 ? 120 : s.until+30));
@@ -496,7 +497,12 @@ function renderOwner(s) {
   const order = s.order;
   choose(s,chosen?.until);
   const pending = order?.status === 'sent';
-  byId('storeName').textContent = s.store;
+  byId('storeName').textContent = s.store+' 성수점';
+  byId('shopState').textContent = end ? '영업 종료' : extended ? '연장 영업 중' :
+    s.listed ? '영업 중' : '마감 대기';
+  byId('shopClock').textContent = s.now;
+  byId('revenue').textContent = won(s.confirmedTotal);
+  byId('paidCount').textContent = '확정 '+s.confirmed+'건';
   byId('orderCount').textContent = (s.confirmed+Number(pending))+'건';
   byId('orderTotal').textContent = won(s.confirmedTotal+(pending ? order.total : 0));
   byId('statusLabel').textContent = end ? '영업 상태' : '주문 마감';
@@ -506,6 +512,18 @@ function renderOwner(s) {
   byId('orderHeading').textContent = order?.status === 'confirmed' ? '확정된 주문' :
     order?.status === 'cancelled' ? '자동 취소된 주문' : '들어온 연장 주문';
   byId('amount').textContent = order ? won(order.total) : '0원';
+  const receipt = s.orders[0];
+  byId('orderInfo').hidden = !receipt;
+  const memo = receipt ? [...receipt.requests,receipt.memo].filter(Boolean).join(' · ') : '';
+  byId('orderMemo').hidden = !memo;
+  byId('orderMemo').querySelector('span').textContent = byId('memoText').textContent = memo;
+  if (receipt) {
+    byId('orderNumber').textContent = '#'+receipt.id;
+    byId('orderMode').textContent = receipt.mode === 'dinein' ? '매장 식사' : '포장';
+    byId('orderEta').textContent = receipt.refunded ? (receipt.declineReason || '취소')+' · 전액 환불' :
+      receipt.eta+' 도착 · '+receipt.etaMin+'분 뒤';
+  }
+  if (!pending || byId('reasonSheet').dataset.order !== receipt.id) byId('reasonSheet').close();
   const items = byId('items');
   items.replaceChildren();
   if (!order) items.textContent = '아직 들어온 주문이 없어요';
@@ -543,6 +561,13 @@ function renderOwner(s) {
     '선주문을 확정했어요' : s.confirmed ? '기존 주문은 유지돼요' : s.cutoff+'까지 주문받아요';
 }
 function render(s) {
+  if (state?.shopId !== s.shopId) {
+    chosen = null;
+    cart.clear();
+    rows.clear();
+    byId('dishes').replaceChildren();
+    menu.close();
+  }
   const fresh = s.round !== state?.round || s.invite !== state?.invite;
   const recenter = fresh || s.phase !== state.phase || s.start !== state.start;
   state = s;
@@ -611,6 +636,11 @@ function command(button) {
       input.orderId = state.orders[0].id;
     }
   }
+  if (button.dataset.reason) {
+    input.action = 'decline';
+    input.orderId = byId('reasonSheet').dataset.order;
+    input.reason = button.dataset.reason;
+  }
   if (action === 'hours') input.until = Number(button.dataset.until);
   if (action === 'signup') input.role = role;
   if (action === 'depart') input.at = at;
@@ -668,6 +698,16 @@ async function sync(button) {
 }
 
 for (const button of buttons) button.onclick = () => sync(button);
+const reasons = byId('reasonSheet');
+byId('closeReason').onclick = () => reasons.close();
+byId('orderMemo').onclick = () => byId('noteSheet').showModal();
+byId('closeNote').onclick = () => byId('noteSheet').close();
+document.querySelector('[data-action=decline]').onclick = event => {
+  if (state.orders[0]?.status !== 'requested') return sync(event.currentTarget);
+  reasons.dataset.order = state.orders[0].id;
+  reasons.showModal();
+};
+for (const button of reasons.querySelectorAll('[data-reason]')) button.onclick = () => sync(button);
 for (const button of hours) button.onclick = () => {
   if (sending) return;
   if (state.phase === 'extended' && state.order?.status !== 'sent') sync(button);

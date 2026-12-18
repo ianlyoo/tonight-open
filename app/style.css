@@ -653,3 +653,60 @@ dialog p{color:var(--copy);font-size:.9375rem;line-height:1.55}
   #ordersPanel #menuManager #menuHint{margin-top:6px}
   #ordersPanel #connections button{font-size:.875rem;gap:8px}
 }
+
+/* 매장 현황과 도착 안내 */
+.business{gap:8px}
+#shopState,#shopClock,#orderInfo{font-size:.8125rem;font-weight:620;color:var(--copy)}
+#shopState{padding:4px 8px;background:var(--sky);border-radius:8px}
+[data-phase=extended] #shopState{color:var(--brand);background:var(--tint)}
+#orderInfo{display:flex;align-items:center;gap:10px;margin-top:8px}
+#orderMode{color:var(--brand);background:var(--tint);padding:2px 6px;border-radius:6px}
+#orderEta{margin-left:auto}
+#orderMemo{font-size:.875rem;color:var(--brand);max-width:100%;min-width:0;text-align:left}
+#orderMemo span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#orderMemo svg{flex:none;width:16px}
+#memoText{overflow-wrap:anywhere;white-space:pre-wrap;margin-top:8px}
+#reasonSheet p{margin-bottom:14px}
+#reasonSheet [data-reason]{width:100%;background:var(--sky);border-radius:14px;margin-top:8px;min-height:50px}
+#reasonSheet [data-reason]:hover{background:var(--tint)}
+.incoming,.money,.orderDesk{min-width:0}
+#owner .totals{grid-template-columns:repeat(4,minmax(0,1fr))}
+#owner .totals:has(.likelihood[hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:1023px){
+  #owner .totals{gap:6px}
+  #owner .metric{font-size:.75rem;padding-inline:2px}
+  .metric>strong{font-size:clamp(.9375rem,4.4vw,1.375rem)}
+  #owner .metric>span:last-child,#closeTime{font-size:.6875rem}
+  #owner .metric>strong{max-width:100%;overflow-wrap:anywhere}
+  .business h2{font-size:1.125rem;line-height:24px}
+  .business #pair span{display:none}
+  .business #pair{min-width:44px}
+  .business #pair svg{width:22px;height:22px}
+  .orderDesk{gap:12px}
+  .money{padding:14px 16px}
+  #orderInfo{gap:6px}
+  #owner #ordersPanel{gap:10px}
+  .lineItem{min-height:39px}
+  #items{margin-top:8px;padding-top:4px}
+}
+@media(max-width:375px){
+  .business .sign{display:none}
+  #orderInfo,#shopState,#shopClock{font-size:.75rem}
+  #orderInfo{flex-wrap:wrap}
+}
+@media(min-width:1024px){
+  .business h2{margin-right:4px;font-size:1.25rem}
+  .business #pair{margin-left:auto}
+  .business{justify-content:flex-start}
+  .business #shopClock{margin-left:auto}
+  .business #shopClock + #pair{margin-left:6px}
+  .metric,.metric.likelihood{padding-inline:18px}
+  .likelihood>span:first-child{font-size:1rem}
+  .likelihood .meter{width:62px;height:62px}
+  .likelihood .chance{right:14px}
+  #ordersPanel .orderDesk{min-height:0}
+}
+@media(min-width:1024px) and (max-width:1150px){
+  .business h2{font-size:1rem}
+  .business #shopClock{display:none}
+}

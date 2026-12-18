@@ -44,6 +44,32 @@
     <path id="cross" d="M6 6l12 12M6 18 18 6"/>
     <path id="shop" d="m4 4-2 6a3.34 3.34 0 0 0 6.66 0 3.34 3.34 0 0 0 6.68 0A3.34 3.34 0 0 0 22 10l-2-6H4Zm0 10v6h16v-6m-10 6v-4h4v4"/>
     <path id="person" d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21c0-8.5 16-8.5 16 0"/>
+    <g id="rice">
+      <path d="M7 23a7 7 0 0 1 3-11q2-6 9-5 6-6 12 0 7 0 8 6 6 5 2 10" fill="var(--paper)"/>
+      <path d="M4 22h40q-2 16-20 16T4 22Zm12 16v4h16v-4" fill="var(--lamp)"/>
+      <path d="m14 16 2-2m5-3 2 1m4 4 2-2m3-3 2 1"/>
+    </g>
+    <g id="coffee">
+      <path d="M34 18q11-2 10 5t-12 8" fill="var(--tint)"/>
+      <path d="M7 15h29v9q-1 13-15 13T7 24Z" fill="var(--pool)"/>
+      <ellipse cx="21.5" cy="15" rx="14.5" ry="4" fill="var(--brand)"/>
+      <path d="M4 40q19 4 38 0M17 8q-2-2 0-5m8 5q-2-2 0-5"/>
+    </g>
+    <g id="cake">
+      <path d="m6 20 25-9q10 3 11 9v17L6 41Z" fill="var(--pool)"/>
+      <path d="m6 20 25-9q10 3 11 9L6 24Zm0 10 36-4v5L6 35Z" fill="var(--paper)"/>
+      <circle cx="27" cy="11" r="6" fill="var(--lamp)"/><path d="m27 6 4-4"/>
+    </g>
+    <g id="bread">
+      <path d="M5 34Q0 22 17 12T42 13Q50 28 30 37T5 34Z" fill="var(--pool)"/>
+      <path d="M9 18q7 0 10 9M17 12q7 0 10 9M26 8q6 1 9 7"/>
+    </g>
+    <g id="spicy">
+      <path d="m8 18 29-8m-25 8 10-9m6 7 10-13" stroke-width="3"/>
+      <ellipse cx="24" cy="23" rx="20" ry="9" fill="var(--lamp)"/>
+      <path d="M4 23q3 19 20 19t20-19q-1 9-20 9T4 23Z" fill="var(--tint)"/>
+      <path d="m13 24 5-4m5 5 5-4m4 4 4-3" stroke="var(--paper)" stroke-width="4"/>
+    </g>
     <g id="noodles">
       <path d="M29 19 43 3m-9 17L45 9"/>
       <path d="M7 23c1-15 27-15 32 0" fill="var(--tint)"/>
@@ -209,11 +235,18 @@
         <header class="business">
           <svg class="sign" viewBox="0 0 128 128" aria-hidden="true"><use href="#sign"/></svg>
           <h2 id="storeName">달틈면옥</h2>
-          <button type="button" class="quiet" id="pair" aria-haspopup="dialog" aria-controls="invite" disabled>
-            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#qrIcon"/></svg>손님 폰 연결
+          <span id="shopState"></span>
+          <time id="shopClock"></time>
+          <button type="button" class="quiet" id="pair" aria-label="손님 폰 연결" aria-haspopup="dialog" aria-controls="invite" disabled>
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#qrIcon"/></svg><span>손님 폰 연결</span>
           </button>
         </header>
         <div class="totals">
+          <div class="metric income">
+            <span>오늘 연장 매출</span>
+            <strong id="revenue"></strong>
+            <span id="paidCount"></span>
+          </div>
           <div class="metric volume">
             <span>오늘 선주문</span>
             <strong id="orderCount"></strong>
@@ -244,6 +277,12 @@
               <h2 id="orderHeading">들어온 연장 주문</h2>
               <strong id="amount"></strong>
             </div>
+            <div id="orderInfo" hidden>
+              <span id="orderNumber"></span>
+              <span id="orderMode"></span>
+              <span id="orderEta"></span>
+            </div>
+            <button type="button" id="orderMemo" aria-haspopup="dialog" aria-controls="noteSheet" hidden><span></span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron"/></svg></button>
             <div id="items"></div>
             <p id="previous" hidden></p>
           </div>
@@ -404,6 +443,17 @@
     <button type="button" class="switch stock" data-action="stock" role="switch" hidden></button>
   </div>
 </template>
+<dialog id="noteSheet" aria-labelledby="noteTitle">
+  <header><h2 id="noteTitle">요청 사항</h2><button type="button" class="quiet" id="closeNote">닫기</button></header>
+  <p id="memoText"></p>
+</dialog>
+<dialog id="reasonSheet" aria-labelledby="reasonTitle">
+  <header><h2 id="reasonTitle">거절 사유</h2><button type="button" class="quiet" id="closeReason">닫기</button></header>
+  <p>손님에게 사유 안내 · 전액 자동 환불</p>
+  <button type="button" data-reason="재료 소진">재료 소진</button>
+  <button type="button" data-reason="오늘 마감">오늘 마감</button>
+  <button type="button" data-reason="대기 과다">대기 과다</button>
+</dialog>
 <dialog id="sourceSheet" aria-labelledby="sourceTitle">
   <div>
     <header>
@@ -411,7 +461,7 @@
       <button type="button" class="quiet" id="closeSource">닫기</button>
     </header>
     <dl id="sources"></dl>
-    <p class="credits">가상 매장 · 시연용 · 실제 결제 없음<br>지도 © OpenStreetMap contributors</p>
+    <p class="credits">가상 매장 · 시연용 · 실제 결제 없음<br>표시된 상표는 각 회사의 자산이며 제휴를 뜻하지 않습니다<br>지도 © OpenStreetMap contributors</p>
   </div>
 </dialog>
 <dialog id="invite" aria-labelledby="qrTitle">
