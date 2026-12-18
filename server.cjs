@@ -46,7 +46,7 @@ function server(now) {
         let s = '';
         for await (const chunk of req) {
           s += chunk;
-          if (s.length > 512) return send(413);
+          if (s.length > 2048) return send(413);
         }
         input = JSON.parse(s);
         if (!validInput(input)) return send(400);

@@ -120,6 +120,7 @@ test('a stale quote cannot submit a higher price, and submitted prices stay fixe
   send('reset');
   send('sale',{id:'noodles',sale:true});
   send('sale',{id:'dumplings',sale:true});
+  for (const {id} of view(true).menu) send('inventory',{id,stock:99});
   const items=view(true).menu.map(d=>({id:d.id,qty:99,unit:d.price}));
   const order=send('preorder',{items},true).order;
   assert.equal(order.total,(8000+14400+6400)*99);
@@ -350,4 +351,57 @@ test('QR guests cannot control the shop or sign up, invalid orders are rejected 
   assert.equal((await send(shop,action(signed,'stock',{id:'pork',soldOut:'yes'}))).status,400);
   assert.equal((await send(qr,action(signed,'preorder',{items:dinner}))).status,200);
   assert.equal((await (await fetch(url,{headers:shop})).json()).order.total,24400);
+});
+
+test('a guest can request any shop, with the same itemized receipt and status on both phones',()=>{
+  const {view,send}=setup();
+  const shops=view(true).shops;
+  assert.equal(shops.length,13);
+  assert.equal(new Set(shops.map(s=>s.id)).size,13);
+  assert.equal(shops.filter(s=>s.state==='extended').length,4);
+  for (const shop of shops) {
+    const dish=shop.menu[0];
+    const price=dish.price*(100-dish.salePct)/100;
+    const args={shopId:shop.id,items:[{menuId:dish.id,qty:1,unit:price}],ticket:view(true).ticket,
+      mode:'takeout',requests:['덜 맵게'],memo:'따로 담아 주세요',pay:'toss'};
+    const s=send('preorder',args,true);
+    const o=s.orders[0];
+    assert.deepEqual([s.ownerShopId,s.store,o.shopId,o.status,o.etaMin],[shop.id,shop.name,shop.id,'requested',shop.walkMin]);
+    assert.deepEqual([o.mode,o.pay,o.requests,o.memo],['takeout','toss',args.requests,args.memo]);
+    assert.deepEqual([o.subtotal,o.total,o.discount],[dish.price,price,dish.price-price]);
+    const orderId=o.id;
+    assert.deepEqual(send('accept',{orderId,until:'01:00'},true).orders,s.orders);
+    const confirmed=send('accept',{orderId,until:'01:00'});
+    assert.equal(confirmed.orders[0].status,'confirmed');
+    assert.equal(confirmed.menu[0].stock,dish.stock-1);
+    assert.equal(send('cancel',{orderId},true).orders[0].status,'confirmed');
+    assert.deepEqual(view(true).orders,confirmed.orders);
+    assert.equal(confirmed.shops.find(s=>s.id===shop.id).closes,'01:30');
+  }
+  assert.equal(view(false).orders.length,shops.length);
+  assert.equal(send('reset').orders.length,0);
+});
+test('cancellation, decline and unavailable stock refund only the matching request',()=>{
+  const {view,send}=setup();
+  const place=()=>send('preorder',{shopId:'daltteum',items:[{menuId:'pork',qty:1,unit:14400}],
+    pay:'kakao',ticket:view(true).ticket},true).orders[0];
+  const first=place();
+  assert.equal(first.id,'ON-2304');
+  assert.equal(first.eta,'23:03');
+  assert.equal(send('cancel',{orderId:first.id},true).orders[0].refunded,true);
+  const second=place();
+  assert.equal(send('decline',{orderId:first.id,reason:'오늘 마감'}).orders[0].status,'requested');
+  const result=send('decline',{orderId:second.id,reason:'대기 과다'}).orders[0];
+  assert.deepEqual([result.status,result.declineReason,result.refunded],['declined','대기 과다',true]);
+  place();
+  assert.equal(send('inventory',{id:'pork',stock:0},true).orders[0].status,'requested');
+  const empty=send('inventory',{id:'pork',stock:0});
+  assert.equal(empty.orders[0].refunded,true);
+  assert.equal(empty.shops[0].menu[1].soldOut,true);
+  assert.equal(place().id,empty.orders[0].id);
+  const restocked=send('inventory',{id:'pork',stock:2});
+  assert.equal(restocked.shops[0].sale,true);
+  for (const fields of [{pay:'cash'},{shopId:'missing'},{mode:'invalid'},{requests:[3]},{memo:'가'.repeat(101)}]) {
+    assert(!validInput(action(view(false),'preorder',{items:dinner,...fields})));
+  }
 });
