@@ -356,24 +356,28 @@ test('QR guests cannot control the shop or sign up, invalid orders are rejected 
 test('a guest can request any shop, with the same itemized receipt and status on both phones',()=>{
   const {view,send}=setup();
   const shops=view(true).shops;
-  assert.equal(shops.length,13);
-  assert.equal(new Set(shops.map(s=>s.id)).size,13);
-  assert.equal(shops.filter(s=>s.state==='extended').length,4);
+  const catalog=require('./data/shops.json');
+  assert.deepEqual(shops.map(s=>[s.id,s.state]),catalog.map(s=>[s.id,s.state]));
+  assert.equal(new Set(shops.map(s=>s.id)).size,catalog.length);
   for (const shop of shops) {
-    const dish=shop.menu[0];
-    const price=dish.price*(100-dish.salePct)/100;
-    const args={shopId:shop.id,items:[{menuId:dish.id,qty:1,unit:price}],ticket:view(true).ticket,
+    assert.equal(shop.menu.length,3);
+    const items=shop.menu.map(d=>({menuId:d.id,qty:1,unit:d.price*(100-d.salePct)/100}));
+    const subtotal=shop.menu.reduce((sum,d)=>sum+d.price,0);
+    const total=items.reduce((sum,d)=>sum+d.unit,0);
+    const args={shopId:shop.id,items,ticket:view(true).ticket,
       mode:'takeout',requests:['덜 맵게'],memo:'따로 담아 주세요',pay:'toss'};
     const s=send('preorder',args,true);
     const o=s.orders[0];
     assert.deepEqual([s.ownerShopId,s.store,o.shopId,o.status,o.etaMin],[shop.id,shop.name,shop.id,'requested',shop.walkMin]);
     assert.deepEqual([o.mode,o.pay,o.requests,o.memo],['takeout','toss',args.requests,args.memo]);
-    assert.deepEqual([o.subtotal,o.total,o.discount],[dish.price,price,dish.price-price]);
+    assert.deepEqual([o.subtotal,o.total,o.discount],[subtotal,total,subtotal-total]);
+    assert.deepEqual(o.items.map(d=>[d.menuId,d.price]),items.map(i=>[i.menuId,i.unit]));
     const orderId=o.id;
     assert.deepEqual(send('accept',{orderId,until:'01:00'},true).orders,s.orders);
     const confirmed=send('accept',{orderId,until:'01:00'});
     assert.equal(confirmed.orders[0].status,'confirmed');
-    assert.equal(confirmed.menu[0].stock,dish.stock-1);
+    assert.deepEqual(confirmed.menu.map(d=>d.stock),shop.menu.map(d=>d.stock-1));
+    assert.deepEqual(confirmed.shops.filter(s=>s.id!==shop.id),s.shops.filter(o=>o.id!==shop.id));
     assert.equal(send('cancel',{orderId},true).orders[0].status,'confirmed');
     assert.deepEqual(view(true).orders,confirmed.orders);
     assert.equal(confirmed.shops.find(s=>s.id===shop.id).closes,'01:30');

@@ -18,6 +18,12 @@ const files = {
   '/data/cliff.json':['data/cliff.json','application/json'],
   '/data/forecast.json':['data/forecast.json','application/json']
 };
+for (const shop of require('./data/shops.json')) {
+  for (const dish of shop.menu) {
+    const route='/food/'+dish.id+'.webp';
+    files[route]=['app'+route,'image/webp'];
+  }
+}
 function server(now) {
   const sessions = rooms(now);
   const sweep = setInterval(sessions.expire,60_000).unref();
@@ -25,8 +31,9 @@ function server(now) {
     function send(status, data='', type='text/plain') {
       if (process.env.SERVED_COMMIT) res.setHeader('X-Commit',process.env.SERVED_COMMIT);
       res.writeHead(status,{
-        'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store',
-        'Content-Security-Policy':"default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src data:; base-uri 'none'; form-action 'none'",
+        'Content-Type':type.startsWith('image/') ? type : type+'; charset=utf-8',
+        'Cache-Control':type==='image/webp' ? 'private, max-age=3600' : 'no-store',
+        'Content-Security-Policy':"default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'",
         'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'
       });
       res.end(data);

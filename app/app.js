@@ -285,14 +285,14 @@ const hours = [...byId('closingTimes').querySelectorAll('button')];
 let chosen;
 function choose(s,until) {
   const pending = s.order?.status === 'sent';
-  const deciding = s.phase === 'regular' || pending;
+  const deciding = pending || (s.phase === 'regular' && s.canOrder);
   const keep = s.until === s.times.at(-1).until;
   chosen = s.times.find(t=>t.until === until);
   if (deciding && (!chosen || chosen.until <= s.until)) {
     chosen = keep ? s.times.at(-1) : s.times.find(t=>t.until >= (s.until <= 60 ? 120 : s.until+30));
   }
   if (!deciding) chosen = s.times.find(t=>t.until === s.until);
-  byId('closingTimes').hidden = !!endings[s.phase];
+  byId('closingTimes').hidden = !!endings[s.phase] || (keep && (pending || s.phase === 'regular'));
   hours.forEach((b,i) => {
     const time = s.times[i];
     b.setAttribute('aria-pressed',time === chosen);
@@ -300,9 +300,10 @@ function choose(s,until) {
   });
   if (deciding) {
     document.querySelector('[data-action=extend] span').textContent =
-      chosen.at+(pending ? '까지 열고 수락' : '까지 열기');
+      keep ? '주문 수락' : chosen.at+(pending ? '까지 열고 수락' : '까지 열기');
   }
   demand.update(s,deciding && !keep ? chosen : null);
+  return deciding;
 }
 const groupFor = order => order?.refunded ? 'closed' : order?.status || 'requested';
 const queueTabs = [...byId('queueTabs').querySelectorAll('button')];
@@ -350,10 +351,10 @@ byId('closeHistory').onclick = () => byId('historySheet').close();
 
 function renderOwner(s) {
   const end = endings[s.phase];
-  const regular = s.phase === 'regular', extended = s.phase === 'extended';
+  const extended = s.phase === 'extended';
   const order = s.order;
   trackRequest(s);
-  choose(s,chosen?.until);
+  const deciding = choose(s,chosen?.until);
   const pending = order?.status === 'sent';
   byId('storeName').textContent = s.store+' 성수점';
   byId('shopState').textContent = end ? '영업 종료' : extended ? '연장 영업 중' :
@@ -371,7 +372,7 @@ function renderOwner(s) {
   byId('closeTime').textContent = end ? '오늘 주문 종료' : '문 닫음 '+s.closing;
   paintQueue();
   byId('orderHeading').textContent = order?.status === 'confirmed' ? '확정된 주문' :
-    order?.status === 'cancelled' ? '자동 취소된 주문' : '들어온 연장 주문';
+    order?.status === 'cancelled' ? '자동 취소된 주문' : s.listed ? '들어온 선주문' : '들어온 연장 주문';
   byId('amount').textContent = order ? won(order.total) : '0원';
   const receipt = s.orders[0];
   byId('orderInfo').hidden = !receipt;
@@ -410,14 +411,14 @@ function renderOwner(s) {
   previous.hidden = s.confirmed <= Number(accepted);
   previous.textContent = previous.hidden ? '' :
     (accepted ? '누적' : '기존')+' 확정 '+s.confirmed+'건 · '+won(s.confirmedTotal);
-  document.querySelector('[data-action=decline]').textContent = extended ?
+  document.querySelector('[data-action=decline]').textContent = pending && s.listed ? '주문 거절' : extended ?
     '마감 유지 (추가 주문 취소)' : pending ? '오늘은 마감 (자동 취소)' : '오늘은 마감';
-  document.querySelector('.choices').hidden = !!end;
+  document.querySelector('.choices').hidden = !deciding && !extended;
   for (const button of document.querySelectorAll('.controls [data-action]:not([data-action=hours])')) {
     const {action} = button.dataset;
-    button.hidden = action === 'extend' || action === 'decline' ? !regular && !pending : !extended || pending;
+    button.hidden = action === 'extend' || action === 'decline' ? !deciding : !extended || pending;
   }
-  byId('notified').hidden = !extended || pending;
+  byId('notified').hidden = deciding || (!extended && !accepted);
   byId('notified').querySelector('span').textContent = accepted ?
     '선주문을 확정했어요' : s.confirmed ? '기존 주문은 유지돼요' : s.cutoff+'까지 주문받아요';
 }
