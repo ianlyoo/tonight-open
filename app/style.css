@@ -100,23 +100,28 @@ body[data-mode=welcome]{
 #nightStory .open span{background:var(--lamp)}
 #nightStory .open .sign{filter:drop-shadow(0 0 14px #ffb437cf)}
 #nightPoster{
-  display:grid;justify-items:center;align-content:center;gap:8px;white-space:nowrap;
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;column-gap:.24em;
+  justify-self:center;width:100%;padding-block:12px 8px;white-space:nowrap;
   color:#fffefa;text-align:center;paint-order:stroke fill;-webkit-text-stroke:5px #191623;
-  text-shadow:0 3px 7px #12101b,0 0 20px #151020,0 0 40px #151020
+  font-size:clamp(1.375rem,6.6vw,1.75rem);line-height:1.35;letter-spacing:-.04em;
+  text-shadow:0 3px 7px #12101b,0 0 20px #151020
 }
-#nightPoster small{font-size:1em;font-weight:620;letter-spacing:-.02em;-webkit-text-stroke-width:4px}
-#nightPoster strong{font-size:1.95em;font-weight:900;line-height:1.28;letter-spacing:-.045em;-webkit-text-stroke-width:7px}
-#nightPoster b{display:flex;align-items:center;gap:8px;font-weight:900;font-size:1.4em;color:var(--lamp)}
-#nightPoster b .sign{width:48px;filter:drop-shadow(0 0 12px #ffb437cc)}
+#nightPoster strong,#nightPoster b{font-weight:900}
+#nightPoster b{display:flex;align-items:center;gap:.25em;color:var(--lamp)}
+#nightPoster b .sign{width:1.56em;filter:drop-shadow(0 0 8px #ffb437cc)}
+@media(min-width:760px){
+  #nightPoster{width:max-content;font-size:clamp(1rem,2.15vw,1.75rem);flex-wrap:nowrap}
+  #nightPoster strong::after{content:" ·"}
+}
 @media(prefers-reduced-motion:reduce){
   [data-mode=welcome] #pins .shopPin:not([data-state=extended]){--light:var(--lamp);--ink:#251e19;--closed:none;--open:inline;opacity:1}
-  #nightPoster{gap:3px;margin-top:16px}
-  #nightPoster b .sign{width:34px}
 }
 @media(prefers-reduced-motion:no-preference){
-  [data-mode=welcome] #nightPoster{
-    position:absolute;inset:0;animation:posterUp 12s var(--ease) infinite both
+  [data-mode=welcome] #nightStory{
+    --glide:cubic-bezier(.16,1,.3,1);
+    animation:storyLoop 12s var(--glide) infinite both
   }
+  [data-mode=welcome] #nightPoster{animation:posterWipe 12s var(--glide) infinite both}
   [data-mode=welcome] #pins .shopPin:not([data-state=extended]){
     animation:lightUp 12s var(--ease) var(--lag,0ms) infinite
   }
@@ -124,10 +129,14 @@ body[data-mode=welcome]{
   #pins .shopPin:nth-child(5n+2){--lag:240ms}
   #pins .shopPin:nth-child(5n+3){--lag:360ms}
   #pins .shopPin:nth-child(5n+4){--lag:480ms}
-  @keyframes posterUp{
-    0%,54%{opacity:0;transform:translateY(16px)}
-    59%,92.5%{opacity:1;transform:none}
-    97.1%,100%{opacity:0;transform:translateY(-6px)}
+  @keyframes storyLoop{
+    0%,48%{translate:0 var(--lift-story,0px);opacity:1}
+    53%,90%{translate:none;opacity:1}
+    95%,100%{translate:none;opacity:0}
+  }
+  @keyframes posterWipe{
+    0%,50%{clip-path:inset(-10px 100% -10px -10px);opacity:0}
+    56.67%,100%{clip-path:inset(-10px);opacity:1}
   }
   [data-mode=welcome] #pins .pinLabel{animation:soften 12s var(--ease) infinite}
   @keyframes soften{
@@ -150,19 +159,23 @@ body[data-mode=welcome]{
   @keyframes sway{0%,100%{rotate:-4deg}45%{rotate:5deg}}
   @keyframes blink{0%,38%,46%,100%{scale:1}42%{scale:1 .08}}
   @keyframes conversation{
-    0%,53%,100%{opacity:0;translate:0 6px;scale:.94}
-    5%,48%{opacity:1;translate:none;scale:1}
+    0%{opacity:0;translate:0 6px;scale:.94}
+    5%,100%{opacity:1;translate:none;scale:1}
   }
   @keyframes question{
-    0%,15%,53%,100%{opacity:0;translate:0 6px;scale:.94}
-    20%,48%{opacity:1;translate:none;scale:1}
+    0%,15%{opacity:0;translate:0 6px;scale:.94}
+    20%,100%{opacity:1;translate:none;scale:1}
   }
   @keyframes reply{
-    0%,30%,53%,100%{opacity:0;translate:0 6px;scale:.94}
-    35%,48%{opacity:1;translate:none;scale:1}
+    0%,30%{opacity:0;translate:0 6px;scale:.94}
+    35%,100%{opacity:1;translate:none;scale:1}
   }
 }
+@media(max-width:759px){
+  #nightStory{--lift-story:clamp(32px,6vh,50px)}
+}
 @media(max-height:640px),(max-width:359px){
+  #nightPoster{font-size:1.25rem;padding-block:6px}
   [data-mode=welcome] #nightStory{font-size:.875rem;gap:8px}
   #nightStory .sign{width:36px}
   #nightStory span{padding:7px 12px}
