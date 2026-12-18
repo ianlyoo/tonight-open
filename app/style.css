@@ -293,9 +293,15 @@ footer{margin-top:auto;display:grid;justify-items:center}
 #scorecard table{width:100%;border-collapse:collapse;font-size:.875rem;line-height:1.35;margin-top:6px;text-align:right}
 #scorecard :is(th,td){padding:4px 0;white-space:nowrap}
 #scorecard th{font-weight:580;text-align:inherit}
-#scorecard th:first-child{text-align:left;width:35%}
+#scorecard th:first-child{text-align:left}
 #scorecard thead{font-size:.8125rem;color:var(--quiet)}
-#scorecard thead th:not(:first-child){width:21%}
+#scorecard thead th:nth-child(3){width:36%}
+#scorecard td .finePrint{font-size:10px;white-space:nowrap}
+#scorecard :is(td,th)+td{padding-left:8px}
+@media(max-width:365px){
+  #scorecard table{font-size:.8125rem}
+  #scorecard :is(td,th)+td{padding-left:4px}
+}
 #scorecard tbody tr{border-top:1px solid var(--line);font-weight:700}
 #scorecard td[colspan]{font-size:.8125rem;color:var(--quiet);font-weight:540}
 #scorecard td:last-child:not([colspan]){color:var(--brand)}

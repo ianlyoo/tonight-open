@@ -75,13 +75,21 @@ const demand = (() => {
       label.textContent = block.label;
       row.append(label);
       row.insertCell().textContent = number(block.forecast)+'건';
-      if (result?.status === 'scored') {
-        row.insertCell().textContent = number(block.actual)+'건';
+      const actual = row.insertCell();
+      if (!result) {
+        actual.colSpan = 2;
+        actual.textContent = '실측 대기';
+        continue;
+      }
+      const coverage = document.createElement('small');
+      coverage.className = 'finePrint';
+      coverage.textContent = result.expected_slots+'칸 중 '+result.observed_slots+'칸';
+      if (result.status === 'scored') {
+        actual.append(number(block.actual)+'건 ',coverage);
         row.insertCell().textContent = result.error_pct+'%';
       } else {
-        const status = row.insertCell();
-        status.colSpan = 2;
-        status.textContent = !result ? '실측 대기' : result.status === 'no_forecast' ? '예보 없음' : '자료 부족';
+        actual.colSpan = 2;
+        actual.append(result.status === 'no_forecast' ? '예보 없음 ' : '자료 부족 ',coverage);
       }
     }
     get('scorecard').hidden = false;
@@ -233,10 +241,15 @@ const demand = (() => {
       for (const block of prediction.blocks) {
         const result = prediction.score?.[block.id];
         if (!result) continue;
-        const {observed_slots,expected_slots,closer} = result;
-        const comparison = {forecast:'예보가 더 가까움',last_week:'지난주가 더 가까움',tie:'차이 같음'};
-        const verdict = comparison[closer] || (result.status === 'no_forecast' ? '예보 없음' : '자료 부족');
-        row(block.label,verdict+' · '+expected_slots+'칸 중 '+observed_slots+'칸 집계');
+        const {observed_slots,expected_slots} = result;
+        row(block.label,'실측 '+expected_slots+'칸 중 '+observed_slots+'칸 · 지난주 '+block.last_week+'건');
+        if (result.status==='scored') {
+          // 예보의 기준이 된 지난주 자정 이후 결제는 12칸 중 7칸이 공개됐다.
+          const baseSlots = block.id==='00-02' ? 7 : expected_slots;
+          const mean = (n,slots)=>Math.round(n/slots);
+          row('칸당 평균','예보 '+mean(block.forecast,baseSlots)+' · 실측 '+mean(block.actual,observed_slots)+
+            ' · 지난주 '+mean(block.last_week,baseSlots));
+        }
       }
       row('인증',prediction.date.slice(5).replace('-','/')+' '+prediction.fixed_at.slice(11,16)+' 배율과 근거 · DigiCert');
       row('원문','업종명 ‘편의점’ · 집계는 전체 업종');
