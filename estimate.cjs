@@ -47,4 +47,21 @@ function estimate({ base, keep, ratio, preorders, sale, salePct = sale ? 20 : 0,
   };
 }
 
-if (typeof module !== 'undefined') module.exports = Object.assign(estimate,{orderBasis});
+// 재료와 포장은 정상가에, 수수료는 할인 뒤 선결제액에 비례한다.
+function extensionMargin({orders,shopId,regularUntil,until},closing) {
+  const minutes=closing-regularUntil;
+  if (minutes<=0) return null;
+  const paid=orders.filter(o=>o.shopId===shopId && !o.refunded &&
+    (o.extended || o.afterCutoff || (o.status==='requested' && closing>until)));
+  if (!paid.length) return null;
+  const sum=field=>paid.reduce((amount,o)=>amount+o[field],0);
+  const prepaid=sum('total');
+  const materials=Math.round(sum('subtotal')*.4);
+  const fee=Math.round(prepaid*.05);
+  const staff=Math.round(15480*minutes/60);
+  const utilities=Math.round(2000*minutes/60);
+  const cost=staff+utilities+materials+fee;
+  return {minutes,count:paid.length,prepaid,staff,utilities,materials,fee,cost,net:prepaid-cost};
+}
+
+if (typeof module !== 'undefined') module.exports = Object.assign(estimate,{orderBasis,extensionMargin});

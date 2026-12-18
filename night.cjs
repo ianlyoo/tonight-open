@@ -140,6 +140,7 @@ function createNight() {
     if (shop.phase==='declined' || shop.phase==='withdrawn') shop.phase='regular';
     const {mode='dinein',partySize=2,requests=[],memo='',pay='card'}=input;
     orders.unshift({id:'ON-'+(2304+ticket++),shopId:shop.id,items,subtotal,discount:subtotal-total,total,
+      afterCutoff:departure+shop.walkMin>minutes(shopById.get(shop.id).lastOrder),
       mode,partySize,requests:[...requests],memo:memo.trim(),pay,eta:clock(departure+shop.walkMin),etaMin:shop.walkMin,
       status:'requested',declineReason:null,until:null,createdAt:new Date().toISOString(),decidedAt:null,refunded:false});
     return true;
@@ -245,6 +246,7 @@ function createNight() {
       now:clock(departure),shops:shops.map(s=>publicShop(s,departure)),shopId:shop.id,ownerShopId:shop.id,orders:receipts,
       refundPolicy,refundFooter,keptTotal,extendedCount:extensions.length,
       extensionTotal:extensions.reduce((sum,o)=>sum+o.total,0),
+      regularUntil:minutes(shopById.get(shop.id).lastOrder)-base,
       until,times,starts,ticket,confirmed:confirmed.length,confirmedTotal:confirmed.reduce((sum,o)=>sum+o.total,0),
       canOrder:canOrder(),start:clock(departure),extended,nearby,...main};
   };

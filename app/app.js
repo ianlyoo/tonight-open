@@ -423,6 +423,30 @@ const endings = {
   withdrawn:['사장님이 연장을 취소했어요','연장을 취소했어요','주문 마감'],
   soldout:['재료가 다 떨어졌어요','오늘 주문은 끝났어요','재료 소진']
 };
+const marginSheet=byId('marginSheet');
+byId('margin').onclick=()=>marginSheet.showModal();
+byId('closeMargin').onclick=()=>marginSheet.close();
+function showMargin(s,closing) {
+  const result=closing && extensionMargin(s,closing.until);
+  const button=byId('margin');
+  button.hidden=!result;
+  if (!result) return marginSheet.close();
+  const {minutes,count,prepaid,cost,net,staff,utilities,materials,fee}=result;
+  const balance=(net>0 ? '+' : net<0 ? '−' : '')+won(Math.abs(net));
+  reading(byId('marginValue'),balance);
+  button.classList.toggle('positive',net>=0);
+  byId('marginTrack').firstElementChild.style.width=Math.min(100,prepaid/cost*66)+'%';
+  button.setAttribute('aria-label','연장 손익 추정 '+balance+' · 선결제 '+won(prepaid)+' · 비용 '+won(cost));
+  byId('marginHours').textContent=closing.at+'까지 · '+minutes+'분 연장';
+  byId('marginNet').textContent=balance;
+  byId('marginOrders').textContent='선결제 '+count+'건';
+  byId('marginPaid').textContent=won(prepaid);
+  byId('marginStaff').textContent='−'+won(staff);
+  byId('marginUtilities').textContent='−'+won(utilities);
+  byId('marginMaterials').textContent='−'+won(materials);
+  byId('marginFee').textContent='−'+won(fee);
+}
+
 const hours = [...byId('closingTimes').querySelectorAll('button')];
 let chosen, decision;
 function choose(s,until) {
@@ -449,6 +473,7 @@ function choose(s,until) {
     reading(document.querySelector('[data-action=extend] span'),
       chosen===current ? '주문 수락' : chosen.at+(pending ? '까지 열고 수락' : '까지 열기'));
   }
+  showMargin(s,chosen);
   demand.update(s,deciding && chosen.until>60 ? chosen : null);
   return deciding;
 }
@@ -585,10 +610,9 @@ function renderOwner(s) {
   const previous = byId('previous');
   const accepted = order?.status === 'confirmed';
   previous.hidden = s.confirmed <= Number(accepted);
-  previous.textContent = previous.hidden ? '' :
-    (accepted ? '누적' : '기존')+' 확정 '+s.confirmed+'건 · '+won(s.confirmedTotal);
-  document.querySelector('[data-action=decline]').textContent = pending && s.listed ? '주문 거절' : extended ?
-    '마감 유지 (추가 주문 취소)' : pending ? '오늘은 마감 (자동 취소)' : '오늘은 마감';
+  previous.setAttribute('aria-label',previous.hidden ? '' :
+    (accepted ? '누적' : '기존')+' 확정 '+s.confirmed+'건 · '+won(s.confirmedTotal)+' 내역');
+  document.querySelector('[data-action=decline]').textContent = pending ? '주문 거절' : '오늘은 마감';
   document.querySelector('.choices').hidden = !deciding && !extended;
   for (const button of document.querySelectorAll('.controls [data-action]:not([data-action=hours])')) {
     const {action} = button.dataset;

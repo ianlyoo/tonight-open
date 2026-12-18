@@ -372,8 +372,28 @@ body:not(.guiding) #leg{display:none}
 .food{stroke-width:2.3;flex:none}
 img.food{object-fit:cover;border-radius:10px}
 .controls{display:grid;grid-template-columns:minmax(0,1fr)}
-#previous{font-size:.875rem;color:var(--copy);margin-top:4px;text-align:right}
+#previous{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
+.volume:has(#previous:not([hidden])) #orderTotal{color:var(--brand);text-decoration:underline;text-underline-offset:3px}
 #closingTimes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-bottom:12px}
+#margin{
+  grid-column:1/-1;width:100%;min-width:0;gap:10px;color:var(--copy);font-size:.875rem;
+  margin-top:6px;border-top:1px solid var(--line);white-space:nowrap
+}
+#margin small,#marginSheet small{font-size:.75rem;color:var(--quiet);font-weight:540}
+#marginValue{font-size:.9375rem;color:var(--ink)}
+#margin svg{width:16px;height:16px;margin-left:-8px}
+#marginTrack{flex:1;position:relative;background:var(--sky);height:8px;border-radius:8px}
+#marginTrack i{display:block;background:var(--lamp);border-radius:inherit;height:100%}
+#marginTrack::after{content:"";position:absolute;top:-3px;height:14px;width:2px;left:66%;background:var(--copy);border-radius:1px}
+#margin.positive #marginTrack i{background:#31866c}
+#margin.positive #marginValue{color:#256952}
+#marginSheet .entry{height:44px;border-bottom:1px solid var(--line);font-size:.9375rem}
+#marginSheet dl{display:grid;grid-template-columns:1fr auto;gap:12px 4px;font-size:.875rem}
+#marginSheet dd{margin:0;text-align:right;font-weight:630}
+#marginNet{font-size:1.125rem}
+@media(prefers-reduced-motion:no-preference){
+  #marginTrack i{transition:width 500ms var(--ease),background-color 480ms var(--ease)}
+}
 #extendedRow{font-size:.8125rem;color:var(--quiet);padding-left:10px}
 #closingTimes button{border-radius:12px;font-weight:650;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line)}
 #closingTimes [aria-pressed=true]{background:var(--tint);color:var(--brand);box-shadow:inset 0 0 0 1.5px currentColor}
@@ -939,7 +959,6 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
 #pastOrders>div,#historyList>div{text-align:left;padding-block:12px;border-top:1px solid var(--line)}
 #pastOrders span,#historyList span{display:block;font-size:.875rem}
 #pastOrders strong,#historyList strong{color:var(--ink);font-size:1rem}
-#previous{min-height:32px;justify-content:end;width:100%;text-decoration:underline;text-underline-offset:3px}
 #settleStrip{width:100%;padding-inline:16px;border-radius:14px;background:var(--tint);font-size:.9375rem;gap:6px;margin-bottom:12px}
 #settleStrip strong{margin-left:auto}
 #settleSheet .entry{min-height:52px;border-top:1px solid var(--line)}
@@ -969,7 +988,6 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
   #ordersPanel #items{margin-top:6px;padding-top:4px}
   #ordersPanel .lineItem{min-height:36px}
   #ordersPanel #orderMemo{min-height:32px}
-  #ordersPanel #previous{min-height:26px}
   #ordersPanel #connections{padding-block:10px 4px}
   #ordersPanel #connections h2{margin:0}
   #ordersPanel #connections button{min-height:43px}
@@ -1060,10 +1078,7 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
   #owner #dailyPct{font-size:.8125rem}
   #owner .totals{gap:8px}
   #owner{padding-block:10px}
-  #owner #orderMemo,#owner #previous{min-height:44px;margin-top:8px}
-  .incoming:has(#previous:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px}
-  .incoming :is(#orderLead,#orderInfo,#items){grid-column:1/-1}
-  #owner #previous{grid-area:3/2}
+  #owner #orderMemo{min-height:44px;margin-top:0}
   #owner #orderInfo:has(#noShow:not([hidden])){margin-block:0}
   #owner #orderInfo{flex-wrap:nowrap}
   #owner #orderInfo #orderMode{white-space:nowrap}
@@ -1076,6 +1091,14 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
   #owner .orderDesk{gap:8px}
   #owner #orderLead{line-height:26px}
 }
+@media(max-width:1023px){
+  [data-order=sent] .controls{grid-template-columns:auto minmax(0,1fr)}
+  [data-order=sent] :is(#closingTimes,#estimateLine){grid-column:1/-1}
+  [data-order=sent] .controls .choices{grid-area:2/1;margin:0}
+  [data-order=sent] .controls [data-action=extend]{grid-area:2/2;font-size:1rem}
+  [data-order=sent] .choices [data-action=decline]{box-shadow:inset 0 0 0 1px var(--line);border-radius:14px;align-self:stretch}
+  [data-order=sent] .controls .action .sign{width:26px}
+}
 @media(max-width:1023px) and (max-height:739px){
   #owner{padding-block:8px;--gap:8px}
   #toolbar .business{flex:1;min-width:0}
@@ -1085,6 +1108,7 @@ body:not([data-mode=guest]) dialog:not([open]),body:not([data-mode=guest]) dialo
   #owner .segment button{min-height:44px}
   #owner .metric{padding-block:4px;gap:1px;line-height:16px}
   #owner #ordersPanel{gap:8px}
+  #owner #margin{margin-top:0}
   #owner #items{margin-top:4px;padding-top:2px}
   #owner #orderInfo{margin-top:0}
   #owner #amount{line-height:26px;font-size:1.1875rem}

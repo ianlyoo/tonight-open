@@ -188,6 +188,7 @@
             <span>오늘 선주문</span>
             <strong id="orderCount"></strong>
             <span id="orderTotal"></span>
+            <button type="button" id="previous" aria-haspopup="dialog" aria-controls="historySheet" hidden></button>
           </div>
           <div class="metric cutoff">
             <span id="statusLabel">주문 마감</span>
@@ -228,7 +229,12 @@
             </div>
             <button type="button" id="orderMemo" aria-haspopup="dialog" aria-controls="noteSheet" hidden><span></span><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron"/></svg></button>
             <div id="items"></div>
-            <button type="button" id="previous" aria-haspopup="dialog" aria-controls="historySheet" hidden></button>
+            <button type="button" id="margin" aria-haspopup="dialog" aria-controls="marginSheet" hidden>
+              <span>연장 손익 <small>추정</small></span>
+              <span id="marginTrack" aria-hidden="true"><i></i></span>
+              <strong id="marginValue"></strong>
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#chevron"/></svg>
+            </button>
           </div>
         </section>
         <div class="controls">
@@ -261,7 +267,7 @@
             <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#arrow"/></svg>
           </button>
           <div class="choices">
-            <button type="button" class="quiet" data-action="decline" hidden>오늘은 마감 (자동 취소)</button>
+            <button type="button" class="quiet" data-action="decline" hidden>오늘은 마감</button>
             <button type="button" class="quiet" data-action="withdraw" hidden>연장 취소</button>
             <button type="button" class="quiet" data-action="soldout" hidden>재료 소진</button>
           </div>
@@ -520,6 +526,18 @@
   <header><h2 id="protectionTitle">노쇼 보호</h2><button type="button" class="quiet" id="closeProtection">닫기</button></header>
   <div id="protectionRows"></div>
   <p id="refundFoot" class="finePrint"></p>
+</dialog>
+<dialog id="marginSheet" aria-labelledby="marginTitle">
+  <header><h2 id="marginTitle">연장 손익 추정</h2><button type="button" class="quiet" id="closeMargin">닫기</button></header>
+  <div class="entry"><span id="marginHours"></span><strong id="marginNet"></strong></div>
+  <div class="entry"><span id="marginOrders"></span><strong id="marginPaid"></strong></div>
+  <dl>
+    <dt>직원 시급 15,480원 <small>가정</small></dt><dd id="marginStaff"></dd>
+    <dt>공과금 시간당 2,000원 <small>가정</small></dt><dd id="marginUtilities"></dd>
+    <dt>재료·포장 정상가 40% <small>가정</small></dt><dd id="marginMaterials"></dd>
+    <dt>선결제 수수료 5% <small>가정</small></dt><dd id="marginFee"></dd>
+  </dl>
+  <small>사장님 본인 인건비 제외</small>
 </dialog>
 <dialog id="settleSheet" aria-labelledby="settleTitle">
   <header><h2 id="settleTitle">정산 미리보기 <small>(예시)</small></h2><button type="button" class="quiet" id="closeSettle">닫기</button></header>

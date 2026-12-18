@@ -145,3 +145,18 @@ test('the order chip and probability use the shop basis across midnight',()=>{
     assert.equal(rates.payments['00'].slots,food?3:29);
   }
 });
+
+test('extension cost uses regular prices, the selected minutes and only active extra orders',()=>{
+  const order={shopId:'store',subtotal:28000,total:24400,status:'requested',afterCutoff:true};
+  const state={shopId:'store',regularUntil:60,until:60,orders:[order]};
+  const margin=until=>estimate.extensionMargin(state,until);
+  assert.equal(margin(60),null);
+  assert.equal(margin(90).net,3240);
+  assert.deepEqual(margin(120),{minutes:60,count:1,prepaid:24400,staff:15480,utilities:2000,materials:11200,fee:1220,cost:29900,net:-5500});
+  assert.equal(margin(150).net,-14240);
+  state.until=120;
+  state.orders.push({...order,status:'confirmed',extended:true},{...order,refunded:true},
+    {...order,shopId:'different'},{...order,status:'confirmed',afterCutoff:false});
+  assert.equal(margin(120).net,6480);
+  assert.equal(margin(120).count,2);
+});
